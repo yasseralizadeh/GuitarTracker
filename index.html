@@ -9,7 +9,7 @@
 <title>Guitar Practice</title>
 <link rel="manifest" href="/manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,700;1,9..144,300&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Barlow+Condensed:wght@700&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,700;1,9..144,300&display=swap" rel="stylesheet">
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -199,13 +199,140 @@
   .btn-danger  { background: var(--red-dim);  color: var(--red);  border: 1px solid var(--red);  margin-top: 8px; }
   .btn-test    { background: var(--test-dim); color: var(--test); border: 1px solid var(--test); width: 100%; padding: 10px; border-radius: 8px; font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer; margin-top: 8px; display: block; transition: opacity 0.2s; }
 
-  .toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%); background: var(--bg3); border: 1px solid var(--border2); color: var(--text); font-family: var(--font-mono); font-size: 12px; padding: 10px 20px; border-radius: 20px; opacity: 0; transition: opacity 0.3s; pointer-events: none; white-space: nowrap; z-index: 100; }
+  .toast { position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%); background: var(--bg3); border: 1px solid var(--border2); color: var(--text); font-family: var(--font-mono); font-size: 12px; padding: 10px 20px; border-radius: 20px; opacity: 0; transition: opacity 0.3s; pointer-events: none; white-space: nowrap; z-index: 1000; }
   .toast.show { opacity: 1; }
   .empty-state { text-align: center; color: var(--muted); padding: 48px 24px; font-size: 13px; line-height: 1.8; }
   .empty-state .big { font-family: var(--font-display); font-size: 48px; font-style: italic; font-weight: 300; display: block; margin-bottom: 12px; color: var(--border2); }
   .greeting-sub { font-size: 13px; color: var(--muted); margin-top: -18px; margin-bottom: 20px; letter-spacing: 0.02em; }
   .export-btn { display: flex; align-items: center; background: none; border: 1px solid var(--border2); border-radius: 20px; color: var(--muted2); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; padding: 5px 12px; cursor: pointer; transition: all 0.2s; white-space: nowrap; }
   .export-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ── METRONOME ── */
+  .metro-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .metro-play { background: var(--bg3); border: 1.5px solid var(--accent); color: var(--accent); border-radius: 20px; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; padding: 7px 18px; cursor: pointer; min-width: 78px; transition: all 0.2s; }
+  .metro-play:active { transform: scale(0.96); }
+  .metro-play.on { border-color: var(--red); color: var(--red); background: var(--red-dim); }
+  .metro-dots { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 8px 10px; min-height: 26px; margin-bottom: 12px; }
+  .metro-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--bg3); border: 1px solid var(--border2); transition: background 0.06s, transform 0.06s; }
+  .metro-dot.grp { width: 16px; height: 16px; }
+  .metro-dot.first { width: 18px; height: 18px; }
+  .metro-dot.on { background: var(--accent); border-color: var(--accent); transform: scale(1.25); }
+  .metro-dot.first.on { background: var(--green); border-color: var(--green); }
+  .metro-dots.dense .metro-dot { width: 9px; height: 9px; }
+  .metro-dots.dense .metro-dot.grp { width: 12px; height: 12px; }
+  .metro-dots.dense .metro-dot.first { width: 14px; height: 14px; }
+  .metro-bpm-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+  .metro-step { flex: 0 0 auto; width: 72px; height: 48px; background: var(--bg3); border: 1px solid var(--border2); border-radius: 8px; color: var(--text); font-family: var(--font-mono); font-size: 15px; cursor: pointer; transition: all 0.15s; }
+  .metro-step:active { transform: scale(0.94); border-color: var(--accent); }
+  .metro-bpm { flex: 1; text-align: center; line-height: 1; min-width: 0; }
+  .metro-card .metro-bpm input[type=number] { width: 100%; max-width: 150px; background: transparent; border: none; border-bottom: 1px dashed var(--border2); border-radius: 0; text-align: center; font-family: var(--font-mono); font-size: 52px; font-weight: 300; letter-spacing: -0.04em; color: var(--text); padding: 0; outline: none; -moz-appearance: textfield; }
+  .metro-card .metro-bpm input[type=number]:focus { border-bottom-color: var(--accent); }
+  .metro-card input[type=number]::-webkit-outer-spin-button, .metro-card input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .metro-bpm small { display: block; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-top: 6px; }
+  .metro-card input[type=range] { width: 100%; accent-color: var(--accent); margin: 6px 0 14px; }
+  .metro-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+  .metro-row .input-label { margin: 0; }
+  .metro-pills { display: flex; gap: 4px; flex-wrap: wrap; }
+  .metro-pills .wpill { min-width: 28px; text-align: center; }
+  .metro-sig { border-top: 1px solid var(--border); padding-top: 12px; margin-bottom: 4px; }
+  .sig-pick { display: flex; align-items: center; justify-content: center; gap: 5px; flex-wrap: nowrap; margin: 8px 0 10px; }
+  .sig-step { width: 34px; height: 34px; flex: 0 0 auto; background: var(--bg3); border: 1px solid var(--border2); border-radius: 8px; color: var(--text); font-family: var(--font-mono); font-size: 16px; cursor: pointer; transition: all 0.15s; }
+  .sig-step:active { transform: scale(0.92); border-color: var(--accent); }
+  .metro-card input[type=number].sig-num { width: 56px; text-align: center; font-size: 24px; padding: 4px; border-radius: 8px; -moz-appearance: textfield; }
+  .sig-slash { font-size: 28px; color: var(--muted); line-height: 1; }
+  .metro-presets { margin-bottom: 8px; }
+  .metro-hint { font-size: 11px; color: var(--muted2); line-height: 1.6; margin-bottom: 12px; }
+  .metro-card input[type=text].metro-group { width: 120px; text-align: center; padding: 8px 10px; font-size: 13px; }
+  .metro-card input[type=text].metro-group.bad { border-color: var(--red); }
+  .metro-tap { background: none; border: 1px solid var(--border2); border-radius: 8px; color: var(--muted2); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; padding: 8px 16px; cursor: pointer; transition: all 0.15s; }
+  .metro-tap:active { border-color: var(--accent); color: var(--accent); transform: scale(0.96); }
+  .metro-opt { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted2); }
+  .metro-opt small { display: block; font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .metro-opt .sw input:checked + .sw-track { background: var(--accent); }
+
+  /* ── STRUMMING ── */
+  .strum-card .metro-play { min-width: 78px; }
+  .strum-now { display: flex; align-items: baseline; justify-content: center; gap: 12px; min-height: 52px; margin-bottom: 8px; }
+  .strum-chord { font-family: var(--font-display); font-size: 40px; line-height: 1; color: var(--text); letter-spacing: -0.02em; }
+  .strum-bar { font-size: 11px; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
+  .strum-lane { display: flex; direction: ltr; gap: 3px; margin-bottom: 10px; }
+  .strum-lane.rtl { direction: rtl; }
+  .s-cell { flex: 1 1 0; min-width: 0; background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; color: var(--muted2); padding: 6px 0 4px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; transition: background 0.07s, border-color 0.07s, color 0.07s; font-family: var(--font-mono); }
+  .s-cell.beat { background: var(--bg3); }
+  .s-cell svg { width: 70%; max-width: 26px; height: 34px; display: block; }
+  .s-cell svg .arr { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .s-cell svg .dot { fill: currentColor; }
+  .s-cell.acc { color: var(--text); }
+  .s-cell.acc svg .arr { stroke-width: 4.2; }
+  .s-cell.acc { border-color: var(--border2); }
+  .s-cell.now { background: var(--accent); border-color: var(--accent); color: #111; }
+  .s-cell.now.acc { color: #000; }
+  .s-lbl { font-size: 9px; letter-spacing: 0.04em; color: var(--muted); height: 11px; line-height: 11px; }
+  .s-cell.now .s-lbl { color: #111; }
+  .strum-chords { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin-bottom: 12px; min-height: 26px; }
+  .strum-chords .wpill { cursor: default; }
+  .chord-toggle { padding: 6px 14px; font-size: 10px; }
+  .strum-chords .wpill.active { background: var(--accent); color: #111; border-color: var(--accent); }
+  .strum-brush { margin-bottom: 12px; }
+  .strum-brush .wpill { min-width: 48px; }
+  .strum-hint { font-size: 11px; color: var(--muted2); line-height: 1.6; margin-bottom: 12px; }
+  .strum-hint.warn { color: var(--amber); }
+  .strum-card input[type=text].strum-chords-in { flex: 1; min-width: 0; text-align: left; padding: 8px 10px; font-size: 14px; }
+  .strum-card input[type=number].sig-num { width: 56px; }
+  .sheet-box { border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 12px 0 4px; margin: 4px 0 14px; }
+  .sheet-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .sheet-btns .metro-tap { flex: 1 1 auto; }
+  .sheet-btns .metro-tap.on { border-color: var(--accent); color: var(--accent); }
+  .sheet-scroll { overflow: auto; max-height: 58vh; border: 1px solid var(--border2); border-radius: 8px; background: #fff; margin-bottom: 8px; -webkit-overflow-scrolling: touch; }
+  .sheet-page { position: relative; line-height: 0; }
+  .sheet-page + .sheet-page { border-top: 2px solid #bbb; }
+  .sheet-page img { width: 100%; display: block; user-select: none; -webkit-user-select: none; -webkit-user-drag: none; }
+  .sheet-scroll.selecting { cursor: crosshair; }
+  .sheet-scroll.selecting img { touch-action: none; }
+  .playalong { position: fixed; inset: 0; z-index: 900; background: var(--bg); display: none; flex-direction: column;
+    padding: calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 10px); gap: 8px; }
+  .playalong.show { display: flex; }
+  .pa-top { display: flex; align-items: center; gap: 8px; }
+  .pa-close { background: none; border: 1px solid var(--border2); color: var(--muted2); border-radius: 8px; width: 40px; height: 40px; font-size: 18px; cursor: pointer; flex: 0 0 auto; }
+  .pa-bpm { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+  .pa-bpm button { background: var(--bg3); border: 1px solid var(--border2); color: var(--text); border-radius: 8px; height: 40px; min-width: 44px; font-family: var(--font-mono); font-size: 13px; cursor: pointer; }
+  .pa-bpm span { font-family: var(--font-mono); font-size: 20px; min-width: 44px; text-align: center; color: var(--text); }
+  .pa-bpm small { font-size: 9px; color: var(--muted); letter-spacing: 0.08em; }
+  .playalong .metro-play { flex: 0 0 auto; }
+  .playalong .strum-now { min-height: 40px; margin: 0; }
+  .playalong .strum-chord { font-size: 32px; }
+  .pa-sheet { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  .playalong .sheet-scroll { flex: 1 1 auto; max-height: none; margin: 0; }
+  .playalong .strum-lane { margin: 0; }
+  .playalong .s-cell svg { height: 28px; }
+  .btn-playalong { background: var(--accent) !important; color: #111 !important; border-color: var(--accent) !important; }
+  .listen-box { border-top: 1px solid var(--border); padding: 12px 0 4px; margin: 4px 0 6px; }
+  .ls-live { margin: 4px 0 8px; }
+  .ls-meter { position: relative; height: 26px; border-radius: 13px; background: linear-gradient(90deg, rgba(90,143,200,0.35), var(--bg3) 38%, var(--green-dim) 46%, var(--green-dim) 54%, var(--bg3) 62%, var(--amber-dim)); border: 1px solid var(--border2); overflow: hidden; }
+  .ls-meter::after { content: ''; position: absolute; left: 50%; top: 3px; bottom: 3px; width: 2px; margin-left: -1px; background: var(--muted); }
+  .ls-meter .ls-l, .ls-meter .ls-r { position: absolute; top: 6px; z-index: 0; font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted2); }
+  .ls-meter .ls-l { left: 10px; } .ls-meter .ls-r { right: 10px; }
+  .ls-needle { position: absolute; top: 2px; width: 10px; height: 20px; margin-left: -5px; border-radius: 5px; background: var(--muted2); left: 50%; transition: left 0.15s ease-out, background 0.15s; z-index: 1; }
+  .ls-needle.good { background: var(--green); } .ls-needle.early { background: #5a8fc8; } .ls-needle.late { background: var(--amber); } .ls-needle.far { background: var(--red); }
+  .ls-read { text-align: center; font-size: 13px; color: var(--muted2); margin-top: 6px; min-height: 18px; }
+  .ls-read.good { color: var(--green); } .ls-read.early { color: #6fa2db; } .ls-read.late { color: var(--amber); } .ls-read.far { color: var(--red); }
+  .ls-level { height: 4px; border-radius: 2px; background: var(--bg3); margin-top: 6px; overflow: hidden; }
+  .ls-level i { display: block; height: 100%; width: 0; background: var(--muted2); transition: width 0.1s; }
+  .ls-map { display: flex; flex-wrap: wrap; gap: 3px; margin: 10px 0 8px; }
+  .ls-sq { min-width: 22px; height: 22px; padding: 0 3px; border-radius: 4px; font-size: 9px; line-height: 22px; text-align: center; color: #111; background: var(--bg3); box-sizing: border-box; }
+  .ls-sq.good, .sheet-mark.good { background: var(--green); } .ls-sq.early, .sheet-mark.early { background: #5a8fc8; } .ls-sq.late, .sheet-mark.late { background: var(--amber); }
+  .ls-sq.far, .sheet-mark.far { background: var(--red); } .ls-sq.miss { background: var(--bg3); color: var(--muted); } .sheet-mark.miss { background: #999; }
+  .sheet-mark { position: absolute; height: 1.1%; margin-top: -0.6%; border-radius: 3px; opacity: 0.85; pointer-events: none; }
+  .ls-key { display: flex; gap: 10px; flex-wrap: wrap; font-size: 10px; color: var(--muted2); margin-bottom: 8px; }
+  .ls-key b { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+  .playalong .ls-live { margin: 0; }
+  .sheet-hl { position: absolute; border: 2px solid var(--accent); background: rgba(200,185,122,0.28); border-radius: 4px; pointer-events: none; box-sizing: border-box; box-shadow: 0 0 0 3px rgba(200,185,122,0.25); }
+  .sheet-sel { position: absolute; border: 2px solid var(--accent); background: rgba(200,185,122,0.22); pointer-events: none; box-sizing: border-box; }
+  .sheet-read { display: none; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .sheet-read.show { display: flex; }
+  .sheet-read input[type=text] { width: 70px; text-align: center; padding: 8px; font-size: 13px; }
+  .sheet-read input[type=number] { width: 60px; text-align: center; padding: 8px; font-size: 13px; }
+  .sheet-status { font-size: 11px; color: var(--muted2); line-height: 1.6; }
 
   @media (min-width: 500px) { .screen { max-width: 440px; margin: 0 auto; } }
 </style>
@@ -244,6 +371,173 @@
       <div class="label" id="slots-label">Today's sessions</div>
       <div class="slots-grid" id="slots-grid"></div>
       <div class="goal-bar-wrap"><div class="goal-bar-fill" id="goal-bar" style="width:0%"></div></div>
+    </div>
+
+    <!-- METRONOME -->
+    <div class="card metro-card" id="metro-card">
+      <div class="metro-head">
+        <div class="label" style="margin:0">Metronome</div>
+        <button class="metro-play" id="metro-play" onclick="toggleMetronome()">Start</button>
+      </div>
+
+      <div class="metro-dots" id="metro-dots"></div>
+
+      <div class="metro-bpm-row">
+        <button class="metro-step" onclick="adjustBpm(-5)">&minus;5</button>
+        <div class="metro-bpm">
+          <input type="number" id="metro-bpm-input" min="20" max="400" step="1" inputmode="numeric"
+                 onfocus="this.select()" onchange="setBpm(this.value)"
+                 onkeydown="if(event.key==='Enter')this.blur()">
+          <small id="metro-bpm-unit">BPM</small>
+        </div>
+        <button class="metro-step" onclick="adjustBpm(5)">+5</button>
+      </div>
+      <input type="range" id="metro-slider" min="30" max="240" step="1" value="100" oninput="setBpm(this.value)">
+
+      <div class="metro-sig">
+        <div class="input-label">Time signature</div>
+        <div class="sig-pick">
+          <button class="sig-step" onclick="stepNumerator(-1)">&minus;</button>
+          <input type="number" id="metro-num" class="sig-num" min="1" max="32" step="1" inputmode="numeric"
+                 onfocus="this.select()" onchange="setNumerator(this.value)"
+                 onkeydown="if(event.key==='Enter')this.blur()">
+          <button class="sig-step" onclick="stepNumerator(1)">+</button>
+          <span class="sig-slash">/</span>
+          <div class="metro-pills" id="metro-den"></div>
+        </div>
+        <div class="metro-pills metro-presets" id="metro-presets"></div>
+        <div class="metro-hint" id="metro-hint"></div>
+        <div class="metro-row">
+          <span class="input-label">Accent grouping</span>
+          <input type="text" id="metro-group" class="metro-group" placeholder="auto" maxlength="40"
+                 onchange="setGroup(this.value)" onkeydown="if(event.key==='Enter')this.blur()">
+        </div>
+      </div>
+
+      <div class="metro-row">
+        <span class="input-label">Volume</span>
+        <input type="range" id="metro-volume" min="5" max="100" step="1" value="60" style="flex:1;margin:0" oninput="setMetroVolume(this.value)">
+        <button class="metro-tap" onclick="tapTempo()">Tap tempo</button>
+      </div>
+
+      <div class="metro-opt">
+        <div>Accents<small>Louder on beat 1, medium on each group start</small></div>
+        <label class="sw"><input type="checkbox" id="metro-accent" onchange="setMetroOpt('accent', this.checked)"><span class="sw-track"></span><span class="sw-thumb"></span></label>
+      </div>
+      <div class="metro-opt">
+        <div>Sync with practice timer<small>Starts and stops when you start and stop a session</small></div>
+        <label class="sw"><input type="checkbox" id="metro-sync" onchange="setMetroOpt('sync', this.checked)"><span class="sw-track"></span><span class="sw-thumb"></span></label>
+      </div>
+    </div>
+    <!-- STRUMMING -->
+    <div class="card metro-card strum-card" id="strum-card">
+      <div class="metro-head">
+        <div class="label" style="margin:0">Strumming</div>
+        <button class="metro-play" id="strum-play" onclick="toggleStrum()">Start</button>
+      </div>
+
+      <div class="strum-now" id="strum-now"></div>
+      <div class="strum-lane" id="strum-lane"></div>
+      <div class="strum-chords" id="strum-chordstrip"></div>
+
+      <div class="listen-box">
+        <div class="metro-opt" style="border-top:none;padding-top:0">
+          <div>Timing coach<small>Listens through the microphone and shows if you are ahead or behind</small></div>
+          <label class="sw"><input type="checkbox" id="ls-on" onchange="toggleListen(this.checked)"><span class="sw-track"></span><span class="sw-thumb"></span></label>
+        </div>
+        <div id="ls-live" class="ls-live" style="display:none">
+          <div class="ls-meter"><span class="ls-l">ahead</span><span class="ls-r">behind</span><div class="ls-needle"></div></div>
+          <div class="ls-read">Microphone off</div>
+          <div class="ls-level" title="Microphone level"><i></i></div>
+        </div>
+        <div id="ls-body" style="display:none">
+          <div class="ls-key"><span><b style="background:var(--green)"></b>on time</span><span><b style="background:#5a8fc8"></b>ahead</span><span><b style="background:var(--amber)"></b>behind</span><span><b style="background:var(--red)"></b>way off</span><span><b style="background:var(--bg3);border:1px solid var(--border2)"></b>not heard</span></div>
+          <div class="ls-map" id="ls-map"></div>
+          <div class="sheet-status" id="ls-summary"></div>
+          <div class="sheet-status" id="ls-cal" style="margin-top:6px"></div>
+          <div class="sheet-status" id="ls-status"></div>
+          <div class="sheet-btns" style="margin-top:8px"><button class="metro-tap" onclick="calibrateListen()">Calibrate</button></div>
+          <div class="metro-opt">
+            <div>Mute the app's guitar while listening<small>Only the beat click plays, so the microphone hears just you. Headphones work best.</small></div>
+            <label class="sw"><input type="checkbox" id="ls-mute" onchange="setListenOpt('muteGuitar', this.checked)"><span class="sw-track"></span><span class="sw-thumb"></span></label>
+          </div>
+        </div>
+      </div>
+
+      <div class="sheet-box">
+        <div class="input-label">Chord sheet</div>
+        <div class="sheet-btns">
+          <button class="metro-tap" onclick="document.getElementById('sheet-file').click()">Import PDF / image</button>
+          <button class="metro-tap btn-playalong" id="sheet-play" onclick="openPlayAlong()" style="display:none">Play along</button>
+          <button class="metro-tap" id="sheet-selbtn" onclick="toggleSheetSelect()" style="display:none">Select strum strip</button>
+          <button class="metro-tap" id="sheet-clear" onclick="clearSheet()" style="display:none">Remove</button>
+        </div>
+        <input type="file" id="sheet-file" accept="application/pdf,image/*" style="display:none" onchange="importSheet(this.files[0]); this.value=''">
+        <div class="sheet-status" id="sheet-status">Import a chord sheet (PDF or image). The app reads the chords and the strum pattern, then follows along bar by bar.</div>
+        <div class="metro-pills" id="sheet-zoom" style="margin:8px 0;display:none"></div>
+        <div class="sheet-scroll" id="sheet-scroll" style="display:none"><div id="sheet-pages"></div></div>
+        <div class="sheet-read" id="sheet-read">
+          <span class="input-label" style="margin:0">Cells</span>
+          <input type="number" id="sheet-cells" min="1" max="32" inputmode="numeric">
+          <span class="input-label" style="margin:0">Time sig</span>
+          <input type="text" id="sheet-sig" placeholder="4/4" maxlength="5">
+          <button class="metro-play" onclick="readSheetSelection()" style="min-width:0">Read pattern</button>
+        </div>
+      </div>
+
+
+      <div class="input-label">Tap a cell to paint it with</div>
+      <div class="metro-pills strum-brush" id="strum-brush"></div>
+
+      <div class="metro-row">
+        <span class="input-label">Cells per bar</span>
+        <div class="sig-pick" style="margin:0">
+          <button class="sig-step" onclick="stepStrumCells(-1)">&minus;</button>
+          <input type="number" id="strum-cells" class="sig-num" min="1" max="32" step="1" inputmode="numeric"
+                 onfocus="this.select()" onchange="setStrumCells(this.value)" onkeydown="if(event.key==='Enter')this.blur()">
+          <button class="sig-step" onclick="stepStrumCells(1)">+</button>
+        </div>
+      </div>
+      <div class="strum-hint" id="strum-hint"></div>
+
+      <div class="input-label">Presets</div>
+      <div class="metro-pills metro-presets" id="strum-presets"></div>
+
+      <div class="metro-row">
+        <span class="input-label">Chords</span>
+        <input type="text" id="strum-chords-in" class="strum-chords-in" placeholder="Filled from the sheet, or type G D Em Em" maxlength="400" autocapitalize="off" autocomplete="off" spellcheck="false"
+               onchange="setStrumChords(this.value)" onkeydown="if(event.key==='Enter')this.blur()">
+      </div>
+
+      <div class="metro-opt">
+        <div>Right-to-left sheet<small>Show the strip like a Persian sheet, and read imported sheets right to left</small></div>
+        <label class="sw"><input type="checkbox" id="strum-rtl" onchange="setStrumOpt('rtl', this.checked)"><span class="sw-track"></span><span class="sw-thumb"></span></label>
+      </div>
+      <div class="metro-opt">
+        <div>Beat click<small>Quiet metronome tick on each beat under the strumming</small></div>
+        <label class="sw"><input type="checkbox" id="strum-click" onchange="setStrumOpt('click', this.checked)"><span class="sw-track"></span><span class="sw-thumb"></span></label>
+      </div>
+
+    </div>
+
+    <!-- PLAY ALONG (full screen: sheet + strumming) -->
+    <div class="playalong" id="playalong">
+      <div class="pa-top">
+        <button class="pa-close" onclick="closePlayAlong()" aria-label="Close">&times;</button>
+        <div class="pa-bpm">
+          <button onclick="adjustBpm(-5)">&minus;5</button>
+          <div style="text-align:center;line-height:1"><span id="pa-bpm">100</span><br><small>BPM</small></div>
+          <button onclick="adjustBpm(5)">+5</button>
+        </div>
+        <button class="metro-play" id="pa-play" onclick="toggleStrum()">Start</button>
+      </div>
+      <div id="pa-now-slot"></div>
+      <div id="pa-ls-slot"></div>
+      <div class="pa-sheet">
+        <div class="metro-pills" id="pa-zoom-slot"></div>
+        <div id="pa-sheet-slot" style="flex:1 1 auto;min-height:0;display:flex;flex-direction:column"></div>
+      </div>
+      <div id="pa-lane-slot"></div>
     </div>
   </section>
 
@@ -556,6 +850,8 @@ function loadLocal() {
     updateThemeIcon(dayMode);
     document.querySelector('meta[name=theme-color]').setAttribute('content', dayMode ? '#f5f3ee' : '#0d0d0f');
   } catch {}
+  // load metronome
+  metroLoad();
   // load reminder
   try {
     const r = localStorage.getItem('gp_reminder');
@@ -626,10 +922,61 @@ function showScreen(name) {
 // ── SOUNDS (Web Audio API — no files needed) ──
 let audioCtx = null;
 
+// ── iPhone/iPad audio ──
+// 1. iOS treats Web Audio as "ambient" sound, so the ring/silent switch mutes it. Declaring the page as
+//    media playback (navigator.audioSession, iOS 16.4+) or keeping a silent <audio> element playing
+//    (older iOS) moves it to the media channel, which plays even in silent mode.
+// 2. iOS only lets audio start inside a tap, and suspends ("interrupted") it after calls, Siri or
+//    locking the phone, so every tap re-unlocks and resumes it.
+let iosKeepAlive = null;
+function setAudioSession(type) {
+  try { if (navigator.audioSession && navigator.audioSession.type !== type) navigator.audioSession.type = type; } catch {}
+}
+function silentWavUrl() {
+  // 0.5 s of silence, 8 kHz mono 8-bit, as a data: URL (no blob: links, some viewers block them)
+  const n = 4000, b = new Uint8Array(44 + n);
+  const dv = new DataView(b.buffer), w = (o, t) => [...t].forEach((c, i) => b[o + i] = c.charCodeAt(0));
+  w(0, 'RIFF'); dv.setUint32(4, 36 + n, true); w(8, 'WAVE'); w(12, 'fmt ');
+  dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+  dv.setUint32(24, 8000, true); dv.setUint32(28, 8000, true); dv.setUint16(32, 1, true); dv.setUint16(34, 8, true);
+  w(36, 'data'); dv.setUint32(40, n, true); b.fill(128, 44);
+  let bin = ''; b.forEach(x => bin += String.fromCharCode(x));
+  return 'data:audio/wav;base64,' + btoa(bin);
+}
+function unlockAudio() {
+  setAudioSession(micStream ? 'play-and-record' : 'playback');
+  const ctx = getAudio();
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  try {                                         // a one-sample buffer played inside the tap unlocks iOS
+    const src = ctx.createBufferSource();
+    src.buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
+    src.connect(ctx.destination); src.start(0);
+  } catch {}
+  if (!navigator.audioSession) {                 // older iOS: silent media loop beats the silent switch
+    try {
+      if (!iosKeepAlive) {
+        iosKeepAlive = document.createElement('audio');
+        iosKeepAlive.src = silentWavUrl(); iosKeepAlive.loop = true;
+        iosKeepAlive.setAttribute('playsinline', ''); iosKeepAlive.setAttribute('x-webkit-airplay', 'deny');
+        iosKeepAlive.preload = 'auto'; iosKeepAlive.volume = 0.01;
+      }
+      if (iosKeepAlive.paused) iosKeepAlive.play().catch(() => {});
+    } catch {}
+  }
+}
+['touchend', 'pointerup', 'click', 'keydown'].forEach(ev =>
+  document.addEventListener(ev, unlockAudio, { capture: true, passive: true }));
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && audioCtx && audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
+});
+
 function getAudio() {
-  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  // Chrome suspends AudioContext when tab loses focus — always resume before use
-  if (audioCtx.state === 'suspended') audioCtx.resume();
+  if (!audioCtx) {
+    setAudioSession('playback');
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  // Chrome suspends the context when the tab loses focus; iOS "interrupts" it after calls or locking
+  if (audioCtx.state !== 'running' && audioCtx.state !== 'closed') audioCtx.resume().catch(() => {});
   return audioCtx;
 }
 
@@ -714,10 +1061,1562 @@ function saveReminder() {
   localStorage.setItem('gp_reminder', JSON.stringify(reminder));
 }
 
+// ── METRONOME ──
+// Uses a Web Audio lookahead scheduler: a short JS timer wakes up often and
+// schedules clicks slightly ahead on the audio clock, so tempo stays steady even
+// when the UI thread is busy. Independent of the practice timer and test mode.
+//
+// Time signature n/d: one click per beat, n clicks per bar, each click is a 1/d note.
+// BPM = clicks per minute. Accent levels per click: 2 = beat 1, 1 = start of a group, 0 = other.
+const METRO_MIN = 20, METRO_MAX = 400, METRO_MAX_BEATS = 32;
+const METRO_DENOMS = [2, 4, 8, 16];
+const METRO_PRESETS = [[4,4],[3,4],[2,4],[5,4],[6,8],[7,8],[9,8],[12,8]];
+const NOTE_NAMES = { 2: 'half', 4: 'quarter', 8: 'eighth', 16: '16th' };
+
+let metro = { bpm: 100, beats: 4, denom: 4, group: '', accent: true, sync: false, volume: 60 };
+let metroLevels = [2, 0, 0, 0];
+let metroRunning = false, metroTimer = null, metroNextTime = 0, metroBeatIdx = 0;
+let tapTimes = [];
+
+function metroLoad() {
+  try {
+    const m = localStorage.getItem('gp_metro');
+    if (m) metro = Object.assign(metro, JSON.parse(m));
+  } catch {}
+  metro.bpm    = clampInt(metro.bpm, METRO_MIN, METRO_MAX, 100);
+  metro.beats  = clampInt(metro.beats, 1, METRO_MAX_BEATS, 4);      // numerator (older saves used this name too)
+  metro.denom  = METRO_DENOMS.includes(Number(metro.denom)) ? Number(metro.denom) : 4;
+  metro.volume = clampInt(metro.volume, 5, 100, 60);
+  if (parseGroups(metro.group, metro.beats) === null) metro.group = '';
+  document.getElementById('metro-accent').checked = !!metro.accent;
+  document.getElementById('metro-sync').checked   = !!metro.sync;
+  document.getElementById('metro-volume').value   = metro.volume;
+  strumLoad();
+  renderMetro();
+  sheetLoad();
+  listenLoad();
+}
+
+function clampInt(v, lo, hi, fallback) {
+  const n = Math.round(Number(v));
+  if (!isFinite(n)) return fallback;
+  return Math.min(hi, Math.max(lo, n));
+}
+
+function metroSave() { localStorage.setItem('gp_metro', JSON.stringify(metro)); }
+
+// "2+2+3" -> [2,2,3] if it adds up to n, otherwise null
+function parseGroups(str, n) {
+  if (!str) return null;
+  const parts = String(str).split(/[^0-9]+/).filter(Boolean).map(Number);
+  if (!parts.length || parts.some(p => p < 1)) return null;
+  return parts.reduce((a, b) => a + b, 0) === n ? parts : null;
+}
+
+// Default grouping: eighth/sixteenth meters group in 3s (with 2s to make up the remainder).
+// Half/quarter meters have no sub-groups, just the downbeat.
+function autoGroups(n, d) {
+  if (d <= 4 || n < 3) return null;
+  const r = n % 3;
+  if (r === 0) return Array(n / 3).fill(3);
+  if (r === 2) return [...Array((n - 2) / 3).fill(3), 2];
+  return [...Array((n - 4) / 3).fill(3), 2, 2];          // r === 1, n >= 4
+}
+
+function metroGroupSizes() {
+  return parseGroups(metro.group, metro.beats) || autoGroups(metro.beats, metro.denom);
+}
+
+function metroPattern() {
+  const n = metro.beats, levels = Array(n).fill(0);
+  levels[0] = 2;
+  const sizes = metroGroupSizes();
+  if (sizes && sizes.length > 1) {
+    let pos = 0;
+    sizes.forEach((s, i) => { if (i > 0) levels[pos] = Math.max(levels[pos], 1); pos += s; });
+  }
+  return levels;
+}
+
+function renderMetro() {
+  metroLevels = metroPattern();
+  const note = NOTE_NAMES[metro.denom];
+
+  document.getElementById('metro-bpm-input').value = metro.bpm;
+  document.getElementById('metro-slider').value    = Math.min(240, Math.max(30, metro.bpm));
+  document.getElementById('metro-bpm-unit').textContent = `BPM \u00b7 ${note} notes`;
+  document.getElementById('metro-num').value = metro.beats;
+
+  document.getElementById('metro-den').innerHTML = METRO_DENOMS.map(d =>
+    `<button class="wpill ${d === metro.denom ? 'active' : ''}" onclick="setDenominator(${d})">${d}</button>`).join('');
+  document.getElementById('metro-presets').innerHTML = METRO_PRESETS.map(([n, d]) =>
+    `<button class="wpill ${n === metro.beats && d === metro.denom ? 'active' : ''}" onclick="setSignature(${n},${d})">${n}/${d}</button>`).join('');
+
+  const sizes = metroGroupSizes();
+  const custom = !!parseGroups(metro.group, metro.beats);
+  const article = note === 'eighth' ? 'an' : 'a';
+  document.getElementById('metro-hint').textContent =
+    `${metro.beats} click${metro.beats === 1 ? '' : 's'} per bar, each click is ${article} ${note} note` +
+    (sizes && sizes.length > 1 ? ` \u00b7 grouped ${sizes.join('+')}${custom ? '' : ' (auto)'}` : '');
+  const g = document.getElementById('metro-group');
+  g.value = metro.group;
+  g.placeholder = 'auto';
+  g.classList.remove('bad');
+
+  let dots = '';
+  metroLevels.forEach((lvl, i) => {
+    dots += `<div class="metro-dot ${i === 0 ? 'first' : lvl === 1 ? 'grp' : ''}"></div>`;
+  });
+  const dotBox = document.getElementById('metro-dots');
+  dotBox.innerHTML = dots;
+  dotBox.classList.toggle('dense', metro.beats > 12);
+
+  const btn = document.getElementById('metro-play');
+  const plain = metroRunning && !strum.on;
+  btn.textContent = plain ? 'Stop' : 'Start';
+  btn.classList.toggle('on', plain);
+  if (typeof renderStrum === 'function' && document.getElementById('strum-lane') && strum.cells.length) renderStrum();
+}
+
+// ── tempo ──
+function setBpm(v) {
+  const n = Math.round(Number(v));
+  if (isFinite(n) && String(v).trim() !== '') metro.bpm = Math.min(METRO_MAX, Math.max(METRO_MIN, n));
+  document.getElementById('metro-bpm-input').value = metro.bpm;          // reverts bad or empty input
+  const pb = document.getElementById('pa-bpm'); if (pb) pb.textContent = metro.bpm;
+  document.getElementById('metro-slider').value    = Math.min(240, Math.max(30, metro.bpm));
+  metroSave();                                                            // takes effect on the next beat
+}
+function adjustBpm(d) { setBpm(metro.bpm + d); }
+
+// ── time signature ──
+function setSignature(n, d, keepStrum) {
+  const oldBeats = metro.beats;
+  metro.beats = clampInt(n, 1, METRO_MAX_BEATS, metro.beats);
+  if (!keepStrum && typeof strumFitToSignature === 'function' && strum.cells.length) strumFitToSignature(oldBeats);
+  if (METRO_DENOMS.includes(Number(d))) metro.denom = Number(d);
+  metro.group = '';
+  if (metroBeatIdx >= metro.beats) metroBeatIdx = 0;
+  metroSave();
+  renderMetro();
+}
+function setNumerator(v)   { setSignature(v, metro.denom); }
+function stepNumerator(d)  { setSignature(metro.beats + d, metro.denom); }
+function setDenominator(d) { setSignature(metro.beats, d); }
+
+function setGroup(val) {
+  const g = document.getElementById('metro-group');
+  const text = String(val).trim();
+  if (!text) { metro.group = ''; metroSave(); renderMetro(); return; }
+  const sizes = parseGroups(text, metro.beats);
+  if (!sizes) {
+    g.classList.add('bad');
+    showToast(`Grouping must add up to ${metro.beats}, e.g. ${(autoGroups(metro.beats, metro.denom) || [metro.beats]).join('+')}`);
+    return;
+  }
+  metro.group = sizes.join('+');
+  metroSave();
+  renderMetro();
+}
+
+function setMetroVolume(v) { metro.volume = Number(v); metroSave(); }
+function setMetroOpt(key, val) { metro[key] = val; metroSave(); }
+
+function tapTempo() {
+  const now = Date.now();
+  if (tapTimes.length && now - tapTimes[tapTimes.length - 1] > 2000) tapTimes = [];
+  tapTimes.push(now);
+  tapTimes = tapTimes.slice(-6);
+  if (tapTimes.length >= 2) {
+    const gaps = [];
+    for (let i = 1; i < tapTimes.length; i++) gaps.push(tapTimes[i] - tapTimes[i - 1]);
+    const avg = gaps.reduce((a, b) => a + b, 0) / gaps.length;
+    setBpm(60000 / avg);
+  }
+}
+
+// ── engine ──
+function toggleMetronome() {
+  if (metroRunning && !strum.on) { stopMetronome(); return; }
+  if (metroRunning) stopMetronome();
+  strum.on = false;
+  startMetronome();
+}
+
+function startMetronome() {
+  if (metroRunning) return;
+  const ctx = getAudio();           // must run inside a user gesture the first time
+  metroRunning = true;
+  metroBeatIdx = 0;
+  strumStep = (strum.on && sheetFollowOk()) ? sheetStartBar * strum.cells.length : 0;
+  metroNextTime = ctx.currentTime + 0.08;
+  lsReset();
+  metroTimer = setInterval(metroScheduler, 25);
+  metroScheduler();
+  renderMetro();
+}
+
+function stopMetronome() {
+  if (listen.on && micProc) lsFinish();
+  clearInterval(metroTimer);
+  metroTimer = null;
+  metroRunning = false;
+  document.querySelectorAll('.metro-dot.on, .s-cell.now').forEach(d => d.classList.remove('on', 'now'));
+  document.querySelectorAll('#strum-chordstrip .wpill.active, .sheet-hl').forEach(d => d.classList.contains('sheet-hl') ? d.remove() : d.classList.remove('active'));
+  sheetStartBar = 0;
+  renderMetro();
+}
+
+function metroScheduler() {
+  if (!audioCtx) return;
+  // Background tabs throttle timers to ~1s, so look further ahead when hidden.
+  const ahead = document.hidden ? 1.5 : 0.12;
+  while (metroNextTime < audioCtx.currentTime + ahead) {
+    if (strum.on) {
+      strumTick(metroNextTime);
+      metroNextTime += strumStepSeconds();
+    } else {
+      if (metroBeatIdx % metro.beats === 0 && lsEvents.length + lsBars.size > 0) lsPlainBar++;
+      lsExpect(metroNextTime, lsPlainBar, metroBeatIdx % metro.beats);
+      metroClick(metroNextTime, metroBeatIdx % metro.beats);
+      metroNextTime += 60 / metro.bpm;
+      metroBeatIdx  = (metroBeatIdx + 1) % metro.beats;
+    }
+  }
+}
+
+function metroClick(t, idx, scale = 1, noFlash = false) {
+  const ctx = audioCtx;
+  const lvl = metro.accent ? (metroLevels[idx] || 0) : 0;
+  const freq = lvl === 2 ? 1568 : lvl === 1 ? 1318.5 : 1046.5;     // G6 / E6 / C6
+  const peak = (metro.volume / 100) * (lvl === 2 ? 0.9 : lvl === 1 ? 0.75 : 0.6) * scale;
+  const osc  = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(freq, t);
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.exponentialRampToValueAtTime(Math.max(peak, 0.0002), t + 0.002);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+  osc.connect(gain); gain.connect(ctx.destination);
+  osc.start(t);
+  osc.stop(t + 0.08);
+  // sync the visual flash to when the click is actually heard
+  if (noFlash) return;
+  const delay = Math.max(0, (t - ctx.currentTime) * 1000);
+  setTimeout(() => flashBeat(idx), delay);
+}
+
+function flashBeat(idx) {
+  if (!metroRunning) return;
+  const dots = document.querySelectorAll('.metro-dot');
+  dots.forEach(d => d.classList.remove('on'));
+  if (dots[idx]) dots[idx].classList.add('on');
+}
+
+// ── STRUMMING ──
+// A strum pattern is a row of "cells" per bar. Each cell is Down, Up or Rest, and may be an
+// accent (bold arrow on the sheet). Cells are stored in PLAY order; the "right-to-left" option
+// only changes how they are drawn and how imported sheets are read.
+// Timing: a bar lasts `beats` metronome clicks, so one cell lasts (60/bpm) * beats / cells seconds.
+const STRUM_MAX_CELLS = 32;
+const STRUM_PRESETS = [
+  { name: 'Folk  ↓ · ↓ ↑ · ↑ ↓ ↑', pat: 'D - D U - U D U' },
+  { name: 'Down-up 8ths',          pat: 'D U D U D U D U' },
+  { name: 'Quarter downs',         pat: 'D - D - D - D -' },
+  { name: 'Pop  ↓ · ↓ ↑ ↓ ↑ ↓ ↑', pat: 'D - D U D U D U' },
+  { name: 'Accent 1  ↓ · ↓ ↑ · ↑ ↓ ↑', pat: 'D! - D U - U D U' },
+];
+let strum = { on: false, cells: [], chords: '', rtl: true, click: true, brush: 'D' };
+let strumStep = 0;
+let strumNoiseBuf = null;
+
+function strumParse(pat) {
+  return String(pat).trim().split(/\s+/).filter(Boolean).slice(0, STRUM_MAX_CELLS).map(tok => {
+    const a = tok.endsWith('!');
+    const k = tok.replace('!', '').toUpperCase();
+    return { k: (k === 'D' || k === 'U') ? k : '-', a: a && (k === 'D' || k === 'U') };
+  });
+}
+function strumString(cells) { return cells.map(c => c.k + (c.a ? '!' : '')).join(' '); }
+
+function strumLoad() {
+  strum.cells = strumParse(STRUM_PRESETS[0].pat);
+  try {
+    const raw = localStorage.getItem('gp_strum');
+    if (raw) {
+      const s = JSON.parse(raw);
+      const cells = strumParse(s.cells || '');
+      if (cells.length) strum.cells = cells;
+      if (typeof s.chords === 'string') strum.chords = s.chords;
+      if (typeof s.rtl === 'boolean') strum.rtl = s.rtl;
+      if (typeof s.click === 'boolean') strum.click = s.click;
+      if (['D', 'U', '-', 'B'].includes(s.brush)) strum.brush = s.brush;
+      if (s.byLen && typeof s.byLen === 'object') strum.byLen = s.byLen;
+      strum.chordsOpen = !!s.chordsOpen;
+    }
+  } catch {}
+  document.getElementById('strum-rtl').checked = strum.rtl;
+  document.getElementById('strum-click').checked = strum.click;
+  document.getElementById('strum-chords-in').value = strum.chords;
+  renderStrum();
+}
+function strumSave() {
+  localStorage.setItem('gp_strum', JSON.stringify({
+    cells: strumString(strum.cells), chords: strum.chords, rtl: strum.rtl, click: strum.click, brush: strum.brush,
+    byLen: strum.byLen || {}, chordsOpen: !!strum.chordsOpen }));
+}
+
+function strumChordList() { return strum.chords.split(/[\s,|]+/).filter(Boolean); }
+
+// ── chord name → MIDI notes, low string to high, using real guitar fingerings ──
+// Open strings E2 A2 D3 G3 B3 E4. Shapes are frets from the 6th string to the 1st, x = not played.
+const OPEN_STRINGS = [40, 45, 50, 55, 59, 64];
+const OPEN_SHAPES = {
+  C: 'x32010', C7: 'x32310', Cmaj7: 'x32000', Cadd9: 'x32030', Csus2: 'x30010', Csus4: 'x33010',
+  D: 'xx0232', Dm: 'xx0231', D7: 'xx0212', Dmaj7: 'xx0222', Dm7: 'xx0211', Dsus2: 'xx0230', Dsus4: 'xx0233', D5: 'xx023x',
+  E: '022100', Em: '022000', E7: '020100', Em7: '022030', Esus4: '022200', Emaj7: '021100', E5: '022xxx',
+  F: '133211', Fmaj7: 'xx3210', Fm: '133111',
+  G: '320003', G7: '320001', Gmaj7: '320002', G6: '320000', Gsus4: '330013', Gm: '355333', G5: '355xxx',
+  A: 'x02220', Am: 'x02210', A7: 'x02020', Am7: 'x02010', Asus2: 'x02200', Asus4: 'x02230', Amaj7: 'x02120', A5: 'x022xx',
+  B7: 'x21202', Bm: 'x24432', B: 'x24442', Bm7: 'x20202',
+  'F#m': '244222', 'F#': '244322', 'C#m': 'x46654', Bb: 'x13331', Eb: 'x68886', Ab: '466544', Cm: 'x35543',
+};
+// movable barre shapes (E shape on the 6th string, A shape on the 5th), offsets from the barre fret
+const BARRE = {
+  E: { '': [0, 2, 2, 1, 0, 0], m: [0, 2, 2, 0, 0, 0], '7': [0, 2, 0, 1, 0, 0], m7: [0, 2, 0, 0, 0, 0], maj7: [0, null, 1, 1, 0, null], '5': [0, 2, 2, null, null, null] },
+  A: { '': [null, 0, 2, 2, 2, 0], m: [null, 0, 2, 2, 1, 0], '7': [null, 0, 2, 0, 2, 0], m7: [null, 0, 2, 0, 1, 0], maj7: [null, 0, 2, 1, 2, 0], '5': [null, 0, 2, 2, null, null] },
+};
+function shapeNotes(frets) {
+  const out = [];
+  frets.forEach((f, i) => { if (f !== null && f !== undefined) out.push(OPEN_STRINGS[i] + f); });
+  return out;
+}
+const chordCache = {};
+function chordNotes(name) {
+  if (name in chordCache) return chordCache[name];
+  const key = name.split('/')[0].replace('♯', '#').replace('♭', 'b').replace(/^([A-G][#b]?)min/, '$1m').replace(/^([A-G][#b]?)M7$/, '$1maj7');
+  if (OPEN_SHAPES[key]) {
+    const v = shapeNotes(OPEN_SHAPES[key].split('').map(c => c === 'x' ? null : parseInt(c, 10)));
+    chordCache[name] = v; return v;
+  }
+  const bm = /^([A-G])([#b]?)(m|7|m7|maj7|5)?$/.exec(key);
+  if (bm) {
+    const pc = ({ C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[bm[1]] + (bm[2] === '#' ? 1 : bm[2] === 'b' ? -1 : 0) + 12) % 12;
+    const q = bm[3] || '';
+    const fE = (pc - 4 + 12) % 12, fA = (pc - 9 + 12) % 12;
+    const [shape, f] = fE <= fA ? ["E", fE] : ["A", fA];
+    const v = shapeNotes(BARRE[shape][q].map(o => o === null ? null : o + f));
+    chordCache[name] = v; return v;
+  }
+  const m = /^([A-Ga-g])([#b♯♭]?)(.*)$/.exec(name);
+  let out = null;
+  if (m) {
+    const base = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1].toUpperCase()];
+    const acc = (m[2] === '#' || m[2] === '♯') ? 1 : (m[2] === 'b' || m[2] === '♭') ? -1 : 0;
+    const pc = (base + acc + 12) % 12;
+    const q = m[3].split('/')[0];
+    const minor = /^(m(?!aj)|min|-)/.test(q);
+    let third = minor ? 3 : 4;
+    if (/sus2/.test(q)) third = 2; else if (/sus4|sus/.test(q)) third = 5;
+    let fifth = /dim|b5|♭5/.test(q) ? 6 : /aug|\+|#5/.test(q) ? 8 : 7;
+    let seventh = /maj7|M7|Δ/.test(q) ? 11 : /dim7/.test(q) ? 9 : /7|9|11|13/.test(q) ? 10 : null;
+    if (/^5$/.test(q)) third = 7;                       // power chord: root + fifth
+    const root = 40 + ((pc - 4 + 12) % 12);              // lowest note between E2 and D#3
+    const upper = root + (seventh !== null ? 12 + seventh : 12 + fifth);
+    out = [root, root + fifth, root + 12, root + 12 + third, upper, root + 24];   // fallback voicing
+  }
+  chordCache[name] = out;
+  return out;
+}
+
+// ── sound ──
+function strumNoise(ctx) {
+  if (!strumNoiseBuf) {
+    const len = Math.floor(ctx.sampleRate * 0.15);
+    strumNoiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = strumNoiseBuf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  }
+  return strumNoiseBuf;
+}
+
+// Karplus-Strong: a burst of noise fed through a short delay line with averaging sounds like a plucked string
+const ksCache = {};
+function ksBuffer(ctx, midi) {
+  if (ksCache[midi]) return ksCache[midi];
+  const sr = ctx.sampleRate, f = 440 * Math.pow(2, (midi - 69) / 12);
+  const len = Math.floor(sr * 2.4), N = Math.max(2, Math.round(sr / f));
+  const buf = ctx.createBuffer(1, len, sr), y = buf.getChannelData(0);
+  // pick: smoothed noise so the attack is not too harsh
+  let prev = 0;
+  for (let i = 0; i < N; i++) { const r = Math.random() * 2 - 1; prev = 0.6 * prev + 0.4 * r; y[i] = prev; }
+  const decay = midi < 50 ? 0.9985 : midi < 60 ? 0.9975 : 0.996;
+  for (let i = N; i < len; i++) y[i] = decay * 0.5 * (y[i - N] + y[i - N - 1 < 0 ? 0 : i - N - 1]);
+  let peak = 0; for (let i = 0; i < len; i++) peak = Math.max(peak, Math.abs(y[i]));
+  if (peak > 0) for (let i = 0; i < len; i++) y[i] /= peak;
+  buf._midi = midi;
+  ksCache[midi] = buf;
+  return buf;
+}
+let strumVoices = [];          // strings still ringing; a new strum damps them like a real hand would
+
+function strumSound(t, dir, accent, chord) {
+  const ctx = audioCtx;
+  const down = dir === 'D';
+  const amp = (metro.volume / 100) * (accent ? 1 : 0.62) * (down ? 1 : 0.78);
+  const notes = chord ? chordNotes(chord) : null;
+  if (notes) {
+    // damp what is still ringing from the previous strum
+    strumVoices.forEach(v => { try { v.g.gain.cancelScheduledValues(t); v.g.gain.setTargetAtTime(0.0001, t, 0.03); v.s.stop(t + 0.2); } catch {} });
+    strumVoices = [];
+    const use = down ? notes : notes.slice(-4);                 // upstrokes catch the higher strings
+    const order = down ? use : use.slice().reverse();           // low → high on a down, high → low on an up
+    const gap = down ? 0.011 : 0.008;
+    const tone = ctx.createBiquadFilter();
+    tone.type = 'lowpass';
+    tone.frequency.setValueAtTime(accent ? 5200 : down ? 3600 : 4200, t);
+    tone.Q.value = 0.5;
+    tone.connect(ctx.destination);
+    order.forEach((midi, i) => {
+      const st = t + i * gap;
+      const src = ctx.createBufferSource(), g = ctx.createGain();
+      src.buffer = ksBuffer(ctx, midi);
+      const peak = Math.max(0.0002, amp * 0.55 / Math.sqrt(use.length));
+      g.gain.setValueAtTime(peak, st);
+      src.connect(g); g.connect(tone);
+      src.start(st);
+      src.stop(st + 2.3);
+      strumVoices.push({ s: src, g });
+    });
+  }
+  // pick / scratch noise. Alone (no chord set) it is a muted "chk" strum.
+  const src = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), ng = ctx.createGain();
+  src.buffer = strumNoise(ctx);
+  bp.type = 'bandpass'; bp.frequency.value = notes ? 3200 : 1900; bp.Q.value = 0.7;
+  const dur = notes ? 0.07 : (down ? 0.12 : 0.09);
+  const npeak = Math.max(0.0002, amp * (notes ? 0.12 : 0.85));
+  ng.gain.setValueAtTime(0.0001, t);
+  ng.gain.exponentialRampToValueAtTime(npeak, t + 0.003);
+  ng.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(bp); bp.connect(ng); ng.connect(ctx.destination);
+  src.start(t); src.stop(t + dur + 0.02);
+}
+
+// called by the metronome scheduler once per cell
+function strumTick(t) {
+  const per = strum.cells.length, n = metro.beats;
+  const cell = strumStep % per;
+  const bar = Math.floor(strumStep / per);
+  const chords = strumChordList();
+  const chord = chords.length ? chords[bar % chords.length] : null;
+  const c = strum.cells[cell];
+  if (c.k !== '-') {
+    if (!(listen.on && listen.muteGuitar)) strumSound(t, c.k, c.a, chord);
+    lsExpect(t, bar, cell);
+  }
+  const onBeat = (cell * n) % per === 0;
+  const beatIdx = onBeat ? (cell * n / per) % n : -1;
+  if (onBeat && strum.click) metroClick(t, beatIdx, 0.5, true);
+  const delay = Math.max(0, (t - audioCtx.currentTime) * 1000);
+  setTimeout(() => flashStrum(cell, bar, chord, chords.length, beatIdx), delay);
+  strumStep++;
+}
+// Keep the same number of cells per beat when the time signature changes (4/4 with 8 cells → 3/4 with 6).
+// The pattern used for each length is remembered, so going back restores it exactly.
+function strumFitToSignature(oldBeats) {
+  const per = strum.cells.length, n = metro.beats;
+  if (oldBeats === n) return;
+  strum.byLen = strum.byLen || {};
+  strum.byLen[per] = strumString(strum.cells);
+  const cpb = Math.max(1, Math.round(per / oldBeats));
+  const len = Math.min(STRUM_MAX_CELLS, n * cpb);
+  strum.cells = strum.byLen[len]
+    ? strumParse(strum.byLen[len])
+    : Array.from({ length: len }, (_, i) => Object.assign({}, strum.cells[i % per]));
+  strumStep = 0;
+  strumSave();
+}
+function strumStepSeconds() { return (60 / metro.bpm) * (metro.beats / strum.cells.length); }
+
+// ── drawing ──
+function strumSvg(k) {
+  if (k === 'D') return '<svg viewBox="0 0 24 34"><path class="arr" d="M12 4 V30 M5 22 L12 30 L19 22"/></svg>';
+  if (k === 'U') return '<svg viewBox="0 0 24 34"><path class="arr" d="M12 30 V4 M5 12 L12 4 L19 12"/></svg>';
+  return '<svg viewBox="0 0 24 34"><circle class="dot" cx="12" cy="17" r="2.4"/></svg>';
+}
+
+function renderStrum() {
+  const per = strum.cells.length, n = metro.beats;
+  const lane = document.getElementById('strum-lane');
+  lane.className = 'strum-lane' + (strum.rtl ? ' rtl' : '');
+  lane.innerHTML = strum.cells.map((c, i) => {
+    const beat = (i * n) % per === 0;
+    const lbl = beat ? (i * n / per) % n + 1 : (per === 2 * n ? '&' : '');
+    return `<button class="s-cell ${beat ? 'beat' : ''} ${c.a ? 'acc' : ''}" data-i="${i}" onclick="strumPaint(${i})" aria-label="cell ${i + 1}">` +
+           strumSvg(c.k) + `<span class="s-lbl">${lbl}</span></button>`;
+  }).join('');
+
+  const chords = strumChordList();
+  const strip = document.getElementById('strum-chordstrip');
+  strip.style.direction = 'ltr';
+  strip.style.display = sheetFollowOk() ? 'none' : '';          // the sheet itself shows the chords
+  const pills = `<div class="strum-chords" style="width:100%;margin:6px 0 0;direction:${strum.rtl ? 'rtl' : 'ltr'}">` +
+    chords.map((ch, i) => `<span class="wpill" data-i="${i}">${ch.replace(/</g, '&lt;')}</span>`).join('') + '</div>';
+  const long = chords.length > 8;
+  strip.innerHTML = !chords.length
+    ? '<span class="strum-bar">No chords set: the strum plays as a muted chk</span>'
+    : long
+      ? `<button class="metro-tap chord-toggle" onclick="toggleChordList()">${chords.length} chords ${strum.chordsOpen ? '▴ hide' : '▾ show'}</button>` +
+        (strum.chordsOpen ? pills : '')
+      : pills;
+
+  document.getElementById('strum-cells').value = per;
+  const cpb = per / n;
+  const hint = document.getElementById('strum-hint');
+  const even = Number.isInteger(cpb);
+  hint.className = 'strum-hint' + (even ? '' : ' warn');
+  hint.textContent = `${per} cells per bar in ${n}/${metro.denom}: ` +
+    (even ? `${cpb} cell${cpb === 1 ? '' : 's'} per beat.` : `${+cpb.toFixed(2)} cells per beat, so the beat click only lands on some cells.`) +
+    ' Bold arrows are accents.';
+
+  document.getElementById('strum-brush').innerHTML = [['D', '↓ Down'], ['U', '↑ Up'], ['-', '· Rest'], ['B', 'Bold']].map(([k, l]) =>
+    `<button class="wpill ${strum.brush === k ? 'active' : ''}" onclick="setStrumBrush('${k}')">${l}</button>`).join('');
+  document.getElementById('strum-presets').innerHTML = STRUM_PRESETS.map((p, i) =>
+    `<button class="wpill ${strumString(strum.cells) === strumString(strumParse(p.pat)) ? 'active' : ''}" onclick="applyStrumPreset(${i})">${p.name}</button>`).join('');
+
+  if (!(metroRunning && strum.on)) {
+    document.getElementById('strum-now').innerHTML = '<span class="strum-bar">Ready</span>';
+  }
+  const runningHere = metroRunning && strum.on;
+  ['strum-play', 'pa-play'].forEach(id => {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    btn.textContent = runningHere ? 'Stop' : 'Start';
+    btn.classList.toggle('on', runningHere);
+  });
+}
+
+function flashStrum(cell, bar, chord, nChords, beatIdx) {
+  if (!metroRunning || !strum.on) return;
+  document.querySelectorAll('.s-cell.now').forEach(e => e.classList.remove('now'));
+  const el = document.querySelector(`.s-cell[data-i="${cell}"]`);
+  if (el) el.classList.add('now');
+  document.querySelectorAll('#strum-chordstrip .wpill').forEach(e => e.classList.remove('active'));
+  if (nChords) {
+    const pill = document.querySelector(`#strum-chordstrip .wpill[data-i="${bar % nChords}"]`);
+    if (pill) pill.classList.add('active');
+  }
+  document.getElementById('strum-now').innerHTML =
+    `<span class="strum-chord">${chord ? chord.replace(/</g, '&lt;') : '·'}</span>` +
+    (nChords > 1 ? `<span class="strum-bar">next ${strumChordList()[(bar + 1) % nChords].replace(/</g, '&lt;')}</span>` : '') +
+    `<span class="strum-bar">bar ${nChords ? (bar % nChords) + 1 + ' / ' + nChords : bar + 1}</span>`;
+  if (beatIdx >= 0) flashBeat(beatIdx);
+  if (cell === 0) sheetFollow(bar);
+}
+
+// ── editing ──
+function strumPaint(i) {
+  const c = strum.cells[i], b = strum.brush;
+  if (b === 'B') {
+    if (c.k === '-') { showToast('Bold only applies to arrows'); return; }
+    c.a = !c.a;
+  } else { c.k = b; if (b === '-') c.a = false; }
+  strumSave(); renderStrum();
+}
+function toggleChordList() { strum.chordsOpen = !strum.chordsOpen; strumSave(); renderStrum(); }
+function setStrumBrush(k) { strum.brush = k; strumSave(); renderStrum(); }
+function setStrumCells(v) {
+  const n = clampInt(v, 1, STRUM_MAX_CELLS, strum.cells.length);
+  while (strum.cells.length < n) strum.cells.push({ k: '-', a: false });
+  strum.cells.length = n;
+  strumStep = 0;
+  strumSave(); renderStrum();
+}
+function stepStrumCells(d) { setStrumCells(strum.cells.length + d); }
+function applyStrumPreset(i) { strum.cells = strumParse(STRUM_PRESETS[i].pat); strumStep = 0; strumSave(); renderStrum(); }
+function setStrumChords(v) {
+  strum.chords = String(v).trim().replace(/\s+/g, ' ');
+  document.getElementById('strum-chords-in').value = strum.chords;
+  strumSave(); renderStrum();
+}
+function setStrumOpt(key, val) {
+  strum[key] = val; strumSave(); renderStrum();
+  if (key === 'rtl' && sheetPages.length) applySheetAnalysis(sheetPages.map(p => p.src));
+}
+
+function toggleStrum() {
+  if (metroRunning && strum.on) { stopMetronome(); return; }
+  if (metroRunning) stopMetronome();
+  strum.on = true;
+  startMetronome();
+}
+
+// ── reading a strum strip from an image ──
+// img = { data, width, height } (RGBA, like canvas ImageData). Returns { cells, info } in the order
+// they appear LEFT to RIGHT in the image, or null if nothing that looks like arrows was found.
+function analyzeStrip(img, wantN) {
+  const W = img.width, H = img.height, px = img.data;
+  const gray = new Uint8Array(W * H);
+  let mn = 255;
+  for (let i = 0; i < W * H; i++) {
+    const g = Math.round(0.299 * px[i * 4] + 0.587 * px[i * 4 + 1] + 0.114 * px[i * 4 + 2]);
+    gray[i] = g; if (g < mn) mn = g;
+  }
+  if (mn > 170) return null;
+  const thr = mn + (235 - mn) * 0.45;                     // dark glyph ink only; borders and shading stay light
+  const ink = (x, y) => gray[y * W + x] < thr;
+
+  // 1. glyph runs: groups of ink columns
+  const col = new Int32Array(W);
+  for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) if (ink(x, y)) col[x]++;
+  let runs = [], x = 0;
+  while (x < W) {
+    if (col[x] === 0) { x++; continue; }
+    let x0 = x, last = x;
+    while (x < W && (col[x] > 0 || x - last <= 1)) { if (col[x] > 0) last = x; x++; }
+    runs.push({ x0, x1: last });
+  }
+  runs = runs.map(r => {
+    let y0 = H, y1 = -1;
+    for (let xx = r.x0; xx <= r.x1; xx++) for (let y = 0; y < H; y++) if (ink(xx, y)) { if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    return Object.assign(r, { y0, y1, w: r.x1 - r.x0 + 1, h: y1 - y0 + 1, cx: (r.x0 + r.x1) / 2 });
+  }).filter(r => r.h >= 3 || r.w >= 3);
+  if (!runs.length) return null;
+  const Hm = Math.max(...runs.map(r => r.h));
+  if (Hm < 8) return null;
+
+  // 2. pick the wantN runs that form the most evenly spaced row (ignores stray label text)
+  let chosen = runs, slots = null;
+  if (wantN && runs.length > wantN) {
+    let best = Infinity, bs = 0;
+    for (let s = 0; s + wantN <= runs.length; s++) {
+      const gaps = [];
+      for (let i = s + 1; i < s + wantN; i++) gaps.push(runs[i].cx - runs[i - 1].cx);
+      const mean = gaps.reduce((a, b) => a + b, 0) / gaps.length;
+      const v = gaps.reduce((a, b) => a + (b - mean) * (b - mean), 0) / gaps.length / (mean * mean || 1);
+      if (v < best) { best = v; bs = s; }
+    }
+    chosen = runs.slice(bs, bs + wantN);
+  }
+
+  // 3. glyph features
+  const feat = chosen.map(r => {
+    const dot = r.h < 0.45 * Hm;
+    let top = 0, bot = 0, mid = 0, midRows = 0;
+    if (!dot) {
+      const t1 = r.y0 + Math.floor(r.h * 0.3), b0 = r.y1 - Math.floor(r.h * 0.3);
+      const m0 = r.y0 + Math.floor(r.h * 0.4), m1 = r.y0 + Math.floor(r.h * 0.6);
+      for (let y = r.y0; y <= r.y1; y++) for (let xx = r.x0; xx <= r.x1; xx++) if (ink(xx, y)) {
+        if (y <= t1) top++; if (y >= b0) bot++; if (y >= m0 && y <= m1) mid++;
+      }
+      midRows = Math.max(1, m1 - m0 + 1);
+    }
+    return { r, dot, top, bot, thick: dot ? 0 : mid / midRows };
+  });
+  const th = feat.filter(f => !f.dot).map(f => f.thick).sort((a, b) => a - b);
+  const med = th.length ? th[Math.floor(th.length / 2)] : 0;
+  const glyphs = feat.map(f => {
+    if (f.dot) return { k: '-', a: false, cx: f.r.cx };
+    const k = f.top > f.bot ? 'U' : 'D';
+    const a = f.thick >= med * 1.35 && f.thick - med >= 1.0;
+    return { k, a, cx: f.r.cx, thick: f.thick };
+  });
+
+  // 4. place glyphs into cell slots by horizontal position
+  const n = wantN || glyphs.length;
+  let cells;
+  if (glyphs.length === n) {
+    cells = glyphs.map(g => ({ k: g.k, a: g.a }));
+  } else {
+    // some cells are blank (no dot drawn): infer the pitch from the closest glyph pair
+    let pitch = Infinity;
+    for (let i = 1; i < glyphs.length; i++) pitch = Math.min(pitch, glyphs[i].cx - glyphs[i - 1].cx);
+    cells = Array.from({ length: n }, () => ({ k: '-', a: false }));
+    glyphs.forEach(g => {
+      const s = Math.min(n - 1, Math.round((g.cx - glyphs[0].cx) / (pitch || 1)));
+      cells[s] = { k: g.k, a: g.a };
+    });
+  }
+  return { cells, info: { thickMedian: med, glyphs: glyphs.map(g => [g.k, g.a, g.thick ? +g.thick.toFixed(2) : 0]) } };
+}
+
+// ── sheet import (PDF or image) ──
+let sheetPages = [];            // [{ blob, url }]
+let sheetSel = null;            // { page, x0, y0, x1, y1 } as fractions of the displayed page
+let sheetSelecting = false, sheetZoom = 2;
+
+function idbOpen() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('gp_sheet_db', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+async function idbSet(k, v) {
+  const db = await idbOpen();
+  return new Promise((res, rej) => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+}
+async function idbGet(k) {
+  const db = await idbOpen();
+  return new Promise((res, rej) => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+}
+async function idbDel(k) {
+  const db = await idbOpen();
+  return new Promise((res, rej) => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').delete(k); tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+}
+
+async function sheetLoad() {
+  try {
+    let saved = await idbGet('pages');
+    if (saved && saved.length && typeof saved[0] !== 'string') saved = await Promise.all(saved.map(readAsDataURL));
+    if (saved && saved.length) {
+      sheetBars = (await idbGet('bars')) || [];
+      setSheetPages(saved, sheetBars.length ? `Sheet loaded: ${sheetBars.length} bars. Press Start; tap a bar to start from there.` : 'Sheet loaded.');
+    }
+  } catch {}
+}
+// pages are kept as data: URLs (not blob: URLs, which some viewers block)
+function setSheetPages(srcs, msg) {
+  sheetPages = srcs.map(src => ({ src }));
+  sheetSel = null; sheetSelecting = false;
+  renderSheet();
+  document.getElementById('sheet-status').textContent = msg;
+}
+
+function renderSheet() {
+  const has = sheetPages.length > 0;
+  document.getElementById('sheet-scroll').style.display = has ? '' : 'none';
+  document.getElementById('sheet-zoom').style.display = has ? '' : 'none';
+  document.getElementById('sheet-selbtn').style.display = has ? '' : 'none';
+  document.getElementById('sheet-clear').style.display = has ? '' : 'none';
+  document.getElementById('sheet-play').style.display = has ? '' : 'none';
+  document.getElementById('sheet-zoom').innerHTML = [1, 2, 3, 4].map(z =>
+    `<button class="wpill ${z === sheetZoom ? 'active' : ''}" onclick="setSheetZoom(${z})">${z}×</button>`).join('');
+  const sc = document.getElementById('sheet-scroll');
+  sc.classList.toggle('selecting', sheetSelecting);
+  const btn = document.getElementById('sheet-selbtn');
+  btn.classList.toggle('on', sheetSelecting);
+  btn.textContent = sheetSelecting ? 'Drawing: drag a box' : 'Select strum strip';
+  document.getElementById('sheet-read').classList.toggle('show', has && !!sheetSel);
+  const pages = document.getElementById('sheet-pages');
+  pages.style.width = (sheetZoom * 100) + '%';
+  pages.innerHTML = sheetPages.map((p, i) =>
+    `<div class="sheet-page" data-p="${i}"><img src="${p.src}" draggable="false" alt="sheet page ${i + 1}"></div>`).join('');
+  pages.querySelectorAll('.sheet-page').forEach(div => {
+    const i = Number(div.dataset.p), img = div.querySelector('img');
+    img.addEventListener('pointerdown', e => sheetDown(e, i, div, img));
+    img.addEventListener('click', e => sheetTapBar(e, i, img));
+  });
+  drawSel();
+  if (has && !document.getElementById('sheet-cells').value) document.getElementById('sheet-cells').value = strum.cells.length;
+  if (has && !document.getElementById('sheet-sig').value) document.getElementById('sheet-sig').value = `${metro.beats}/${metro.denom}`;
+}
+function setSheetZoom(z) { sheetZoom = z; renderSheet(); }
+function toggleSheetSelect() { sheetSelecting = !sheetSelecting; renderSheet(); }
+
+function drawSel() {
+  document.querySelectorAll('.sheet-sel').forEach(e => e.remove());
+  if (!sheetSel) return;
+  const div = document.querySelector(`.sheet-page[data-p="${sheetSel.page}"]`);
+  if (!div) return;
+  const s = document.createElement('div');
+  s.className = 'sheet-sel';
+  const x0 = Math.min(sheetSel.x0, sheetSel.x1), x1 = Math.max(sheetSel.x0, sheetSel.x1);
+  const y0 = Math.min(sheetSel.y0, sheetSel.y1), y1 = Math.max(sheetSel.y0, sheetSel.y1);
+  s.style.cssText = `left:${x0 * 100}%;top:${y0 * 100}%;width:${(x1 - x0) * 100}%;height:${(y1 - y0) * 100}%`;
+  div.appendChild(s);
+}
+
+function sheetDown(e, page, div, img) {
+  if (!sheetSelecting) return;
+  e.preventDefault();
+  const rect = img.getBoundingClientRect();
+  const rel = ev => [Math.min(1, Math.max(0, (ev.clientX - rect.left) / rect.width)), Math.min(1, Math.max(0, (ev.clientY - rect.top) / rect.height))];
+  const [sx, sy] = rel(e);
+  sheetSel = { page, x0: sx, y0: sy, x1: sx, y1: sy };
+  img.setPointerCapture(e.pointerId);
+  const move = ev => { const [x, y] = rel(ev); sheetSel.x1 = x; sheetSel.y1 = y; drawSel(); };
+  const up = () => {
+    img.removeEventListener('pointermove', move); img.removeEventListener('pointerup', up); img.removeEventListener('pointercancel', up);
+    const w = Math.abs(sheetSel.x1 - sheetSel.x0), h = Math.abs(sheetSel.y1 - sheetSel.y0);
+    if (w * rect.width < 12 || h * rect.height < 6) { sheetSel = null; }
+    else { sheetSelecting = false; }
+    renderSheet();
+  };
+  img.addEventListener('pointermove', move); img.addEventListener('pointerup', up); img.addEventListener('pointercancel', up);
+  drawSel();
+}
+
+function loadScript(src) {
+  return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load ' + src)); document.head.appendChild(s); });
+}
+const PDFJS_BASE = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+async function ensurePdfJs() {
+  if (!window.pdfjsLib) await loadScript(PDFJS_BASE + 'pdf.min.js');
+  // Loading the worker code as a normal script makes pdf.js run it on the page instead of in a
+  // Web Worker, so it also works inside previews and viewers that block workers and blob: URLs.
+  if (!window.pdfjsWorker) await loadScript(PDFJS_BASE + 'pdf.worker.min.js');
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_BASE + 'pdf.worker.min.js';
+  return window.pdfjsLib;
+}
+const canvasData = (c, q) => c.toDataURL('image/jpeg', q);
+
+async function importSheet(file) {
+  if (!file) return;
+  const status = document.getElementById('sheet-status');
+  try {
+    status.textContent = 'Reading ' + file.name + '…';
+    const blobs = [];
+    if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
+      const lib = await ensurePdfJs();
+      const pdf = await lib.getDocument({ data: await file.arrayBuffer(), verbosity: 0 }).promise;
+      const count = Math.min(pdf.numPages, 12);
+      for (let i = 1; i <= count; i++) {
+        status.textContent = `Rendering page ${i} of ${count}…`;
+        const page = await pdf.getPage(i);
+        const base = page.getViewport({ scale: 1 });
+        const vp = page.getViewport({ scale: Math.min(3, 2200 / base.width) });
+        const c = document.createElement('canvas');
+        c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+        await page.render({ canvasContext: ctx, viewport: vp }).promise;
+        blobs.push(canvasData(c, 0.9));
+      }
+    } else {
+      const img = await blobToImage(file);
+      const k = Math.min(1, 2200 / img.naturalWidth);
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      blobs.push(canvasData(c, 0.92));
+    }
+    try { await idbSet('pages', blobs); } catch {}
+    sheetBars = [];
+    setSheetPages(blobs, 'Reading the sheet…');
+    await applySheetAnalysis(blobs);
+  } catch (err) {
+    status.textContent = 'Could not import: ' + (err && err.message ? err.message : err);
+  }
+}
+
+function readAsDataURL(file) {
+  return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(file); });
+}
+// src: a data: URL, or a File/Blob (read into a data: URL first)
+async function blobToImage(src) {
+  const url = typeof src === 'string' ? src : await readAsDataURL(src);
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => res(img);
+    img.onerror = () => rej(new Error('Could not open the image'));
+    img.src = url;
+  });
+}
+
+async function applySheetAnalysis(blobs) {
+  const status = document.getElementById('sheet-status');
+  const { bars, strip } = await analyzeSheet(blobs, m => { status.textContent = m; });
+  sheetBars = bars;
+  sheetStartBar = 0; strumStep = 0;
+  const parts = [];
+  if (bars.length) {
+    strum.chords = bars.map(b => b.chord).join(' ');
+    document.getElementById('strum-chords-in').value = strum.chords;
+    parts.push(`${bars.length} bars`);
+  } else parts.push('no chord names found');
+  if (strip) {
+    const sig = strip.n % 2 === 0 ? [strip.n / 2, 4] : [strip.n, 8];
+    if (sig[0] <= METRO_MAX_BEATS) setSignature(sig[0], sig[1], true);
+    strum.cells = strum.rtl ? strip.cells.slice().reverse() : strip.cells;
+    strum.byLen = {};
+    document.getElementById('sheet-cells').value = strip.n;
+    document.getElementById('sheet-sig').value = sig.join('/');
+    parts.push('strum ' + strum.cells.map(c => ({ D: '↓', U: '↑', '-': '·' })[c.k] + (c.a ? '!' : '')).join(' '));
+    parts.push(sig.join('/'));
+  } else parts.push('strum strip not found (use "Select strum strip")');
+  try { await idbSet('bars', bars); } catch {}
+  strumSave(); renderStrum(); renderSheet();
+  status.textContent = 'Read ' + parts.join(' · ') + '. Tap Play along. Tap any bar on the sheet to start from there.';
+}
+
+async function clearSheet() {
+  try { await idbDel('pages'); await idbDel('bars'); } catch {}
+  sheetBars = [];
+  setSheetPages([], 'Sheet removed.');
+}
+
+async function readSheetSelection() {
+  if (!sheetSel) { showToast('Select the strum strip first'); return; }
+  const page = sheetPages[sheetSel.page];
+  const img = await blobToImage(page.src);
+  const x0 = Math.min(sheetSel.x0, sheetSel.x1), x1 = Math.max(sheetSel.x0, sheetSel.x1);
+  const y0 = Math.min(sheetSel.y0, sheetSel.y1), y1 = Math.max(sheetSel.y0, sheetSel.y1);
+  const sx = Math.floor(x0 * img.naturalWidth), sy = Math.floor(y0 * img.naturalHeight);
+  const sw = Math.max(1, Math.ceil((x1 - x0) * img.naturalWidth)), sh = Math.max(1, Math.ceil((y1 - y0) * img.naturalHeight));
+  const c = document.createElement('canvas');
+  c.width = sw; c.height = sh;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, sw, sh);
+  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+  const n = clampInt(document.getElementById('sheet-cells').value, 1, STRUM_MAX_CELLS, strum.cells.length);
+  const res = analyzeStrip(ctx.getImageData(0, 0, sw, sh), n);
+  if (!res) { showToast('No arrows found in that box. Zoom in and box just the strip.'); return; }
+  const cells = strum.rtl ? res.cells.slice().reverse() : res.cells;      // store in play order
+  strum.cells = cells;
+  strumStep = 0;
+  // time signature from the sheet, e.g. "4/4" or "6/8"
+  const sig = /^\s*(\d{1,2})\s*\/\s*(\d{1,2})\s*$/.exec(document.getElementById('sheet-sig').value);
+  if (sig && METRO_DENOMS.includes(Number(sig[2])) && Number(sig[1]) >= 1 && Number(sig[1]) <= METRO_MAX_BEATS) {
+    setSignature(Number(sig[1]), Number(sig[2]), true);
+  }
+  strum.byLen = {};
+  strumSave(); renderStrum();
+  const acc = cells.filter(x => x.a).length;
+  showToast(`Read ${cells.length} cells${acc ? `, ${acc} bold` : ', none bold'}. Check them against the sheet and fix any cell by tapping.`);
+}
+
+// ── SHEET READING: chord names (dark red text) + strum strip + bar positions ──
+// The sheet is a picture, so chords are found by colour (dark red labels) and recognised by
+// comparing each label against rendered chord names. Bars are laid out from the label positions.
+const CHORD_SUFFIXES = ['', 'm', '7', 'm7', 'maj7', 'M7', 'sus2', 'sus4', 'sus', 'dim', 'dim7', 'aug', '6', 'm6', '9', 'm9', 'add9', '5', '7sus4', 'm7b5', '11', '13', '+'];
+const CHORD_FONTS = ['"Barlow Condensed"', '"Arial Narrow"', '"Liberation Sans Narrow"', 'Arial', 'sans-serif'];
+const ROOT_GLYPHS = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+const SUFFIX_GLYPHS = ['m', '7', '#', 'b', 's', 'u', 'a', 'd', 'ı', '6', '9', '5', '2', '4', '+', 'M', '1', '3', '/'];
+const NG_H = 24, NG_W = 24;                     // normalised glyph grid
+let glyphTemplates = null;
+let sheetBars = [];                              // [{ page, x0, y0, x1, y1, chord }] fractions of the page, in play order
+
+// resample a binary mask (w × h) to the fixed grid with area averaging
+function normMask(mask, w, h) {
+  const out = new Float32Array(NG_H * NG_W);
+  for (let gy = 0; gy < NG_H; gy++) {
+    const sy0 = gy * h / NG_H, sy1 = (gy + 1) * h / NG_H;
+    for (let gx = 0; gx < NG_W; gx++) {
+      const sx0 = gx * w / NG_W, sx1 = (gx + 1) * w / NG_W;
+      let sum = 0, cnt = 0;
+      for (let y = Math.floor(sy0); y < Math.max(Math.floor(sy0) + 1, Math.ceil(sy1)); y++)
+        for (let x = Math.floor(sx0); x < Math.max(Math.floor(sx0) + 1, Math.ceil(sx1)); x++) { sum += mask[y * w + x]; cnt++; }
+      out[gy * NG_W + gx] = sum / cnt;
+    }
+  }
+  return out;
+}
+
+// one template per glyph per font: shape on the grid, aspect ratio, and size/position relative to a capital letter
+async function buildChordTemplates() {
+  if (glyphTemplates) return glyphTemplates;
+  try { await document.fonts.load('700 40px "Barlow Condensed"'); } catch {}
+  const fonts = CHORD_FONTS.filter((f, i) => i === CHORD_FONTS.length - 1 || document.fonts.check(`700 40px ${f}`));
+  const c = document.createElement('canvas');
+  c.width = 160; c.height = 160;
+  const x = c.getContext('2d', { willReadFrequently: true });
+  const BASE = 110;
+  const ink = ch => {
+    x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+    x.fillStyle = '#000'; x.textBaseline = 'alphabetic'; x.fillText(ch, 20, BASE);
+    const d = x.getImageData(0, 0, c.width, c.height).data;
+    const m = new Uint8Array(c.width * c.height);
+    let x0 = c.width, y0 = c.height, x1 = -1, y1 = -1;
+    for (let i = 0; i < m.length; i++) if (d[i * 4] < 128) {
+      m[i] = 1; const px = i % c.width, py = (i / c.width) | 0;
+      if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py;
+    }
+    if (x1 < 0) return null;
+    const comps = components(m, c.width, c.height, 4);
+    const main = comps.sort((a, b) => b.n - a.n)[0];          // drop dots (i, j)
+    const w = main.x1 - main.x0 + 1, h = main.y1 - main.y0 + 1, crop = new Uint8Array(w * h);
+    for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) crop[yy * w + xx] = m[(yy + main.y0) * c.width + xx + main.x0];
+    return { w, h, y1: main.y1, g: normMask(crop, w, h), holes: countHoles(crop, w, h) };
+  };
+  glyphTemplates = { root: [], suffix: [] };
+  for (const font of fonts) {
+    x.font = `700 96px ${font}`;
+    const cap = ink('H');
+    if (!cap) continue;
+    const add = (list, ch) => {
+      const t = ink(ch);
+      if (!t) return;
+      list.push({ ch: ch === 'ı' ? 'i' : ch, ar: t.w / t.h, relH: t.h / cap.h, relBot: (cap.y1 - t.y1) / cap.h, g: t.g, holes: t.holes });
+    };
+    ROOT_GLYPHS.forEach(ch => add(glyphTemplates.root, ch));
+    SUFFIX_GLYPHS.forEach(ch => add(glyphTemplates.suffix, ch));
+  }
+  return glyphTemplates;
+}
+
+// enclosed holes in a glyph (B = 2, A/D = 1, C/E/F/G = 0): independent of the font
+function countHoles(mask, w, h) {
+  const W2 = w + 2, H2 = h + 2, bg = new Uint8Array(W2 * H2);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!mask[y * w + x]) bg[(y + 1) * W2 + x + 1] = 1;
+  for (let x = 0; x < W2; x++) { bg[x] = 1; bg[(H2 - 1) * W2 + x] = 1; }
+  for (let y = 0; y < H2; y++) { bg[y * W2] = 1; bg[y * W2 + W2 - 1] = 1; }
+  const minArea = Math.max(2, Math.round(w * h * 0.01));
+  return components(bg, W2, H2, minArea).length - 1;                 // minus the outside
+}
+
+function bestGlyph(list, g, ar, relH, relBot, holes) {
+  let best = null, bestScore = -9;
+  for (const t of list) {
+    let mn = 0, mx = 0;
+    for (let i = 0; i < g.length; i++) { const a = g[i], b = t.g[i]; mn += a < b ? a : b; mx += a > b ? a : b; }
+    const score = (mx ? mn / mx : 0) - 0.35 * Math.abs(Math.log(t.ar / ar)) - 0.8 * Math.abs(t.relH - relH) - 0.8 * Math.abs(t.relBot - relBot)
+      - (holes === undefined || holes === t.holes ? 0 : 0.4);
+    if (score > bestScore) { bestScore = score; best = t.ch; }
+  }
+  return { ch: best, score: bestScore };
+}
+
+function editDistance(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+
+// read one label: comps = its letters (left to right) on the red mask
+function readChordLabel(red, W, comps) {
+  const raw = c => { const m = new Uint8Array(c.w * c.h); for (let y = 0; y < c.h; y++) for (let x = 0; x < c.w; x++) m[y * c.w + x] = red[(y + c.y0) * W + x + c.x0]; return m; };
+  const crop = c => normMask(raw(c), c.w, c.h);
+  const holes = c => countHoles(raw(c), c.w, c.h);
+  const root = comps[0], capH = root.h, base = root.y1;
+  const r = bestGlyph(glyphTemplates.root, crop(root), root.w / root.h, 1, 0, holes(root));
+  let name = r.ch, rest = '', sScore = 0, k = 0;
+  for (const c of comps.slice(1)) {
+    if (c.w * c.h < capH * capH * 0.05) continue;                    // dots
+    const s = bestGlyph(glyphTemplates.suffix, crop(c), c.w / c.h, c.h / capH, (base - c.y1) / capH, holes(c));
+    rest += s.ch; sScore += s.score; k++;
+  }
+  // accidental right after the root
+  if (rest[0] === '#' || (rest[0] === 'b' && rest.length >= 1)) { name += rest[0]; rest = rest.slice(1); }
+  let suffix = '';
+  if (rest) {
+    let bestD = 99;
+    for (const sfx of CHORD_SUFFIXES) { const dd = editDistance(rest, sfx); if (dd < bestD) { bestD = dd; suffix = sfx; } }
+    if (bestD > Math.max(1, rest.length / 2)) suffix = '';
+  }
+  return { name: name + suffix, score: r.score };
+}
+
+// connected components of a mask (Uint8Array W×H) → bounding boxes
+function components(mask, W, H, minPx) {
+  const seen = new Uint8Array(W * H), out = [], stack = new Int32Array(W * H);
+  for (let i = 0; i < W * H; i++) {
+    if (!mask[i] || seen[i]) continue;
+    let sp = 0, n = 0, x0 = W, y0 = H, x1 = -1, y1 = -1;
+    stack[sp++] = i; seen[i] = 1;
+    while (sp) {
+      const p = stack[--sp], px = p % W, py = (p / W) | 0;
+      n++; if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const nx = px + dx, ny = py + dy;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+        const q = ny * W + nx;
+        if (mask[q] && !seen[q]) { seen[q] = 1; stack[sp++] = q; }
+      }
+    }
+    if (n >= minPx) out.push({ x0, y0, x1, y1, n, w: x1 - x0 + 1, h: y1 - y0 + 1 });
+  }
+  return out;
+}
+
+function findChordLabels(id, why) {
+  const W = id.width, H = id.height, d = id.data;
+  const red = new Uint8Array(W * H);
+  for (let i = 0; i < W * H; i++) {
+    const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2];
+    if (r >= 90 && r - g >= 45 && r - b >= 40 && g < 170) red[i] = 1;
+  }
+  const dark = (x, y) => { const i = (y * W + x) * 4; return d[i] + d[i + 1] + d[i + 2] < 420; };
+  const comps = components(red, W, H, 8).filter(c => c.h >= 5).sort((a, b) => a.x0 - b.x0);
+  // join letters into words
+  const words = [];
+  for (const c of comps) {
+    const w = words.find(w => {
+      const ov = Math.min(w.y1, c.y1) - Math.max(w.y0, c.y0);
+      const gap = c.x0 - w.x1, hh = Math.max(w.h, c.h);
+      return ov >= 0.5 * Math.min(w.h, c.h) && gap <= 0.45 * hh && gap >= -0.3 * hh;
+    });
+    if (w) { w.comps.push(c); w.x0 = Math.min(w.x0, c.x0); w.x1 = Math.max(w.x1, c.x1); w.y0 = Math.min(w.y0, c.y0); w.y1 = Math.max(w.y1, c.y1); w.w = w.x1 - w.x0 + 1; w.h = w.y1 - w.y0 + 1; }
+    else words.push(Object.assign({ comps: [c] }, c));
+  }
+  // a bar's chord sits right next to a bar line (a long dark vertical line); diagram names and fingering letters do not
+  const nearBarLine = w => {
+    const ya = Math.max(0, w.y0 - Math.round(w.h * 1.2)), yb = Math.min(H - 1, w.y1 + Math.round(w.h * 1.2));
+    const ok = x => { let k = 0; for (let y = ya; y <= yb; y++) if (dark(x, y)) k++; return k >= (yb - ya + 1) * 0.9; };
+    for (let s = 1; s <= w.h * 1.3; s++) {
+      if (w.x1 + s < W && ok(w.x1 + s)) return true;
+      if (w.x0 - s >= 0 && ok(w.x0 - s)) return true;
+    }
+    return false;
+  };
+  const found = [];
+  for (const w of words) {
+    if (w.h < 10 || w.w > w.h * 6) continue;
+    const root = w.comps[0];
+    if (root.h < w.h * 0.8) { if (why) why.push(['nocap', w.x0, w.y0, w.w, w.h]); continue; }
+    if (!nearBarLine(w)) { if (why) why.push(['nobar', w.x0, w.y0, w.w, w.h]); continue; }
+    const r = readChordLabel(red, W, w.comps);
+    if (r.score < 0.35) continue;
+    found.push(Object.assign(w, { chord: r.name, score: r.score }));
+  }
+  if (!found.length) return [];
+  const hs = found.map(f => f.h).sort((a, b) => a - b), mh = hs[Math.floor(hs.length / 2)];
+  return found.filter(f => f.h >= mh * 0.7 && f.h <= mh * 1.4);
+}
+
+// the pattern strip: a row of equal cells with every other one lightly shaded
+function findStrumStrip(id) {
+  const W = id.width, H = id.height, d = id.data;
+  const shade = new Uint8Array(W * H);
+  for (let i = 0; i < W * H; i++) {
+    const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2];
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    if (g >= 226 && g <= 248 && mx - mn <= 14) shade[i] = 1;
+  }
+  let cells = components(shade, W, H, 30)
+    .filter(c => c.w >= W * 0.006 && c.w <= W * 0.06 && c.h >= H * 0.006 && c.h <= H * 0.05 && c.n / (c.w * c.h) > 0.45);
+  // merge pieces of one cell split by a glyph
+  cells.sort((a, b) => a.y0 - b.y0 || a.x0 - b.x0);
+  const merged = [];
+  for (const c of cells) {
+    const m = merged.find(m => Math.abs(m.y0 - c.y0) <= 3 && Math.abs(m.y1 - c.y1) <= 3 && c.x0 - m.x1 <= 3 && c.x1 >= m.x0 - 3);
+    if (m) { m.x0 = Math.min(m.x0, c.x0); m.x1 = Math.max(m.x1, c.x1); m.w = m.x1 - m.x0 + 1; }
+    else merged.push(Object.assign({}, c));
+  }
+  // groups: same row and height, similar width, evenly spaced about two cell widths apart
+  let best = null;
+  for (const c of merged) {
+    const row = merged.filter(o => Math.abs(o.y0 - c.y0) <= 3 && Math.abs(o.h - c.h) <= c.h * 0.15 && Math.abs(o.w - c.w) <= c.w * 0.25)
+      .sort((a, b) => a.x0 - b.x0);
+    if (row.length < 3) continue;
+    const gaps = row.slice(1).map((o, i) => o.x0 - row[i].x0);
+    const pitch = gaps.slice().sort((a, b) => a - b)[Math.floor(gaps.length / 2)];
+    if (gaps.some(g => Math.abs(g - pitch) > pitch * 0.2) || pitch < c.w * 1.6 || pitch > c.w * 2.6) continue;
+    if (!best || row[0].y0 < best.row[0].y0) best = { row, pitch };
+  }
+  if (!best) return null;
+  const { row, pitch } = best;
+  const cw = pitch / 2, y0 = row[0].y0, y1 = row[0].y1, bandH = y1 - y0 + 1;
+  const isBorder = x => { let k = 0; for (let y = y0; y <= y1; y++) { const g = d[(y * W + x) * 4 + 1]; if (g >= 120 && g <= 225) k++; } return k >= bandH * 0.6; };
+  const extra = (from, dir) => {            // is there an unshaded cell beyond the end shaded cell, inside the box?
+    for (let s = 1; s <= cw * 1.5; s++) { const x = from + dir * s; if (x < 0 || x >= W) break; if (isBorder(x)) return s > cw * 0.5; }
+    return false;
+  };
+  const left = extra(row[0].x0, -1), right = extra(row[row.length - 1].x1, 1);
+  const n = row.length * 2 - 1 + (left ? 1 : 0) + (right ? 1 : 0);
+  const sx0 = Math.max(0, Math.round(row[0].x0 - (left ? cw : 0)));
+  const sx1 = Math.min(W - 1, Math.round(row[row.length - 1].x1 + (right ? cw : 0)));
+  return { x0: sx0, y0, x1: sx1, y1, n };
+}
+
+function cropImageData(id, x0, y0, x1, y1) {
+  const w = x1 - x0 + 1, h = y1 - y0 + 1, out = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++) out.set(id.data.subarray(((y + y0) * id.width + x0) * 4, ((y + y0) * id.width + x0 + w) * 4), y * w * 4);
+  return { data: out, width: w, height: h };
+}
+
+// rows of bars from the bar lines; each bar takes the chord written in it, or keeps the previous chord.
+// Grey-filled bars (left empty on the sheet) are skipped.
+function findBars(id, labels, page, rtl, prevChord) {
+  const W = id.width, H = id.height, d = id.data;
+  const dark = (x, y) => { const i = (y * W + x) * 4; return d[i] + d[i + 1] + d[i + 2] < 420; };
+  const shade = (x, y) => { const i = (y * W + x) * 4, r = d[i], g = d[i + 1], b = d[i + 2]; return g >= 226 && g <= 248 && Math.max(r, g, b) - Math.min(r, g, b) <= 14; };
+  const rows = [];
+  labels.slice().sort((a, b) => (a.y0 + a.y1) - (b.y0 + b.y1)).forEach(l => {
+    const yc = (l.y0 + l.y1) / 2;
+    const r = rows.find(r => Math.abs(r.yc - yc) <= l.h * 0.8);
+    if (r) r.items.push(l); else rows.push({ yc, h: l.h, items: [l] });
+  });
+  const bars = [];
+  let chord = prevChord;
+  for (const row of rows) {
+    const h = row.h, ya = Math.max(0, Math.round(row.yc - h * 1.7)), yb = Math.min(H - 1, Math.round(row.yc + h * 1.7));
+    // bar lines: columns that are dark along the whole band
+    const lines = [];
+    for (let x = 0; x < W; x++) {
+      let k = 0;
+      for (let y = ya; y <= yb; y++) if (dark(x, y)) k++;
+      if (k >= (yb - ya + 1) * 0.9) {
+        if (lines.length && x - lines[lines.length - 1].x1 <= 3) lines[lines.length - 1].x1 = x;
+        else lines.push({ x0: x, x1: x });
+      }
+    }
+    const segs = [];
+    for (let i = 1; i < lines.length; i++) {
+      const x0 = lines[i - 1].x1 + 1, x1 = lines[i].x0 - 1;
+      if (x1 - x0 > h * 2) segs.push({ x0, x1 });
+    }
+    if (!segs.length) continue;
+    if (rtl) segs.reverse();
+    for (const sg of segs) {
+      const inBar = row.items.filter(l => (l.x0 + l.x1) / 2 > sg.x0 && (l.x0 + l.x1) / 2 < sg.x1)
+        .sort((a, b) => rtl ? b.x1 - a.x1 : a.x0 - b.x0);
+      // grey bar? sample the area under the strum row
+      let sh = 0, tot = 0;
+      for (let y = Math.round(row.yc - h * 0.5); y <= Math.min(H - 1, Math.round(row.yc + h * 2)); y += 2)
+        for (let x = sg.x0 + 2; x < sg.x1 - 2; x += 3) { tot++; if (shade(x, y)) sh++; }
+      if (!inBar.length && tot && sh / tot > 0.4) continue;
+      if (inBar.length) chord = inBar[0].chord;
+      if (!chord) continue;
+      bars.push({ page, chord, x0: sg.x0 / W, x1: sg.x1 / W,
+        y0: Math.max(0, (row.yc - h * 2.2) / H), y1: Math.min(1, (row.yc + h * 3) / H) });
+    }
+  }
+  return bars;
+}
+
+async function analyzeSheet(blobs, status) {
+  await buildChordTemplates();
+  const bars = [];
+  let strip = null;
+  for (let p = 0; p < blobs.length; p++) {
+    status(`Reading chords on page ${p + 1} of ${blobs.length}…`);
+    await new Promise(r => setTimeout(r, 0));
+    const img = await blobToImage(blobs[p]);
+    const c = document.createElement('canvas');
+    c.width = img.naturalWidth; c.height = img.naturalHeight;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0);
+    const id = ctx.getImageData(0, 0, c.width, c.height);
+    if (!strip) {
+      const s = findStrumStrip(id);
+      if (s) {
+        const res = analyzeStrip(cropImageData(id, s.x0, s.y0, s.x1, s.y1), s.n);
+        if (res) strip = { page: p, n: s.n, cells: res.cells, box: [s.x0 / c.width, s.y0 / c.height, s.x1 / c.width, s.y1 / c.height] };
+      }
+    }
+    bars.push(...findBars(id, findChordLabels(id), p, strum.rtl, bars.length ? bars[bars.length - 1].chord : null));
+  }
+  return { bars, strip };
+}
+
+// ── follow-along on the sheet ──
+function sheetFollowOk() { return sheetBars.length > 0 && strumChordList().length === sheetBars.length; }
+function sheetFollow(bar) {
+  document.querySelectorAll('.sheet-hl').forEach(e => e.remove());
+  if (!sheetFollowOk() || bar < 0) return;
+  const b = sheetBars[bar % sheetBars.length];
+  const div = document.querySelector(`.sheet-page[data-p="${b.page}"]`);
+  if (!div) return;
+  const hl = document.createElement('div');
+  hl.className = 'sheet-hl';
+  hl.style.cssText = `left:${b.x0 * 100}%;top:${b.y0 * 100}%;width:${(b.x1 - b.x0) * 100}%;height:${(b.y1 - b.y0) * 100}%`;
+  div.appendChild(hl);
+  const sc = document.getElementById('sheet-scroll');
+  const r = hl.getBoundingClientRect(), s = sc.getBoundingClientRect();
+  const top = sc.scrollTop + (r.top - s.top) - (sc.clientHeight - r.height) / 2;
+  const left = sc.scrollLeft + (r.left - s.left) - (sc.clientWidth - r.width) / 2;
+  sc.scrollTo({ top: Math.max(0, top), left: Math.max(0, left), behavior: 'smooth' });
+}
+// ── full-screen play-along: the sheet, lane and readout move into the overlay while it is open ──
+const paHome = {};
+function paMove(id, slot) {
+  const el = document.getElementById(id);
+  if (!paHome[id]) { paHome[id] = document.createElement('span'); paHome[id].style.display = 'none'; el.parentNode.insertBefore(paHome[id], el); }
+  document.getElementById(slot).appendChild(el);
+}
+function paRestore(id) { const el = document.getElementById(id), h = paHome[id]; if (h) h.parentNode.insertBefore(el, h); }
+function openPlayAlong() {
+  paMove('strum-now', 'pa-now-slot');
+  paMove('sheet-zoom', 'pa-zoom-slot');
+  paMove('sheet-scroll', 'pa-sheet-slot');
+  paMove('strum-lane', 'pa-lane-slot');
+  paMove('ls-live', 'pa-ls-slot');
+  document.getElementById('pa-bpm').textContent = metro.bpm;
+  document.getElementById('playalong').classList.add('show');
+  document.body.style.overflow = 'hidden';
+  renderStrum();
+  sheetFollow(sheetStartBar);
+}
+function closePlayAlong() {
+  ['strum-now', 'sheet-zoom', 'sheet-scroll', 'strum-lane', 'ls-live'].forEach(paRestore);
+  document.getElementById('playalong').classList.remove('show');
+  document.body.style.overflow = '';
+}
+
+// tap a bar on the sheet to play from there
+function sheetTapBar(e, page, img) {
+  if (sheetSelecting || !sheetFollowOk()) return;
+  const rect = img.getBoundingClientRect();
+  const fx = (e.clientX - rect.left) / rect.width, fy = (e.clientY - rect.top) / rect.height;
+  const i = sheetBars.findIndex(b => b.page === page && fx >= b.x0 && fx <= b.x1 && fy >= b.y0 && fy <= b.y1);
+  if (i < 0) return;
+  strumStep = i * strum.cells.length;
+  sheetFollow(i);
+  if (!metroRunning) showToast(`Starts from bar ${i + 1} (${sheetBars[i].chord})`);
+  sheetStartBar = i;
+}
+let sheetStartBar = 0;
+
+// ── TIMING COACH (microphone) ──
+// Listens for strum attacks, matches each to the strum the app expected at that moment, and shows
+// whether the player is ahead (rushing) or behind (dragging). Only timing is judged, not the chords.
+// Audio path: mic → 2× highpass 4 kHz (the strum attack; cuts the ringing chord and the click)
+//             → ScriptProcessor (works everywhere, no worklet module to load) → silent sink.
+let listen = { on: false, latency: null, muteGuitar: true };
+let micStream = null, micNodes = [], micProc = null;
+let lsDet = null, lsEvents = [], lsBars = new Map(), lsRecent = [], lsLastOnset = -1, lsExtra = 0, lsCal = null;
+let lsPlainBar = 0, lsLevelVal = 0, lsUiTimer = null;
+const LS_GOOD = 0.030, LS_FAR = 0.080;         // seconds: within ±30 ms is on time, beyond ±80 ms is way off
+
+function listenLoad() {
+  try {
+    const s = JSON.parse(localStorage.getItem('gp_listen') || '{}');
+    if (typeof s.latency === 'number') listen.latency = s.latency;
+    if (typeof s.muteGuitar === 'boolean') listen.muteGuitar = s.muteGuitar;
+  } catch {}
+  document.getElementById('ls-mute').checked = listen.muteGuitar;
+  renderListen();
+}
+function listenSave() { localStorage.setItem('gp_listen', JSON.stringify({ latency: listen.latency, muteGuitar: listen.muteGuitar })); }
+
+// ── onset detector ──
+// Works on the 4 kHz+ band: the pick/string attack of every strum is bright and short there, while the
+// ringing chord, the room and the metronome click (≤1.6 kHz) are mostly filtered out.
+// Energy in ~3 ms hops; a strum is the last 6 ms jumping 1.7× above the 48 ms before it.
+// Tuned on strums built from real acoustic guitar recordings.
+const DET = { cur: 2, prev: 16, th: 1.7, floorMul: 3, back: 1.5, refractory: 0.07 };
+function makeDetector(sr) {
+  return { sr, hop: Math.max(32, Math.round(sr * 0.003)), acc: 0, n: 0, hist: [], times: [], floor: 1e-6, last: -1, hopT: 0, peak: 0 };
+}
+function detectorFeed(det, x, t0) {
+  const out = [];
+  for (let i = 0; i < x.length; i++) {
+    if (det.n === 0) det.hopT = t0 + i / det.sr;
+    det.acc += x[i] * x[i]; det.n++;
+    if (det.n < det.hop) continue;
+    const e = det.acc / det.n;
+    det.acc = 0; det.n = 0;
+    det.hist.push(e); det.times.push(det.hopT);
+    if (det.hist.length > DET.cur + DET.prev + 4) { det.hist.shift(); det.times.shift(); }
+    det.peak = Math.max(det.peak * 0.97, Math.sqrt(e));
+    det.floor = e < det.floor ? det.floor * 0.8 + e * 0.2 : det.floor * 0.9995 + e * 0.0005;   // quiet-room level
+    if (det.hist.length < DET.cur + DET.prev) continue;
+    const h = det.hist, L = h.length;
+    let cur = 0; for (let k = L - DET.cur; k < L; k++) cur += h[k]; cur /= DET.cur;
+    let prev = 0; for (let k = L - DET.cur - DET.prev; k < L - DET.cur; k++) prev += h[k]; prev /= DET.prev;
+    if (cur > Math.max(prev * DET.th, det.floor * DET.floorMul, 1e-10) && det.times[L - 1] - det.last > DET.refractory) {
+      let k = L - DET.cur;
+      while (k < L - 1 && h[k] < prev * DET.back) k++;
+      const t = det.times[k];
+      if (t - det.last > DET.refractory) { out.push(t); det.last = t; }
+    }
+  }
+  return out;
+}
+
+// ── expected strums, recorded by the scheduler ──
+function lsCellSeconds() { return strum.on ? strumStepSeconds() : 60 / metro.bpm; }
+function lsWindow() { return Math.min(0.16, lsCellSeconds() * 0.5); }
+function lsExpect(t, bar, cell) {
+  if (!listen.on || !micProc) return;
+  lsEvents.push({ t, bar, cell, off: null });
+}
+function lsReset() {
+  lsEvents = []; lsBars = new Map(); lsRecent = []; lsExtra = 0; lsPlainBar = 0; lsLastOnset = -1;
+  document.querySelectorAll('.sheet-mark').forEach(e => e.remove());
+  const map = document.getElementById('ls-map'); if (map) map.innerHTML = '';
+  const sum = document.getElementById('ls-summary'); if (sum) sum.textContent = '';
+  renderListenMeter();
+}
+
+function lsOnset(tRaw) {
+  if (lsCal) { lsCal.onsets.push(tRaw); return; }
+  if (!metroRunning) return;
+  const t = tRaw - (listen.latency || 0);
+  const w = lsWindow();
+  let best = null, bd = Infinity;
+  for (const e of lsEvents) { const d = Math.abs(t - e.t); if (d < w && d < bd) { bd = d; best = e; } }
+  if (!best) { lsExtra++; return; }
+  const off = t - best.t;
+  if (best.off === null || Math.abs(off) < Math.abs(best.off)) best.off = off;
+  lsRecent.push(off); if (lsRecent.length > 6) lsRecent.shift();
+  lsLastOnset = tRaw;
+}
+
+// events old enough that no matching strum can still arrive are counted into their bar
+function lsFinalize(now) {
+  const lat = listen.latency || 0, w = lsWindow();
+  const touched = new Set();
+  while (lsEvents.length && lsEvents[0].t + lat + w + 0.15 < now) {
+    const e = lsEvents.shift();
+    let b = lsBars.get(e.bar);
+    if (!b) { b = { bar: e.bar, n: 0, hits: 0, sum: 0, good: 0 }; lsBars.set(e.bar, b); }
+    b.n++;
+    if (e.off !== null) { b.hits++; b.sum += e.off; if (Math.abs(e.off) <= LS_GOOD) b.good++; }
+    touched.add(e.bar);
+  }
+  touched.forEach(bar => renderBarMark(lsBars.get(bar)));
+}
+
+function barClass(b) {
+  if (!b.n || b.hits / b.n < 0.5) return 'miss';
+  const m = b.sum / b.hits;
+  if (Math.abs(m) <= LS_GOOD) return 'good';
+  return (m < 0 ? 'early' : 'late') + (Math.abs(m) > LS_FAR ? ' far' : '');
+}
+function barLabel(b) {
+  if (!b.hits) return `missed ${b.n} strum${b.n === 1 ? '' : 's'}`;
+  const m = Math.round(b.sum / b.hits * 1000);
+  return `${Math.abs(m) <= LS_GOOD * 1000 ? 'on time' : Math.abs(m) + ' ms ' + (m < 0 ? 'ahead' : 'behind')} · heard ${b.hits}/${b.n}`;
+}
+function renderBarMark(b) {
+  const nChords = strumChordList().length;
+  const shown = strum.on && nChords ? (b.bar % nChords) + 1 : b.bar + 1;
+  const map = document.getElementById('ls-map');
+  let sq = map.querySelector(`[data-bar="${b.bar}"]`);
+  if (!sq) { sq = document.createElement('span'); sq.dataset.bar = b.bar; map.appendChild(sq); }
+  sq.className = 'ls-sq ' + barClass(b);
+  sq.title = `Bar ${shown}: ${barLabel(b)}`;
+  sq.textContent = shown;
+  // mark the bar on the sheet too
+  if (strum.on && sheetFollowOk()) {
+    const sb = sheetBars[b.bar % sheetBars.length];
+    const div = document.querySelector(`.sheet-page[data-p="${sb.page}"]`);
+    if (div) {
+      let mk = div.querySelector(`.sheet-mark[data-bar="${b.bar % sheetBars.length}"]`);
+      if (!mk) { mk = document.createElement('div'); mk.dataset.bar = b.bar % sheetBars.length; div.appendChild(mk); }
+      mk.className = 'sheet-mark ' + barClass(b);
+      mk.style.cssText = `left:${sb.x0 * 100}%;width:${(sb.x1 - sb.x0) * 100}%;top:${sb.y1 * 100}%`;
+    }
+  }
+}
+
+function lsSummary() {
+  let n = 0, hits = 0, good = 0, sum = 0;
+  lsBars.forEach(b => { n += b.n; hits += b.hits; good += b.good; sum += b.sum; });
+  if (!n) return '';
+  const m = hits ? Math.round(sum / hits * 1000) : 0;
+  const drift = Math.abs(m) <= LS_GOOD * 1000 ? 'right on the beat overall' : `${Math.abs(m)} ms ${m < 0 ? 'ahead (rushing)' : 'behind (dragging)'} on average`;
+  return `Last run: ${Math.round(good / n * 100)}% of strums on time (±${LS_GOOD * 1000} ms) · ${drift} · heard ${hits} of ${n} strums.`;
+}
+function lsFinish() {
+  lsFinalize(Infinity);
+  const s = lsSummary();
+  if (s) document.getElementById('ls-summary').textContent = s;
+}
+
+// ── live meter ──
+function renderListenMeter() {
+  const needles = document.querySelectorAll('.ls-needle'), reads = document.querySelectorAll('.ls-read');
+  const now = audioCtx ? audioCtx.currentTime : 0;
+  let txt, cls = '', pos = 50;
+  if (!listen.on) txt = 'Microphone off';
+  else if (!micProc) txt = 'Starting microphone…';
+  else if (!metroRunning) txt = 'Press Start and play along';
+  else if (!lsRecent.length || now - lsLastOnset > 2.5) txt = 'Listening…';
+  else {
+    const avg = lsRecent.reduce((a, b) => a + b, 0) / lsRecent.length, ms = Math.round(avg * 1000);
+    pos = 50 + Math.max(-1, Math.min(1, avg / 0.12)) * 46;
+    cls = Math.abs(avg) <= LS_GOOD ? 'good' : (avg < 0 ? 'early' : 'late') + (Math.abs(avg) > LS_FAR ? ' far' : '');
+    txt = Math.abs(avg) <= LS_GOOD ? 'On time' : `${Math.abs(ms)} ms ${avg < 0 ? 'ahead: slow down' : 'behind: catch up'}`;
+  }
+  needles.forEach(n => { n.style.left = pos + '%'; n.className = 'ls-needle ' + cls; });
+  reads.forEach(r => { r.textContent = txt; r.className = 'ls-read ' + cls; });
+  document.querySelectorAll('.ls-level i').forEach(l => { l.style.width = Math.min(100, Math.sqrt(lsLevelVal) * 160) + '%'; });
+}
+
+function renderListen() {
+  document.getElementById('ls-on').checked = listen.on;
+  document.getElementById('ls-body').style.display = listen.on ? '' : 'none';
+  document.querySelectorAll('.ls-live').forEach(e => { e.style.display = listen.on ? '' : 'none'; });
+  const cal = document.getElementById('ls-cal');
+  cal.textContent = listen.latency === null ? 'Not calibrated yet: tap Calibrate once (results will be off until then).'
+    : `Calibrated: ${Math.round(listen.latency * 1000)} ms device delay is subtracted.`;
+  renderListenMeter();
+}
+
+// ── microphone ──
+async function toggleListen(on) {
+  if (!on) { stopMic(); listen.on = false; renderListen(); return; }
+  listen.on = true; renderListen();
+  try { await startMic(); }
+  catch (err) {
+    listen.on = false; renderListen();
+    document.getElementById('ls-status').textContent = '';
+    showToast(err && err.name === 'NotAllowedError' ? 'Microphone permission was denied' : 'Microphone not available here');
+    document.getElementById('ls-cal').textContent = 'The microphone could not start (' + (err && err.message ? err.message : err) +
+      '). Open the app from its own address (guitartrack3r.netlify.app) and allow the microphone.';
+    document.getElementById('ls-body').style.display = '';
+    return;
+  }
+  renderListen();
+}
+async function startMic() {
+  if (micProc) return;
+  const ctx = getAudio();
+  if (ctx.state === 'suspended') await ctx.resume();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('this browser has no microphone access');
+  setAudioSession('play-and-record');
+  micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  const src = ctx.createMediaStreamSource(micStream);
+  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 4000;
+  const lp1 = ctx.createBiquadFilter(); lp1.type = 'highpass'; lp1.frequency.value = 4000;   // 2 stages: 24 dB/octave
+  const lp2 = ctx.createGain();
+  const proc = ctx.createScriptProcessor(512, 1, 1);
+  const sink = ctx.createGain(); sink.gain.value = 0;
+  src.connect(hp); hp.connect(lp1); lp1.connect(lp2); lp2.connect(proc); proc.connect(sink); sink.connect(ctx.destination);
+  micNodes = [src, hp, lp1, lp2, proc, sink];
+  lsDet = makeDetector(ctx.sampleRate);
+  let base = null, count = 0;
+  proc.onaudioprocess = e => {
+    const x = e.inputBuffer.getChannelData(0);
+    if (base === null) base = ctx.currentTime;
+    const t0 = (typeof e.playbackTime === 'number' && e.playbackTime > 0) ? e.playbackTime : base + count / ctx.sampleRate;
+    count += x.length;
+    detectorFeed(lsDet, x, t0).forEach(lsOnset);
+    lsLevelVal = lsDet.peak;
+    lsFinalize(ctx.currentTime);
+  };
+  micProc = proc;
+  if (!lsUiTimer) lsUiTimer = setInterval(renderListenMeter, 100);
+}
+function stopMic() {
+  if (micProc) micProc.onaudioprocess = null;
+  micNodes.forEach(n => { try { n.disconnect(); } catch {} });
+  micNodes = []; micProc = null;
+  if (micStream) micStream.getTracks().forEach(t => t.stop());
+  micStream = null;
+  clearInterval(lsUiTimer); lsUiTimer = null;
+  setAudioSession('playback');
+}
+
+// ── calibration: strum once on each of 16 clicks; the median delay is the device's round trip ──
+async function calibrateListen() {
+  if (!micProc) { await toggleListen(true); if (!micProc) return; }
+  if (metroRunning) stopMetronome();
+  const ctx = getAudio(), n = 16, gap = 0.6;
+  const st = document.getElementById('ls-status');
+  const t0 = ctx.currentTime + 0.6, clicks = [];
+  for (let i = 0; i < n; i++) { const t = t0 + i * gap; clicks.push(t); metroClick(t, 0, i % 4 === 0 ? 1 : 0.7, true); }
+  lsCal = { onsets: [] };
+  st.textContent = 'Calibrating: strum once on every click (16 clicks)…';
+  await new Promise(r => setTimeout(r, (0.6 + n * gap + 0.6) * 1000));
+  const offs = [];
+  clicks.slice(3).forEach(c => {
+    const o = lsCal.onsets.filter(x => x > c - 0.1 && x < c + 0.45).sort((a, b) => a - b)[0];
+    if (o !== undefined) offs.push(o - c);
+  });
+  lsCal = null;
+  if (offs.length < 6) { st.textContent = `Heard only ${offs.length} of 13 strums. Play a bit louder or move closer to the phone, then calibrate again.`; return; }
+  offs.sort((a, b) => a - b);
+  listen.latency = offs[Math.floor(offs.length / 2)];
+  const spread = Math.round((offs[Math.floor(offs.length * 0.75)] - offs[Math.floor(offs.length * 0.25)]) * 1000);
+  listenSave(); renderListen();
+  st.textContent = `Calibrated from ${offs.length} strums: ${Math.round(listen.latency * 1000)} ms device delay (spread ${spread} ms).`;
+}
+function setListenOpt(key, val) { listen[key] = val; listenSave(); }
+
 function toggleTimer() { timerRunning ? stopTimer() : startTimer(); }
 
 function startTimer() {
   playStartSound();
+  if (metro.sync && !metroRunning) startMetronome();
   timerRunning    = true;
   timerStart      = Date.now();
   timerVirtualSec = 0;
@@ -753,6 +2652,7 @@ function tickTimer() {
 async function stopTimer() {
   clearInterval(timerInterval);
   timerInterval = null;
+  if (metro.sync && metroRunning) stopMetronome();
   const dur     = Math.floor(timerVirtualSec);
   timerRunning  = false; timerVirtualSec = 0;
   document.getElementById('timer-display').textContent = '00:00';
@@ -1040,7 +2940,7 @@ let chartWindow = 7;
 
 function setChartWindow(days, btn) {
   chartWindow = days;
-  document.querySelectorAll('.wpill').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.window-pills .wpill').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   const allS   = sessions.filter(s => s.id !== '__goals__');
   const dayMap = buildDayMap(allS);
