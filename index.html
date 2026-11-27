@@ -292,19 +292,11 @@
   .playalong { position: fixed; inset: 0; z-index: 900; background: var(--bg); display: none; flex-direction: column;
     padding: calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 10px); gap: 8px; }
   .playalong.show { display: flex; }
-  .pa-top { display: flex; align-items: center; gap: 8px; }
   .pa-close { background: none; border: 1px solid var(--border2); color: var(--muted2); border-radius: 8px; width: 40px; height: 40px; font-size: 18px; cursor: pointer; flex: 0 0 auto; }
-  .pa-bpm { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+  .pa-bpm { display: flex; align-items: center; gap: 4px; }
   .pa-bpm button { background: var(--bg3); border: 1px solid var(--border2); color: var(--text); border-radius: 8px; height: 40px; min-width: 44px; font-family: var(--font-mono); font-size: 13px; cursor: pointer; }
   .pa-bpm span { font-family: var(--font-mono); font-size: 20px; min-width: 44px; text-align: center; color: var(--text); }
   .pa-bpm small { font-size: 9px; color: var(--muted); letter-spacing: 0.08em; }
-  .playalong .metro-play { flex: 0 0 auto; }
-  .playalong .strum-now { min-height: 40px; margin: 0; }
-  .playalong .strum-chord { font-size: 32px; }
-  .pa-sheet { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
-  .playalong .sheet-scroll { flex: 1 1 auto; max-height: none; margin: 0; }
-  .playalong .strum-lane { margin: 0; }
-  .playalong .s-cell svg { height: 28px; }
   .btn-playalong { background: var(--accent) !important; color: #111 !important; border-color: var(--accent) !important; }
   .listen-box { border-top: 1px solid var(--border); padding: 12px 0 4px; margin: 4px 0 6px; }
   .ls-live { margin: 4px 0 8px; }
@@ -325,7 +317,54 @@
   .sheet-mark { position: absolute; height: 1.1%; margin-top: -0.6%; border-radius: 3px; opacity: 0.85; pointer-events: none; }
   .ls-key { display: flex; gap: 10px; flex-wrap: wrap; font-size: 10px; color: var(--muted2); margin-bottom: 8px; }
   .ls-key b { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
-  .playalong .ls-live { margin: 0; }
+  /* ── STAGE: sheet with floating chord + strum pattern ── */
+  .strum-stage { position: relative; margin-bottom: 8px; }
+  .strum-stage .stage-top { display: flex; flex-direction: column; gap: 6px; }
+  .strum-stage .stage-lane { margin: 0 0 4px; }
+  .strum-stage.has-sheet .sheet-scroll { height: 72vh; max-height: none; margin: 0; }
+  .strum-stage.has-sheet #sheet-pages { padding: 64px 0 96px; background: #fff; }
+  .strum-stage.has-sheet .stage-top { position: absolute; z-index: 3; top: 8px; left: 8px; right: 8px; flex-direction: row; align-items: flex-start; justify-content: space-between; pointer-events: none; }
+  .strum-stage.has-sheet .strum-now { margin: 0; min-height: 0; padding: 6px 12px; gap: 10px; border-radius: 10px; background: rgba(16,16,18,0.86); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .strum-stage.has-sheet .strum-chord { font-size: 26px; }
+  .strum-stage.has-sheet .stage-coach { width: 46%; max-width: 260px; margin: 0; padding: 6px 8px; border-radius: 10px; background: rgba(16,16,18,0.86); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  .strum-stage.has-sheet .stage-coach .ls-meter { height: 18px; }
+  .strum-stage.has-sheet .stage-coach .ls-needle { top: 1px; height: 14px; }
+  .strum-stage.has-sheet .stage-coach .ls-meter .ls-l, .strum-stage.has-sheet .stage-coach .ls-meter .ls-r { top: 3px; font-size: 8px; }
+  .strum-stage.has-sheet .stage-coach .ls-read { font-size: 11px; margin-top: 3px; min-height: 0; }
+  .strum-stage.has-sheet .stage-coach .ls-level { display: none; }
+  .strum-stage.has-sheet .stage-lane { position: absolute; z-index: 3; left: 8px; right: 8px; bottom: 8px; margin: 0; padding: 5px; border-radius: 12px; background: rgba(16,16,18,0.82); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); box-shadow: 0 4px 18px rgba(0,0,0,0.35); }
+  .strum-stage.has-sheet .strum-lane { margin: 0; gap: 2px; }
+  .strum-stage.has-sheet .s-cell { padding: 3px 0 2px; gap: 1px; border-radius: 6px; background: transparent; border-color: rgba(255,255,255,0.08); color: #bbb; }
+  .strum-stage.has-sheet .s-cell.beat { background: rgba(255,255,255,0.06); }
+  .strum-stage.has-sheet .s-cell.acc { color: #fff; }
+  .strum-stage.has-sheet .s-cell.now { background: var(--accent); border-color: var(--accent); color: #111; }
+  .strum-stage.has-sheet .s-cell svg { height: 24px; }
+  .strum-stage.has-sheet .s-lbl { font-size: 8px; height: 9px; line-height: 9px; color: #888; }
+  .stage-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin: 2px 0 6px; }
+  .stage-bar .metro-tap { padding: 7px 12px; }
+  .strum-more { border-top: 1px solid var(--border); margin-top: 8px; padding-top: 4px; }
+  .strum-more > summary { cursor: pointer; list-style: none; padding: 10px 0; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted2); }
+  .strum-more > summary::-webkit-details-marker { display: none; }
+  .strum-more > summary::after { content: ' ▾'; }
+  .strum-more[open] > summary::after { content: ' ▴'; }
+  .more-sec { border-top: 1px solid var(--border); padding: 12px 0 6px; }
+  .more-sec:first-of-type { border-top: none; }
+  /* full screen: sheet fills; controls in a side column on wide screens, a top bar on phones */
+  .playalong .pa-side { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+  .zoom-btn { min-width: 76px; }
+  .playalong .pa-side .metro-play { margin-left: auto; }
+  .playalong .pa-main { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  .playalong .strum-stage { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; margin: 0; }
+  .playalong .strum-stage.has-sheet .sheet-scroll { flex: 1 1 auto; height: auto; }
+  @media (min-width: 900px) {
+    .playalong { flex-direction: row-reverse; }
+    .playalong .pa-side { flex-direction: column; align-items: stretch; flex-wrap: nowrap; width: 190px; flex: 0 0 190px; }
+    .playalong .pa-side .pa-bpm { margin: 0; justify-content: space-between; }
+    .playalong .pa-side .metro-play { margin: 0; padding: 14px; }
+    .playalong .pa-side .pa-close { align-self: flex-end; }
+    .playalong .strum-stage.has-sheet .stage-lane { left: 50%; right: auto; width: min(640px, 92%); transform: translateX(-50%); }
+    .playalong .strum-stage.has-sheet .s-cell svg { height: 30px; }
+  }
   .sheet-hl { position: absolute; border: 2px solid var(--accent); background: rgba(200,185,122,0.28); border-radius: 4px; pointer-events: none; box-sizing: border-box; box-shadow: 0 0 0 3px rgba(200,185,122,0.25); }
   .sheet-sel { position: absolute; border: 2px solid var(--accent); background: rgba(200,185,122,0.22); pointer-events: none; box-sizing: border-box; }
   .sheet-read { display: none; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
@@ -433,23 +472,58 @@
     <div class="card metro-card strum-card" id="strum-card">
       <div class="metro-head">
         <div class="label" style="margin:0">Strumming</div>
-        <button class="metro-play" id="strum-play" onclick="toggleStrum()">Start</button>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button class="metro-tap btn-playalong" id="sheet-play" onclick="openPlayAlong()" style="display:none">Full screen</button>
+          <button class="metro-play" id="strum-play" onclick="toggleStrum()">Start</button>
+        </div>
       </div>
 
-      <div class="strum-now" id="strum-now"></div>
-      <div class="strum-lane" id="strum-lane"></div>
-      <div class="strum-chords" id="strum-chordstrip"></div>
-
-      <div class="listen-box">
-        <div class="metro-opt" style="border-top:none;padding-top:0">
-          <div>Timing coach<small>Listens through the microphone and shows if you are ahead or behind</small></div>
-          <label class="sw"><input type="checkbox" id="ls-on" onchange="toggleListen(this.checked)"><span class="sw-track"></span><span class="sw-thumb"></span></label>
-        </div>
-        <div id="ls-live" class="ls-live" style="display:none">
+      <!-- STAGE: the sheet with the chord and the strum pattern floating over it -->
+      <div class="strum-stage" id="strum-stage">
+        <div class="stage-top" id="stage-top">
+          <div class="strum-now" id="strum-now"></div>
+        <div id="ls-live" class="ls-live stage-coach" style="display:none">
           <div class="ls-meter"><span class="ls-l">ahead</span><span class="ls-r">behind</span><div class="ls-needle"></div></div>
           <div class="ls-read">Microphone off</div>
           <div class="ls-level" title="Microphone level"><i></i></div>
         </div>
+        </div>
+        <div class="sheet-scroll" id="sheet-scroll" style="display:none"><div id="sheet-pages"></div></div>
+        <div class="stage-lane" id="stage-lane"><div class="strum-lane" id="strum-lane"></div></div>
+      </div>
+      <div class="strum-chords" id="strum-chordstrip"></div>
+
+      <div class="stage-bar">
+        <div class="metro-pills" id="sheet-zoom" style="display:none"></div>
+        <button class="metro-tap" id="sheet-import" onclick="document.getElementById('sheet-file').click()">Import PDF / image</button>
+      </div>
+        <input type="file" id="sheet-file" accept="application/pdf,image/*" style="display:none" onchange="importSheet(this.files[0]); this.value=''">
+        <div class="sheet-status" id="sheet-status">Import a chord sheet (PDF or image). The app reads the chords and the strum pattern, then follows along bar by bar.</div>
+
+      <details class="strum-more" id="strum-more">
+        <summary>Options</summary>
+
+        <div class="more-sec">
+          <div class="input-label">Chord sheet</div>
+          <div class="sheet-btns">
+            <button class="metro-tap" onclick="document.getElementById('sheet-file').click()">Import another</button>
+            <button class="metro-tap" id="sheet-selbtn" onclick="toggleSheetSelect()" style="display:none">Select strum strip</button>
+            <button class="metro-tap" id="sheet-clear" onclick="clearSheet()" style="display:none">Remove sheet</button>
+          </div>
+        <div class="sheet-read" id="sheet-read">
+          <span class="input-label" style="margin:0">Cells</span>
+          <input type="number" id="sheet-cells" min="1" max="32" inputmode="numeric">
+          <span class="input-label" style="margin:0">Time sig</span>
+          <input type="text" id="sheet-sig" placeholder="4/4" maxlength="5">
+          <button class="metro-play" onclick="readSheetSelection()" style="min-width:0">Read pattern</button>
+        </div>
+        </div>
+
+        <div class="more-sec listen-box">
+          <div class="metro-opt" style="border-top:none;padding-top:0">
+            <div>Timing coach<small>Listens through the microphone and shows if you are ahead or behind</small></div>
+            <label class="sw"><input type="checkbox" id="ls-on" onchange="toggleListen(this.checked)"><span class="sw-track"></span><span class="sw-thumb"></span></label>
+          </div>
         <div id="ls-body" style="display:none">
           <div class="ls-key"><span><b style="background:var(--green)"></b>on time</span><span><b style="background:#5a8fc8"></b>ahead</span><span><b style="background:var(--amber)"></b>behind</span><span><b style="background:var(--red)"></b>way off</span><span><b style="background:var(--bg3);border:1px solid var(--border2)"></b>not heard</span></div>
           <div class="ls-map" id="ls-map"></div>
@@ -462,30 +536,9 @@
             <label class="sw"><input type="checkbox" id="ls-mute" onchange="setListenOpt('muteGuitar', this.checked)"><span class="sw-track"></span><span class="sw-thumb"></span></label>
           </div>
         </div>
-      </div>
-
-      <div class="sheet-box">
-        <div class="input-label">Chord sheet</div>
-        <div class="sheet-btns">
-          <button class="metro-tap" onclick="document.getElementById('sheet-file').click()">Import PDF / image</button>
-          <button class="metro-tap btn-playalong" id="sheet-play" onclick="openPlayAlong()" style="display:none">Play along</button>
-          <button class="metro-tap" id="sheet-selbtn" onclick="toggleSheetSelect()" style="display:none">Select strum strip</button>
-          <button class="metro-tap" id="sheet-clear" onclick="clearSheet()" style="display:none">Remove</button>
         </div>
-        <input type="file" id="sheet-file" accept="application/pdf,image/*" style="display:none" onchange="importSheet(this.files[0]); this.value=''">
-        <div class="sheet-status" id="sheet-status">Import a chord sheet (PDF or image). The app reads the chords and the strum pattern, then follows along bar by bar.</div>
-        <div class="metro-pills" id="sheet-zoom" style="margin:8px 0;display:none"></div>
-        <div class="sheet-scroll" id="sheet-scroll" style="display:none"><div id="sheet-pages"></div></div>
-        <div class="sheet-read" id="sheet-read">
-          <span class="input-label" style="margin:0">Cells</span>
-          <input type="number" id="sheet-cells" min="1" max="32" inputmode="numeric">
-          <span class="input-label" style="margin:0">Time sig</span>
-          <input type="text" id="sheet-sig" placeholder="4/4" maxlength="5">
-          <button class="metro-play" onclick="readSheetSelection()" style="min-width:0">Read pattern</button>
-        </div>
-      </div>
 
-
+        <div class="more-sec">
       <div class="input-label">Tap a cell to paint it with</div>
       <div class="metro-pills strum-brush" id="strum-brush"></div>
 
@@ -517,27 +570,23 @@
         <div>Beat click<small>Quiet metronome tick on each beat under the strumming</small></div>
         <label class="sw"><input type="checkbox" id="strum-click" onchange="setStrumOpt('click', this.checked)"><span class="sw-track"></span><span class="sw-thumb"></span></label>
       </div>
-
+        </div>
+      </details>
     </div>
 
     <!-- PLAY ALONG (full screen: sheet + strumming) -->
     <div class="playalong" id="playalong">
-      <div class="pa-top">
+      <div class="pa-side">
         <button class="pa-close" onclick="closePlayAlong()" aria-label="Close">&times;</button>
         <div class="pa-bpm">
           <button onclick="adjustBpm(-5)">&minus;5</button>
           <div style="text-align:center;line-height:1"><span id="pa-bpm">100</span><br><small>BPM</small></div>
           <button onclick="adjustBpm(5)">+5</button>
         </div>
+        <div class="metro-pills" id="pa-zoom-slot"></div>
         <button class="metro-play" id="pa-play" onclick="toggleStrum()">Start</button>
       </div>
-      <div id="pa-now-slot"></div>
-      <div id="pa-ls-slot"></div>
-      <div class="pa-sheet">
-        <div class="metro-pills" id="pa-zoom-slot"></div>
-        <div id="pa-sheet-slot" style="flex:1 1 auto;min-height:0;display:flex;flex-direction:column"></div>
-      </div>
-      <div id="pa-lane-slot"></div>
+      <div class="pa-main" id="pa-stage-slot"></div>
     </div>
   </section>
 
@@ -1789,7 +1838,7 @@ function analyzeStrip(img, wantN) {
 // ── sheet import (PDF or image) ──
 let sheetPages = [];            // [{ blob, url }]
 let sheetSel = null;            // { page, x0, y0, x1, y1 } as fractions of the displayed page
-let sheetSelecting = false, sheetZoom = 2;
+let sheetSelecting = false, sheetZoom = 1;
 
 function idbOpen() {
   return new Promise((res, rej) => {
@@ -1833,12 +1882,14 @@ function setSheetPages(srcs, msg) {
 function renderSheet() {
   const has = sheetPages.length > 0;
   document.getElementById('sheet-scroll').style.display = has ? '' : 'none';
+  document.getElementById('strum-stage').classList.toggle('has-sheet', has);
+  document.getElementById('sheet-import').style.display = has ? 'none' : '';
   document.getElementById('sheet-zoom').style.display = has ? '' : 'none';
   document.getElementById('sheet-selbtn').style.display = has ? '' : 'none';
   document.getElementById('sheet-clear').style.display = has ? '' : 'none';
   document.getElementById('sheet-play').style.display = has ? '' : 'none';
-  document.getElementById('sheet-zoom').innerHTML = [1, 2, 3, 4].map(z =>
-    `<button class="wpill ${z === sheetZoom ? 'active' : ''}" onclick="setSheetZoom(${z})">${z}×</button>`).join('');
+  document.getElementById('sheet-zoom').innerHTML =
+    `<button class="wpill zoom-btn" onclick="setSheetZoom(sheetZoom % 4 + 1)" title="Zoom the sheet">Zoom ${sheetZoom}×</button>`;
   const sc = document.getElementById('sheet-scroll');
   sc.classList.toggle('selecting', sheetSelecting);
   const btn = document.getElementById('sheet-selbtn');
@@ -1986,7 +2037,7 @@ async function applySheetAnalysis(blobs) {
   } else parts.push('strum strip not found (use "Select strum strip")');
   try { await idbSet('bars', bars); } catch {}
   strumSave(); renderStrum(); renderSheet();
-  status.textContent = 'Read ' + parts.join(' · ') + '. Tap Play along. Tap any bar on the sheet to start from there.';
+  status.textContent = 'Read ' + parts.join(' · ') + '. Press Start, or Full screen. Tap any bar on the sheet to start from there.';
 }
 
 async function clearSheet() {
@@ -2216,13 +2267,21 @@ function findChordLabels(id, why) {
 }
 
 // the pattern strip: a row of equal cells with every other one lightly shaded
+// Renderers differ a little in how light the grey shading comes out, so try a few grey ranges
 function findStrumStrip(id) {
+  for (const [lo, hi, spread] of [[226, 248, 14], [232, 251, 16], [218, 242, 16], [236, 253, 18]]) {
+    const r = findStrumStripWith(id, lo, hi, spread);
+    if (r) return r;
+  }
+  return null;
+}
+function findStrumStripWith(id, lo, hi, spread) {
   const W = id.width, H = id.height, d = id.data;
   const shade = new Uint8Array(W * H);
   for (let i = 0; i < W * H; i++) {
     const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2];
     const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
-    if (g >= 226 && g <= 248 && mx - mn <= 14) shade[i] = 1;
+    if (g >= lo && g <= hi && mx - mn <= spread) shade[i] = 1;
   }
   let cells = components(shade, W, H, 30)
     .filter(c => c.w >= W * 0.006 && c.w <= W * 0.06 && c.h >= H * 0.006 && c.h <= H * 0.05 && c.n / (c.w * c.h) > 0.45);
@@ -2355,7 +2414,11 @@ function sheetFollow(bar) {
   div.appendChild(hl);
   const sc = document.getElementById('sheet-scroll');
   const r = hl.getBoundingClientRect(), s = sc.getBoundingClientRect();
-  const top = sc.scrollTop + (r.top - s.top) - (sc.clientHeight - r.height) / 2;
+  const st = document.getElementById('strum-stage');
+  const topH = st.classList.contains('has-sheet') ? document.getElementById('stage-top').offsetHeight + 8 : 0;
+  const lane = document.getElementById('stage-lane');
+  const botH = st.classList.contains('has-sheet') ? lane.offsetHeight + 8 : 0;
+  const top = sc.scrollTop + (r.top - s.top) - topH - (sc.clientHeight - topH - botH - r.height) / 2;
   const left = sc.scrollLeft + (r.left - s.left) - (sc.clientWidth - r.width) / 2;
   sc.scrollTo({ top: Math.max(0, top), left: Math.max(0, left), behavior: 'smooth' });
 }
@@ -2368,19 +2431,16 @@ function paMove(id, slot) {
 }
 function paRestore(id) { const el = document.getElementById(id), h = paHome[id]; if (h) h.parentNode.insertBefore(el, h); }
 function openPlayAlong() {
-  paMove('strum-now', 'pa-now-slot');
+  paMove('strum-stage', 'pa-stage-slot');
   paMove('sheet-zoom', 'pa-zoom-slot');
-  paMove('sheet-scroll', 'pa-sheet-slot');
-  paMove('strum-lane', 'pa-lane-slot');
-  paMove('ls-live', 'pa-ls-slot');
   document.getElementById('pa-bpm').textContent = metro.bpm;
   document.getElementById('playalong').classList.add('show');
   document.body.style.overflow = 'hidden';
   renderStrum();
-  sheetFollow(sheetStartBar);
+  sheetFollow(metroRunning && strum.on ? Math.floor(strumStep / strum.cells.length) : sheetStartBar);
 }
 function closePlayAlong() {
-  ['strum-now', 'sheet-zoom', 'sheet-scroll', 'strum-lane', 'ls-live'].forEach(paRestore);
+  ['strum-stage', 'sheet-zoom'].forEach(paRestore);
   document.getElementById('playalong').classList.remove('show');
   document.body.style.overflow = '';
 }
