@@ -314,7 +314,16 @@
   .ls-sq { min-width: 22px; height: 22px; padding: 0 3px; border-radius: 4px; font-size: 9px; line-height: 22px; text-align: center; color: #111; background: var(--bg3); box-sizing: border-box; }
   .ls-sq.good, .sheet-mark.good { background: var(--green); } .ls-sq.early, .sheet-mark.early { background: #5a8fc8; } .ls-sq.late, .sheet-mark.late { background: var(--amber); }
   .ls-sq.far, .sheet-mark.far { background: var(--red); } .ls-sq.miss { background: var(--bg3); color: var(--muted); } .sheet-mark.miss { background: #999; }
-  .sheet-mark { position: absolute; height: 1.1%; margin-top: -0.6%; border-radius: 3px; opacity: 0.85; pointer-events: none; }
+  .sheet-mark { position: absolute; transform: translate(-50%, -115%); padding: 1px 6px; border-radius: 9px; color: #111; font-family: var(--font-mono); font-size: 11px; line-height: 16px; white-space: nowrap; pointer-events: none; box-shadow: 0 1px 4px rgba(0,0,0,0.3); z-index: 2; }
+  .sheet-mark b { font-weight: 700; } .sheet-mark i { font-style: normal; font-size: 9px; margin-left: 4px; opacity: 0.85; }
+  .sheet-mark.miss { color: #fff; }
+  .ls-score { display: flex; justify-content: center; gap: 14px; font-size: 11px; color: var(--muted2); letter-spacing: 0.04em; margin-top: 4px; }
+  .ls-score:empty { display: none; }
+  .ls-score b { font-family: var(--font-mono); font-size: 15px; margin-left: 4px; }
+  .ls-score b.good { color: var(--green); } .ls-score b.ok { color: var(--amber); } .ls-score b.low { color: var(--red); }
+  .mic-btn { width: 40px; height: 40px; flex: 0 0 auto; border-radius: 50%; border: 1px solid var(--border2); background: var(--bg3); color: var(--muted2); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .full-btn { color: var(--accent); border-color: var(--accent); }
+  .mic-btn.on { background: var(--red); border-color: var(--red); color: #fff; box-shadow: 0 0 0 3px rgba(200,80,80,0.25); }
   .ls-key { display: flex; gap: 10px; flex-wrap: wrap; font-size: 10px; color: var(--muted2); margin-bottom: 8px; }
   .ls-key b { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
   /* ── STAGE: sheet with floating chord + strum pattern ── */
@@ -326,6 +335,18 @@
   .strum-stage.has-sheet .stage-top { position: absolute; z-index: 3; top: 8px; left: 8px; right: 8px; flex-direction: row; align-items: flex-start; justify-content: space-between; pointer-events: none; }
   .strum-stage.has-sheet .strum-now { margin: 0; min-height: 0; padding: 6px 12px; gap: 10px; border-radius: 10px; background: rgba(16,16,18,0.86); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
   .strum-stage.has-sheet .strum-chord { font-size: 26px; }
+  .strum-stage.has-sheet .strum-now .strum-bar { white-space: nowrap; font-size: 10px; }
+  .strum-stage.has-sheet .stage-coach .ls-score { gap: 10px; font-size: 9px; margin-top: 2px; }
+  .strum-stage.has-sheet .stage-coach .ls-score b { font-size: 13px; }
+  .strum-stage.has-sheet .stage-coach .ls-read { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 600px) {
+    .strum-stage.has-sheet .strum-chord { font-size: 22px; }
+    .strum-stage.has-sheet .strum-now { padding: 5px 9px; gap: 7px; }
+    .strum-stage.has-sheet .stage-coach { width: 42%; }
+    .strum-stage.has-sheet .stage-coach .ls-meter .ls-l, .strum-stage.has-sheet .stage-coach .ls-meter .ls-r { display: none; }
+    .sheet-mark { font-size: 9px; line-height: 13px; padding: 0 4px; }
+    .sheet-mark i { display: none; }
+  }
   .strum-stage.has-sheet .stage-coach { width: 46%; max-width: 260px; margin: 0; padding: 6px 8px; border-radius: 10px; background: rgba(16,16,18,0.86); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
   .strum-stage.has-sheet .stage-coach .ls-meter { height: 18px; }
   .strum-stage.has-sheet .stage-coach .ls-needle { top: 1px; height: 14px; }
@@ -473,7 +494,8 @@
       <div class="metro-head">
         <div class="label" style="margin:0">Strumming</div>
         <div style="display:flex;gap:8px;align-items:center">
-          <button class="metro-tap btn-playalong" id="sheet-play" onclick="openPlayAlong()" style="display:none">Full screen</button>
+          <button class="mic-btn" onclick="micButton()" aria-label="Timing coach"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+          <button class="mic-btn full-btn" id="sheet-play" onclick="openPlayAlong()" style="display:none" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
           <button class="metro-play" id="strum-play" onclick="toggleStrum()">Start</button>
         </div>
       </div>
@@ -485,6 +507,7 @@
         <div id="ls-live" class="ls-live stage-coach" style="display:none">
           <div class="ls-meter"><span class="ls-l">ahead</span><span class="ls-r">behind</span><div class="ls-needle"></div></div>
           <div class="ls-read">Microphone off</div>
+          <div class="ls-score"></div>
           <div class="ls-level" title="Microphone level"><i></i></div>
         </div>
         </div>
@@ -584,6 +607,8 @@
           <button onclick="adjustBpm(5)">+5</button>
         </div>
         <div class="metro-pills" id="pa-zoom-slot"></div>
+        <button class="mic-btn" onclick="micButton()" aria-label="Timing coach"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+        <button class="metro-tap cal-btn" onclick="calibrateListen()" style="display:none">Calibrate</button>
         <button class="metro-play" id="pa-play" onclick="toggleStrum()">Start</button>
       </div>
       <div class="pa-main" id="pa-stage-slot"></div>
@@ -2526,6 +2551,7 @@ function lsExpect(t, bar, cell) {
 function lsReset() {
   lsEvents = []; lsBars = new Map(); lsRecent = []; lsExtra = 0; lsPlainBar = 0; lsLastOnset = -1;
   document.querySelectorAll('.sheet-mark').forEach(e => e.remove());
+  lsLastBar = null; renderScore();
   const map = document.getElementById('ls-map'); if (map) map.innerHTML = '';
   const sum = document.getElementById('ls-summary'); if (sum) sum.textContent = '';
   renderListenMeter();
@@ -2546,18 +2572,43 @@ function lsOnset(tRaw) {
 }
 
 // events old enough that no matching strum can still arrive are counted into their bar
+// 100 points for a strum within ±20 ms, falling to 0 at ±150 ms; a strum that was not heard scores 0
+function strumScore(off) {
+  if (off === null) return 0;
+  const a = Math.abs(off) * 1000;
+  return a <= 20 ? 100 : a >= 150 ? 0 : 100 * (150 - a) / 130;
+}
+function barScore(b) { return b.n ? Math.round(b.pts / b.n) : 0; }
+function songScore() {
+  let t = 0, k = 0;
+  lsBars.forEach(b => { t += barScore(b); k++; });
+  return k ? Math.round(t / k) : null;
+}
+let lsLastBar = null;
 function lsFinalize(now) {
   const lat = listen.latency || 0, w = lsWindow();
   const touched = new Set();
   while (lsEvents.length && lsEvents[0].t + lat + w + 0.15 < now) {
     const e = lsEvents.shift();
     let b = lsBars.get(e.bar);
-    if (!b) { b = { bar: e.bar, n: 0, hits: 0, sum: 0, good: 0 }; lsBars.set(e.bar, b); }
+    if (!b) { b = { bar: e.bar, n: 0, hits: 0, sum: 0, good: 0, pts: 0 }; lsBars.set(e.bar, b); }
     b.n++;
+    b.pts += strumScore(e.off);
     if (e.off !== null) { b.hits++; b.sum += e.off; if (Math.abs(e.off) <= LS_GOOD) b.good++; }
     touched.add(e.bar);
   }
-  touched.forEach(bar => renderBarMark(lsBars.get(bar)));
+  touched.forEach(bar => { lsLastBar = lsBars.get(bar); renderBarMark(lsLastBar); });
+  if (touched.size) renderScore();
+}
+
+function scoreClass(v) { return v >= 85 ? 'good' : v >= 60 ? 'ok' : 'low'; }
+function renderScore() {
+  const song = songScore();
+  document.querySelectorAll('.ls-score').forEach(el => {
+    if (!listen.on || song === null || !lsLastBar) { el.innerHTML = ''; return; }
+    const bs = barScore(lsLastBar);
+    el.innerHTML = `<span>Bar <b class="${scoreClass(bs)}">${bs}</b></span><span>Song <b class="${scoreClass(song)}">${song}</b></span>`;
+  });
 }
 
 function barClass(b) {
@@ -2587,8 +2638,12 @@ function renderBarMark(b) {
     if (div) {
       let mk = div.querySelector(`.sheet-mark[data-bar="${b.bar % sheetBars.length}"]`);
       if (!mk) { mk = document.createElement('div'); mk.dataset.bar = b.bar % sheetBars.length; div.appendChild(mk); }
-      mk.className = 'sheet-mark ' + barClass(b);
-      mk.style.cssText = `left:${sb.x0 * 100}%;width:${(sb.x1 - sb.x0) * 100}%;top:${sb.y1 * 100}%`;
+      const cls = barClass(b), m = b.hits ? Math.round(b.sum / b.hits * 1000) : 0;
+      const hint = cls === 'miss' ? 'missed' : cls === 'good' ? '' : (m < 0 ? 'early' : 'late');
+      mk.className = 'sheet-mark ' + cls;
+      mk.innerHTML = `<b>${barScore(b)}</b>${hint ? `<i>${hint}</i>` : ''}`;
+      mk.title = barLabel(b);
+      mk.style.cssText = `left:${(sb.x0 + sb.x1) / 2 * 100}%;top:${sb.y1 * 100}%`;
     }
   }
 }
@@ -2599,12 +2654,12 @@ function lsSummary() {
   if (!n) return '';
   const m = hits ? Math.round(sum / hits * 1000) : 0;
   const drift = Math.abs(m) <= LS_GOOD * 1000 ? 'right on the beat overall' : `${Math.abs(m)} ms ${m < 0 ? 'ahead (rushing)' : 'behind (dragging)'} on average`;
-  return `Last run: ${Math.round(good / n * 100)}% of strums on time (±${LS_GOOD * 1000} ms) · ${drift} · heard ${hits} of ${n} strums.`;
+  return `Last run: score ${songScore()}/100 · ${Math.round(good / n * 100)}% of strums on time (±${LS_GOOD * 1000} ms) · ${drift} · heard ${hits} of ${n} strums.`;
 }
 function lsFinish() {
   lsFinalize(Infinity);
   const s = lsSummary();
-  if (s) document.getElementById('ls-summary').textContent = s;
+  if (s) { document.getElementById('ls-summary').textContent = s; showToast(`Score ${songScore()}/100 · ${s.split(' · ').slice(2, 3).join('')}`); }
 }
 
 // ── live meter ──
@@ -2620,7 +2675,7 @@ function renderListenMeter() {
     const avg = lsRecent.reduce((a, b) => a + b, 0) / lsRecent.length, ms = Math.round(avg * 1000);
     pos = 50 + Math.max(-1, Math.min(1, avg / 0.12)) * 46;
     cls = Math.abs(avg) <= LS_GOOD ? 'good' : (avg < 0 ? 'early' : 'late') + (Math.abs(avg) > LS_FAR ? ' far' : '');
-    txt = Math.abs(avg) <= LS_GOOD ? 'On time' : `${Math.abs(ms)} ms ${avg < 0 ? 'ahead: slow down' : 'behind: catch up'}`;
+    txt = Math.abs(avg) <= LS_GOOD ? 'On time' : `${avg < 0 ? 'Ahead' : 'Behind'} ${Math.abs(ms)} ms · ${avg < 0 ? 'slow down' : 'catch up'}`;
   }
   needles.forEach(n => { n.style.left = pos + '%'; n.className = 'ls-needle ' + cls; });
   reads.forEach(r => { r.textContent = txt; r.className = 'ls-read ' + cls; });
@@ -2629,6 +2684,8 @@ function renderListenMeter() {
 
 function renderListen() {
   document.getElementById('ls-on').checked = listen.on;
+  document.querySelectorAll('.mic-btn:not(.full-btn)').forEach(b => { b.classList.toggle('on', listen.on); b.title = listen.on ? 'Timing coach on: tap to turn off' : 'Turn on the timing coach (microphone)'; });
+  document.querySelectorAll('.cal-btn').forEach(b => { b.style.display = listen.on ? '' : 'none'; b.textContent = listen.latency === null ? 'Calibrate (needed)' : 'Calibrate'; });
   document.getElementById('ls-body').style.display = listen.on ? '' : 'none';
   document.querySelectorAll('.ls-live').forEach(e => { e.style.display = listen.on ? '' : 'none'; });
   const cal = document.getElementById('ls-cal');
@@ -2638,6 +2695,11 @@ function renderListen() {
 }
 
 // ── microphone ──
+async function micButton() {
+  const on = !listen.on;
+  await toggleListen(on);
+  if (on && listen.on && listen.latency === null) showToast('Tap Calibrate once so the timing is measured correctly');
+}
 async function toggleListen(on) {
   if (!on) { stopMic(); listen.on = false; renderListen(); return; }
   listen.on = true; renderListen();
