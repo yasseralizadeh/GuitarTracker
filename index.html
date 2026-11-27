@@ -386,6 +386,25 @@
     .playalong .strum-stage.has-sheet .stage-lane { left: 50%; right: auto; width: min(640px, 92%); transform: translateX(-50%); }
     .playalong .strum-stage.has-sheet .s-cell svg { height: 30px; }
   }
+  .song-item { border-top: 1px solid var(--border); }
+  .song-item:first-child { border-top: none; }
+  .song-head { display: block; width: 100%; text-align: left; background: none; border: none; color: var(--text); padding: 12px 0; cursor: pointer; font-family: inherit; }
+  .song-title { font-size: 15px; }
+  .song-head::after { content: '▾'; float: right; margin-top: -18px; color: var(--muted); }
+  .song-item.open .song-head::after { content: '▴'; }
+  .song-meta { font-size: 11px; color: var(--muted2); margin-top: 3px; line-height: 1.5; }
+  .song-body { padding-bottom: 14px; }
+  .song-chart { width: 100%; height: auto; display: block; }
+  .sg-grid { stroke: var(--border); stroke-width: 1; }
+  .sg-lbl { fill: var(--muted); font-size: 9px; font-family: var(--font-mono); }
+  .sg-line { fill: none; stroke: var(--accent); stroke-width: 1.5; opacity: 0.6; }
+  .sg-dot { stroke: var(--bg); stroke-width: 1; }
+  .sg-dot.good { fill: var(--green); } .sg-dot.ok { fill: var(--amber); } .sg-dot.low { fill: var(--red); } .sg-dot.none { fill: var(--muted); }
+  .song-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 4px; }
+  .song-table th { text-align: left; font-weight: normal; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); padding: 4px 6px 4px 0; border-bottom: 1px solid var(--border); }
+  .song-table td { padding: 6px 6px 6px 0; border-bottom: 1px solid var(--border); color: var(--text); font-family: var(--font-mono); }
+  .song-table td.muted { color: var(--muted2); font-size: 10px; font-family: inherit; }
+  .song-table td.acc.good { color: var(--green); } .song-table td.acc.ok { color: var(--amber); } .song-table td.acc.low { color: var(--red); }
   .sheet-hl { position: absolute; border: 2px solid var(--accent); background: rgba(200,185,122,0.28); border-radius: 4px; pointer-events: none; box-sizing: border-box; box-shadow: 0 0 0 3px rgba(200,185,122,0.25); }
   .sheet-sel { position: absolute; border: 2px solid var(--accent); background: rgba(200,185,122,0.22); pointer-events: none; box-sizing: border-box; }
   .sheet-read { display: none; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
@@ -527,6 +546,11 @@
         <summary>Options</summary>
 
         <div class="more-sec">
+          <div class="metro-row">
+            <span class="input-label">Song name</span>
+            <input type="text" id="sheet-name" class="strum-chords-in" placeholder="Used for your practice log" maxlength="80"
+                   onchange="setSheetName(this.value)" onkeydown="if(event.key==='Enter')this.blur()">
+          </div>
           <div class="input-label">Chord sheet</div>
           <div class="sheet-btns">
             <button class="metro-tap" onclick="document.getElementById('sheet-file').click()">Import another</button>
@@ -664,6 +688,12 @@
         <span><span class="cal-swatch" style="background:var(--amber-dim);border:1px solid var(--amber)"></span>partial</span>
         <span><span class="cal-swatch" style="background:var(--bg3);border:1px solid var(--border2)"></span>none</span>
       </div>
+    </div>
+
+    <!-- Song practice: per song, per BPM, per day -->
+    <div class="card">
+      <div class="label">Songs</div>
+      <div id="songs-list"></div>
     </div>
   </section>
 
@@ -963,7 +993,9 @@ async function fetchSessions() {
     if (!res.ok) return;
     const data = await res.json();
     const localTest = sessions.filter(s => s.test);
-    const remote    = data.filter(s => s.id !== '__goals__' && !s.test);
+    const remote    = data.filter(s => s.id !== '__goals__' && s.kind !== 'run' && !s.test);
+    runsMergeRemote(data.filter(s => s.kind === 'run'));
+    renderSongs();
     sessions = [...remote, ...localTest];
     const goalsEntry = data.find(s => s.id === '__goals__');
     if (goalsEntry) {
@@ -1169,6 +1201,7 @@ function metroLoad() {
   renderMetro();
   sheetLoad();
   listenLoad();
+  runsLoad(); renderSongs();
 }
 
 function clampInt(v, lo, hi, fallback) {
@@ -1260,6 +1293,7 @@ function setBpm(v) {
   const pb = document.getElementById('pa-bpm'); if (pb) pb.textContent = metro.bpm;
   document.getElementById('metro-slider').value    = Math.min(240, Math.max(30, metro.bpm));
   metroSave();                                                            // takes effect on the next beat
+  runTempoChanged();
 }
 function adjustBpm(d) { setBpm(metro.bpm + d); }
 
@@ -1325,6 +1359,7 @@ function startMetronome() {
   strumStep = (strum.on && sheetFollowOk()) ? sheetStartBar * strum.cells.length : 0;
   metroNextTime = ctx.currentTime + 0.08;
   lsReset();
+  runBegin();
   metroTimer = setInterval(metroScheduler, 25);
   metroScheduler();
   renderMetro();
@@ -1332,6 +1367,7 @@ function startMetronome() {
 
 function stopMetronome() {
   if (listen.on && micProc) lsFinish();
+  runEnd();
   clearInterval(metroTimer);
   metroTimer = null;
   metroRunning = false;
@@ -1892,6 +1928,8 @@ async function sheetLoad() {
     if (saved && saved.length && typeof saved[0] !== 'string') saved = await Promise.all(saved.map(readAsDataURL));
     if (saved && saved.length) {
       sheetBars = (await idbGet('bars')) || [];
+      sheetName = (await idbGet('name')) || '';
+      document.getElementById('sheet-name').value = sheetName;
       setSheetPages(saved, sheetBars.length ? `Sheet loaded: ${sheetBars.length} bars. Press Start; tap a bar to start from there.` : 'Sheet loaded.');
     }
   } catch {}
@@ -1989,6 +2027,7 @@ async function importSheet(file) {
   const status = document.getElementById('sheet-status');
   try {
     status.textContent = 'Reading ' + file.name + '…';
+    setSheetName(file.name.replace(/\.[a-z0-9]+$/i, '').replace(/_+/g, ' ').trim());
     const blobs = [];
     if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
       const lib = await ensurePdfJs();
@@ -2066,7 +2105,8 @@ async function applySheetAnalysis(blobs) {
 }
 
 async function clearSheet() {
-  try { await idbDel('pages'); await idbDel('bars'); } catch {}
+  try { await idbDel('pages'); await idbDel('bars'); await idbDel('name'); } catch {}
+  sheetName = ''; document.getElementById('sheet-name').value = '';
   sheetBars = [];
   setSheetPages([], 'Sheet removed.');
 }
@@ -2594,7 +2634,7 @@ function lsFinalize(now) {
     if (!b) { b = { bar: e.bar, n: 0, hits: 0, sum: 0, good: 0, pts: 0 }; lsBars.set(e.bar, b); }
     b.n++;
     b.pts += strumScore(e.off);
-    if (e.off !== null) { b.hits++; b.sum += e.off; if (Math.abs(e.off) <= LS_GOOD) b.good++; }
+    if (e.off !== null) { b.hits++; b.sum += e.off; b.abs = (b.abs || 0) + Math.abs(e.off); if (Math.abs(e.off) <= LS_GOOD) b.good++; }
     touched.add(e.bar);
   }
   touched.forEach(bar => { lsLastBar = lsBars.get(bar); renderBarMark(lsLastBar); });
@@ -2779,6 +2819,183 @@ async function calibrateListen() {
   st.textContent = `Calibrated from ${offs.length} strums: ${Math.round(listen.latency * 1000)} ms device delay (spread ${spread} ms).`;
 }
 function setListenOpt(key, val) { listen[key] = val; listenSave(); }
+
+// ── SONG PRACTICE LOG ──
+// Every strumming run is saved per song and BPM: when, how long, how many bars, and (with the timing
+// coach on) how close to the beat you were. If the BPM changes mid-run, the run is split so each part
+// is filed under its own BPM. Runs live in localStorage (gp_runs) and sync to GitHub with the sessions.
+const RUN_MIN_SECONDS = 10;
+let runs = [];
+let runSeg = null, runSplitTimer = null;
+let sheetName = '';
+
+function runsLoad() {
+  try { runs = JSON.parse(localStorage.getItem('gp_runs') || '[]').filter(r => r && r.id && r.song); } catch { runs = []; }
+}
+function runsSave() { try { localStorage.setItem('gp_runs', JSON.stringify(runs)); } catch {} }
+// merge runs found in sessions.json (synced from other devices) with this device's runs
+function runsMergeRemote(remote) {
+  const have = new Set(runs.map(r => r.id));
+  let added = 0;
+  remote.forEach(r => { if (!have.has(r.id)) { runs.push(r); added++; } });
+  if (added) runsSave();
+}
+
+function songName() {
+  if (sheetPages.length && sheetName) return sheetName;
+  const ch = strumChordList();
+  if (ch.length) return 'Chords: ' + ch.slice(0, 4).join(' ') + (ch.length > 4 ? ' …' : '');
+  return 'Strum pattern ' + strumString(strum.cells).replace(/ /g, '');
+}
+function setSheetName(v) {
+  sheetName = String(v || '').trim().slice(0, 80);
+  try { idbSet('name', sheetName); } catch {}
+  document.getElementById('sheet-name').value = sheetName;
+  renderSongs();
+}
+
+function coachTotals() {
+  const t = { n: 0, hits: 0, sum: 0, abs: 0, pts: 0 };
+  lsBars.forEach(b => { t.n += b.n; t.hits += b.hits; t.sum += b.sum; t.abs += b.abs || 0; t.pts += b.pts || 0; });
+  return t;
+}
+function runBegin() {
+  if (!strum.on) return;
+  runSeg = { t0: Date.now(), bpm: metro.bpm, sig: `${metro.beats}/${metro.denom}`, step0: strumStep,
+             coach: listen.on && !!micProc, c0: coachTotals(), song: songName() };
+}
+function runEnd() {
+  clearTimeout(runSplitTimer); runSplitTimer = null;
+  if (!runSeg) return;
+  const seg = runSeg; runSeg = null;
+  const dur = Math.round((Date.now() - seg.t0) / 1000);
+  if (dur < RUN_MIN_SECONDS) return;
+  const bars = Math.max(0, Math.floor((strumStep - seg.step0) / Math.max(1, strum.cells.length)));
+  let coach = null;
+  if (seg.coach) {
+    const c1 = coachTotals(), n = c1.n - seg.c0.n, hits = c1.hits - seg.c0.hits;
+    if (n > 0) coach = {
+      score: Math.round((c1.pts - seg.c0.pts) / n),
+      absMs: hits ? Math.round((c1.abs - seg.c0.abs) / hits * 1000) : null,
+      meanMs: hits ? Math.round((c1.sum - seg.c0.sum) / hits * 1000) : null,
+      heard: hits, total: n };
+  }
+  const d = new Date(seg.t0);
+  const run = { id: 'run_' + seg.t0, kind: 'run', date: testMode ? viewDateStr() : dateStr(d), start: d.toISOString(),
+                dur, song: seg.song, bpm: seg.bpm, sig: seg.sig, bars, coach };
+  if (testMode) run.test = true;
+  runs.push(run);
+  runsSave();
+  if (!testMode) apiSave('save', { session: run }).then(ok => { if (ok) { run.synced = true; runsSave(); } });
+  renderSongs();
+}
+// a BPM change during a run starts a new part once the tempo has settled for a second
+function runTempoChanged() {
+  if (!runSeg || runSeg.bpm === metro.bpm) return;
+  clearTimeout(runSplitTimer);
+  runSplitTimer = setTimeout(() => { if (runSeg && runSeg.bpm !== metro.bpm) { runEnd(); runBegin(); } }, 1000);
+}
+
+// ── Songs view (Stats tab) ──
+let songOpen = null;
+function fmtMin(sec) { const m = Math.round(sec / 60); return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : sec < 60 ? `${sec}s` : `${m}m`; }
+function accClass(ms) { return ms === null || ms === undefined ? 'none' : ms <= 30 ? 'good' : ms <= 60 ? 'ok' : 'low'; }
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
+function prettyDate(ds) { const [y, m, d] = ds.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: y === new Date().getFullYear() ? undefined : 'numeric' }); }
+
+function songGroups() {
+  const by = new Map();
+  runs.filter(r => !r.test || testMode).forEach(r => { if (!by.has(r.song)) by.set(r.song, []); by.get(r.song).push(r); });
+  return [...by.entries()].map(([song, rs]) => ({ song, rs: rs.sort((a, b) => a.start < b.start ? -1 : 1) }))
+    .sort((a, b) => a.rs[a.rs.length - 1].start < b.rs[b.rs.length - 1].start ? 1 : -1);
+}
+
+function renderSongs() {
+  const box = document.getElementById('songs-list');
+  if (!box) return;
+  const groups = songGroups();
+  if (!groups.length) {
+    box.innerHTML = '<div class="sheet-status">No song practice yet. Play with the Strumming card (at least 10 seconds) and each run is saved here by song and BPM. Turn on the microphone to also record your timing.</div>';
+    return;
+  }
+  box.innerHTML = groups.map((g, gi) => {
+    const total = g.rs.reduce((a, r) => a + r.dur, 0), days = new Set(g.rs.map(r => r.date)).size;
+    const timed = g.rs.filter(r => r.coach && r.coach.absMs !== null);
+    const topBpm = Math.max(...g.rs.map(r => r.bpm));
+    const goodBpm = timed.filter(r => r.coach.absMs <= 30).reduce((m, r) => Math.max(m, r.bpm), 0);
+    const open = songOpen === g.song;
+    return `<div class="song-item ${open ? 'open' : ''}">
+      <button class="song-head" onclick="toggleSong(${gi})">
+        <div class="song-title">${esc(g.song)}</div>
+        <div class="song-meta">${g.rs.length} run${g.rs.length === 1 ? '' : 's'} · ${fmtMin(total)} · ${days} day${days === 1 ? '' : 's'} · up to ${topBpm} BPM${goodBpm ? ` · on time up to ${goodBpm} BPM` : ''}</div>
+      </button>
+      ${open ? songDetail(g) : ''}
+    </div>`;
+  }).join('');
+}
+function toggleSong(i) { const g = songGroups()[i]; songOpen = songOpen === g.song ? null : g.song; renderSongs(); }
+
+function songDetail(g) {
+  // per BPM
+  const byBpm = new Map();
+  g.rs.forEach(r => { if (!byBpm.has(r.bpm)) byBpm.set(r.bpm, []); byBpm.get(r.bpm).push(r); });
+  const bpmRows = [...byBpm.entries()].sort((a, b) => b[0] - a[0]).map(([bpm, rs]) => {
+    const t = rs.filter(r => r.coach && r.coach.absMs !== null);
+    const w = t.reduce((a, r) => a + r.coach.heard, 0);
+    const abs = w ? Math.round(t.reduce((a, r) => a + r.coach.absMs * r.coach.heard, 0) / w) : null;
+    const mean = w ? Math.round(t.reduce((a, r) => a + r.coach.meanMs * r.coach.heard, 0) / w) : null;
+    const score = t.length ? Math.round(t.reduce((a, r) => a + r.coach.score, 0) / t.length) : null;
+    const last = t.length ? t[t.length - 1].coach.absMs : null;
+    const drift = mean === null ? '' : Math.abs(mean) <= 10 ? 'centred' : mean < 0 ? `rushes ${-mean}` : `drags ${mean}`;
+    return `<tr><td><b>${bpm}</b></td><td>${rs.length}</td><td>${fmtMin(rs.reduce((a, r) => a + r.dur, 0))}</td>
+      <td class="acc ${accClass(abs)}">${abs === null ? '—' : '±' + abs}</td><td>${score === null ? '—' : score}</td>
+      <td class="muted">${drift}${last !== null && t.length > 1 ? ` · last ±${last}` : ''}</td></tr>`;
+  }).join('');
+  // per day
+  const byDay = new Map();
+  g.rs.forEach(r => { if (!byDay.has(r.date)) byDay.set(r.date, []); byDay.get(r.date).push(r); });
+  const dayRows = [...byDay.entries()].sort((a, b) => a[0] < b[0] ? 1 : -1).map(([d, rs]) => {
+    const bpms = [...new Set(rs.map(r => r.bpm))].sort((a, b) => a - b);
+    const t = rs.filter(r => r.coach && r.coach.absMs !== null);
+    const best = t.length ? Math.min(...t.map(r => r.coach.absMs)) : null;
+    return `<tr><td>${prettyDate(d)}</td><td>${rs.length}×</td><td>${fmtMin(rs.reduce((a, r) => a + r.dur, 0))}</td>
+      <td>${bpms.join(', ')}</td><td class="acc ${accClass(best)}">${best === null ? '—' : '±' + best}</td></tr>`;
+  }).join('');
+  return `<div class="song-body">
+    ${songChart(g.rs)}
+    <div class="input-label" style="margin-top:12px">By tempo</div>
+    <table class="song-table"><thead><tr><th>BPM</th><th>Runs</th><th>Time</th><th>Avg off</th><th>Score</th><th></th></tr></thead><tbody>${bpmRows}</tbody></table>
+    <div class="input-label" style="margin-top:12px">By day</div>
+    <table class="song-table"><thead><tr><th>Day</th><th>Runs</th><th>Time</th><th>BPM</th><th>Best</th></tr></thead><tbody>${dayRows}</tbody></table>
+    <div class="sheet-status" style="margin-top:8px">Avg off = average distance from the beat in milliseconds (lower is better; ±30 ms or less counts as on time). Runs without the microphone show —.</div>
+  </div>`;
+}
+
+// tempo over time: one dot per run at its BPM, coloured by timing (grey = no microphone)
+function songChart(rs) {
+  const W = 320, H = 150, L = 34, R = 8, T = 10, B = 24;
+  const days = [...new Set(rs.map(r => r.date))].sort();
+  const bpms = rs.map(r => r.bpm);
+  let lo = Math.min(...bpms), hi = Math.max(...bpms);
+  if (hi - lo < 20) { const m = (hi + lo) / 2; lo = m - 10; hi = m + 10; }
+  lo = Math.floor((lo - 5) / 5) * 5; hi = Math.ceil((hi + 5) / 5) * 5;
+  const x = d => L + (days.length === 1 ? (W - L - R) / 2 : days.indexOf(d) / (days.length - 1) * (W - L - R));
+  const y = b => T + (1 - (b - lo) / (hi - lo)) * (H - T - B);
+  const ticks = [lo, Math.round((lo + hi) / 2 / 5) * 5, hi];
+  const grid = ticks.map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="sg-grid"/><text x="${L - 5}" y="${y(v) + 3}" class="sg-lbl" text-anchor="end">${v}</text>`).join('');
+  const xl = [days[0], days[days.length - 1]].filter((d, i, a) => a.indexOf(d) === i)
+    .map(d => `<text x="${x(d)}" y="${H - 6}" class="sg-lbl" text-anchor="${days.length === 1 ? 'middle' : d === days[0] ? 'start' : 'end'}">${prettyDate(d)}</text>`).join('');
+  // top BPM per day line
+  const tops = days.map(d => Math.max(...rs.filter(r => r.date === d).map(r => r.bpm)));
+  const line = days.length > 1 ? `<polyline class="sg-line" points="${days.map((d, i) => `${x(d)},${y(tops[i])}`).join(' ')}"/>` : '';
+  const dots = rs.map((r, i) => {
+    const same = rs.filter((q, j) => j < i && q.date === r.date && q.bpm === r.bpm).length;
+    const ms = r.coach ? r.coach.absMs : null;
+    return `<circle cx="${x(r.date) + (same % 2 ? 1 : -1) * Math.ceil(same / 2) * 5}" cy="${y(r.bpm)}" r="4" class="sg-dot ${accClass(ms)}"><title>${prettyDate(r.date)} · ${r.bpm} BPM · ${fmtMin(r.dur)}${ms !== null && ms !== undefined ? ' · ±' + ms + ' ms' : ''}</title></circle>`;
+  }).join('');
+  return `<svg class="song-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Tempo over time">${grid}${line}${dots}${xl}</svg>
+    <div class="ls-key" style="margin-top:4px"><span><b style="background:var(--green)"></b>±30 ms or less</span><span><b style="background:var(--amber)"></b>±31–60</span><span><b style="background:var(--red)"></b>over 60</span><span><b style="background:var(--muted)"></b>no mic</span></div>`;
+}
 
 function toggleTimer() { timerRunning ? stopTimer() : startTimer(); }
 
@@ -3002,6 +3219,7 @@ function renderAnalytics() {
   const dayMap = buildDayMap(allS);
   renderCalendar(dayMap);
   renderBarChart(dayMap); // also updates stats for current window
+  renderSongs();
 }
 
 function updateWindowStats(dayMap, W) {
