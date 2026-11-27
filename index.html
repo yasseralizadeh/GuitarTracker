@@ -1441,62 +1441,108 @@ function strumNoise(ctx) {
 }
 
 // Karplus-Strong: a burst of noise fed through a short delay line with averaging sounds like a plucked string
+// ── Classical (nylon-string) guitar voice ──
+// Each string is a Karplus-Strong model tuned for nylon: a soft fingertip pluck (heavily smoothed noise,
+// with the comb notch of plucking near the bridge), a darker 3-tap loop filter, and decay times that
+// fall from ~3 s on the bass strings to ~1.3 s on the trebles. A wooden-body EQ and a short room
+// reverb follow. Down strums sweep the thumb across the strings, up strums brush the top four.
 const ksCache = {};
 function ksBuffer(ctx, midi) {
   if (ksCache[midi]) return ksCache[midi];
   const sr = ctx.sampleRate, f = 440 * Math.pow(2, (midi - 69) / 12);
-  const len = Math.floor(sr * 2.4), N = Math.max(2, Math.round(sr / f));
+  const len = Math.floor(sr * 3), N = Math.max(3, Math.round(sr / f) - 1);   // 3-tap filter adds one sample of delay
   const buf = ctx.createBuffer(1, len, sr), y = buf.getChannelData(0);
-  // pick: smoothed noise so the attack is not too harsh
-  let prev = 0;
-  for (let i = 0; i < N; i++) { const r = Math.random() * 2 - 1; prev = 0.6 * prev + 0.4 * r; y[i] = prev; }
-  const decay = midi < 50 ? 0.9985 : midi < 60 ? 0.9975 : 0.996;
-  for (let i = N; i < len; i++) y[i] = decay * 0.5 * (y[i - N] + y[i - N - 1 < 0 ? 0 : i - N - 1]);
+  // fingertip pluck: two-pole smoothed noise, then the notch of plucking ~1/5 of the way from the bridge
+  const raw = new Float32Array(N);
+  let p1 = 0, p2 = 0;
+  for (let i = 0; i < N; i++) { const r = Math.random() * 2 - 1; p1 = 0.78 * p1 + 0.22 * r; p2 = 0.78 * p2 + 0.22 * p1; raw[i] = p2; }
+  const P = Math.max(1, Math.round(N * 0.2));
+  let mean = 0;
+  for (let i = 0; i < N; i++) { y[i] = raw[i] - raw[(i + P) % N]; mean += y[i]; }
+  mean /= N; for (let i = 0; i < N; i++) y[i] -= mean;
+  // per-period loss for the wanted ring time (T60)
+  const t60 = Math.max(1.3, Math.min(3.2, 3.2 - (midi - 40) * 0.075));
+  const g = Math.pow(10, -3 / (t60 * f));
+  for (let i = N; i < len; i++) {
+    const a = y[i - N], b = y[i - N - 1 < 0 ? 0 : i - N - 1], c = y[i - N - 2 < 0 ? 0 : i - N - 2];
+    y[i] = g * (0.25 * a + 0.5 * b + 0.25 * c);
+  }
   let peak = 0; for (let i = 0; i < len; i++) peak = Math.max(peak, Math.abs(y[i]));
   if (peak > 0) for (let i = 0; i < len; i++) y[i] /= peak;
   buf._midi = midi;
   ksCache[midi] = buf;
   return buf;
 }
+
+// wooden body + small room, built once per audio context, shared by all strums
+let guitarBus = null;
+function getGuitarBus(ctx) {
+  if (guitarBus && guitarBus.ctx === ctx) return guitarBus;
+  const input = ctx.createGain();
+  const body1 = ctx.createBiquadFilter(); body1.type = 'peaking'; body1.frequency.value = 102; body1.Q.value = 1.6; body1.gain.value = 6;
+  const body2 = ctx.createBiquadFilter(); body2.type = 'peaking'; body2.frequency.value = 215; body2.Q.value = 1.8; body2.gain.value = 4;
+  const box = ctx.createBiquadFilter();   box.type = 'peaking';  box.frequency.value = 650; box.Q.value = 1;   box.gain.value = -3;
+  const soft = ctx.createBiquadFilter();  soft.type = 'highshelf'; soft.frequency.value = 2800; soft.gain.value = -9;
+  const out = ctx.createGain(); out.gain.value = 0.9;
+  input.connect(body1); body1.connect(body2); body2.connect(box); box.connect(soft); soft.connect(out);
+  out.connect(ctx.destination);
+  // room: short convolution reverb from decaying filtered noise
+  try {
+    const sr = ctx.sampleRate, L = Math.floor(sr * 1.1), ir = ctx.createBuffer(2, L, sr);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = ir.getChannelData(ch); let lp = 0;
+      for (let i = 0; i < L; i++) { lp = 0.55 * lp + 0.45 * (Math.random() * 2 - 1); d[i] = lp * Math.pow(1 - i / L, 2.2) * Math.exp(-i / (sr * 0.35)); }
+    }
+    const verb = ctx.createConvolver(); verb.buffer = ir;
+    const wet = ctx.createGain(); wet.gain.value = 0.16;
+    soft.connect(verb); verb.connect(wet); wet.connect(ctx.destination);
+  } catch {}
+  guitarBus = { ctx, input };
+  return guitarBus;
+}
 let strumVoices = [];          // strings still ringing; a new strum damps them like a real hand would
 
 function strumSound(t, dir, accent, chord) {
   const ctx = audioCtx;
   const down = dir === 'D';
-  const amp = (metro.volume / 100) * (accent ? 1 : 0.62) * (down ? 1 : 0.78);
+  const amp = (metro.volume / 100) * (accent ? 1 : 0.6) * (down ? 1 : 0.72);
   const notes = chord ? chordNotes(chord) : null;
   if (notes) {
     // damp what is still ringing from the previous strum
-    strumVoices.forEach(v => { try { v.g.gain.cancelScheduledValues(t); v.g.gain.setTargetAtTime(0.0001, t, 0.03); v.s.stop(t + 0.2); } catch {} });
+    strumVoices.forEach(v => { try { v.g.gain.cancelScheduledValues(t); v.g.gain.setTargetAtTime(0.0001, t, 0.045); v.s.stop(t + 0.3); } catch {} });
     strumVoices = [];
     const use = down ? notes : notes.slice(-4);                 // upstrokes catch the higher strings
     const order = down ? use : use.slice().reverse();           // low → high on a down, high → low on an up
-    const gap = down ? 0.011 : 0.008;
+    const gap = accent ? 0.012 : down ? 0.017 : 0.013;          // a relaxed finger/thumb sweep
+    const bus = getGuitarBus(ctx);
     const tone = ctx.createBiquadFilter();
     tone.type = 'lowpass';
-    tone.frequency.setValueAtTime(accent ? 5200 : down ? 3600 : 4200, t);
-    tone.Q.value = 0.5;
-    tone.connect(ctx.destination);
+    tone.frequency.setValueAtTime(accent ? 4200 : down ? 3000 : 3400, t);
+    tone.Q.value = 0.4;
+    tone.connect(bus.input);
     order.forEach((midi, i) => {
       const st = t + i * gap;
       const src = ctx.createBufferSource(), g = ctx.createGain();
       src.buffer = ksBuffer(ctx, midi);
-      const peak = Math.max(0.0002, amp * 0.55 / Math.sqrt(use.length));
-      g.gain.setValueAtTime(peak, st);
+      // bass strings a little stronger, like a thumb-led strum
+      const w = down ? 1.15 - i * 0.06 : 0.9 + i * 0.04;
+      const peak = Math.max(0.0002, amp * 0.6 * w / Math.sqrt(use.length));
+      g.gain.setValueAtTime(0.0001, st);
+      g.gain.linearRampToValueAtTime(peak, st + 0.004);          // soft fingertip attack, no click
       src.connect(g); g.connect(tone);
       src.start(st);
-      src.stop(st + 2.3);
+      src.stop(st + 2.9);
       strumVoices.push({ s: src, g });
     });
   }
-  // pick / scratch noise. Alone (no chord set) it is a muted "chk" strum.
+  // finger/nail brush on the strings (quiet), or a muted "chk" when no chord is set
   const src = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), ng = ctx.createGain();
   src.buffer = strumNoise(ctx);
-  bp.type = 'bandpass'; bp.frequency.value = notes ? 3200 : 1900; bp.Q.value = 0.7;
-  const dur = notes ? 0.07 : (down ? 0.12 : 0.09);
-  const npeak = Math.max(0.0002, amp * (notes ? 0.12 : 0.85));
+  bp.type = 'bandpass'; bp.frequency.value = notes ? 2200 : 1600; bp.Q.value = notes ? 1.2 : 0.7;
+  const dur = notes ? 0.03 : (down ? 0.12 : 0.09);
+  const npeak = Math.max(0.0002, amp * (notes ? 0.05 : 0.8));
   ng.gain.setValueAtTime(0.0001, t);
-  ng.gain.exponentialRampToValueAtTime(npeak, t + 0.003);
+  ng.gain.exponentialRampToValueAtTime(npeak, t + 0.004);
   ng.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   src.connect(bp); bp.connect(ng); ng.connect(ctx.destination);
   src.start(t); src.stop(t + dur + 0.02);
