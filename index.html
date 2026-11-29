@@ -412,6 +412,7 @@
   .sheet-read input[type=text] { width: 70px; text-align: center; padding: 8px; font-size: 13px; }
   .sheet-read input[type=number] { width: 60px; text-align: center; padding: 8px; font-size: 13px; }
   .sheet-status { font-size: 11px; color: var(--muted2); line-height: 1.6; }
+  .sync-status.bad { color: var(--amber); }
 
   /* ── PLAY SCREEN ── */
   body.on-play nav { display: none; }
@@ -461,12 +462,6 @@
   .strum-stage.hide-goal .pl-goal, .strum-stage.hide-tempo .pl-tempo, .strum-stage.hide-lane .stage-lane { display: none; }
   .strum-stage:not(.has-sheet) .stage-info { margin: 10px 0; }
   .strum-stage:not(.has-sheet) .pl-goal, .strum-stage:not(.has-sheet) .pl-tempo { background: var(--bg2); color: var(--text); border: 1px solid var(--border); }
-  .pl-next { display: none; align-self: stretch; background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 18px rgba(0,0,0,0.35); border: 2px solid var(--accent); position: relative; }
-  .pl-next.show { display: block; }
-  .pl-next .nx-img { position: relative; overflow: hidden; }
-  .pl-next .nx-img img { position: absolute; display: block; max-width: none; }
-  .pl-next .nx-lbl { position: absolute; top: 4px; left: 6px; z-index: 1; background: var(--accent); color: #111; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 8px; border-radius: 8px; }
-  .pl-next .nx-hl { position: absolute; border: 2px dashed var(--accent); border-radius: 4px; }
   .pl-count { position: absolute; z-index: 6; inset: 0; display: none; align-items: center; justify-content: center; pointer-events: none; }
   .pl-count.show { display: flex; }
   .pl-count.tap { pointer-events: auto; background: rgba(0,0,0,0.35); }
@@ -532,7 +527,6 @@
       <div class="sheet-scroll" id="sheet-scroll" style="display:none"><div id="sheet-pages"></div></div>
       <div class="pl-count" id="pl-count"></div>
       <div class="stage-bottom" id="stage-bottom">
-        <div class="pl-next" id="pl-next"></div>
         <div class="stage-info">
           <div class="pl-goal" id="pl-goal"></div>
           <div class="pl-tempo" id="pl-tempo">
@@ -669,6 +663,7 @@
           <button class="dr-link" onclick="closeDrawer();showScreen('timer')">Practice timer</button><button class="dr-link" onclick="closeDrawer();showScreen('metronome')">Metronome</button><button class="dr-link" onclick="closeDrawer();showScreen('history')">Log</button><button class="dr-link" onclick="closeDrawer();showScreen('analytics')">Stats</button><button class="dr-link" onclick="closeDrawer();showScreen('settings')">Settings</button>
           <button class="dr-link" onclick="toggleTheme()">Day / night</button>
         </div>
+        <div class="sync-status sheet-status" style="margin-top:10px" onclick="syncNow()"></div>
       </div>
     </aside>
   </section>
@@ -865,16 +860,22 @@
     </div>
 
     <div class="settings-section">
-      <div class="settings-title">GitHub connection</div>
-      <div class="input-group">
-        <label class="input-label">Netlify site URL</label>
+      <div class="settings-title">Practice log on GitHub</div>
+      <div class="input-hint" style="margin-bottom:10px">Every session and song run is saved to <code>data/sessions.json</code> in your GitHub repo, so your laptop, tablet and phone all show the same log. Practice offline and it syncs the next time you're online.</div>
+      <div class="sync-status sheet-status" style="margin-bottom:10px"></div>
+      <button class="btn btn-primary" onclick="syncNow()">Sync now</button>
+      <details style="margin-top:14px"><summary class="input-hint" style="cursor:pointer">Advanced: other address</summary>
+      <div class="input-group" style="margin-top:10px">
+        <label class="input-label">Netlify site URL (optional)</label>
         <input type="text" id="cfg-netlify" placeholder="https://your-site.netlify.app">
       </div>
       <div class="input-group">
-        <label class="input-label">GitHub repo (user/repo)</label>
+        <label class="input-label">GitHub repo (optional, public repos only)</label>
         <input type="text" id="cfg-repo" placeholder="username/guitar-practice">
       </div>
-      <button class="btn btn-primary" onclick="saveConfig()">Save config</button>
+      <div class="input-hint">Leave both empty: the app uses the address it is opened from.</div>
+      <button class="btn" onclick="saveConfig()">Save</button>
+      </details>
     </div>
 
     <div class="settings-section">
@@ -1075,6 +1076,8 @@ async function init() {
   await fetchSessions();
   renderAll();
   renderPlayGoal();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - syncState.last > 60000) fetchSessions().then(() => { renderAll(); renderPlayGoal(); }); });
+  setInterval(() => { if (!document.hidden) syncPending(); }, 5 * 60000);
 }
 
 function loadLocal() {
@@ -1139,33 +1142,82 @@ function mergeLocalSessions() {
   localSessionsGet().forEach(x => { if (!have.has(x.id)) sessions.push(x); });
 }
 async function fetchSessions() {
-  if (!cfg.repo) return;
-  try {
-    const url = `https://raw.githubusercontent.com/${cfg.repo}/main/data/sessions.json?t=${Date.now()}`;
-    const res = await fetch(url);
-    if (!res.ok) return;
-    const data = await res.json();
-    const localTest = sessions.filter(s => s.test);
-    const remote    = data.filter(s => s.id !== '__goals__' && s.kind !== 'run' && !s.test);
-    runsMergeRemote(data.filter(s => s.kind === 'run'));
-    renderSongs();
-    sessions = [...remote, ...localTest];
-    mergeLocalSessions();
-    const goalsEntry = data.find(s => s.id === '__goals__');
-    if (goalsEntry) {
-      goals = Object.assign({ sessions:5, minutes:10, seconds:0 }, {
-        sessions: goalsEntry.sessions || 5,
-        minutes:  goalsEntry.minutes  || 10,
-        seconds:  goalsEntry.seconds  || 0
-      });
-      localStorage.setItem('gp_goals', JSON.stringify(goals));
-      document.getElementById('goal-sessions').value = goals.sessions;
-      document.getElementById('goal-minutes').value  = goals.minutes;
-      document.getElementById('goal-seconds').value  = goals.seconds || 0;
-      updateGoalPreview();
-    }
-  } catch {}
+  let data = null, fresh = false;
+  const base = apiBase();
+  if (base) {
+    try {
+      const r = await fetch(`${base}/.netlify/functions/save-session?t=${Date.now()}`, { cache: 'no-store' });
+      if (r.ok) { data = await r.json(); fresh = true; }
+      else { const j = await r.json().catch(() => ({})); syncState.error = j.error || `Could not load the log (${r.status})`; }
+    } catch { syncState.error = 'Offline: showing what is saved on this device'; }
+  }
+  if (!Array.isArray(data) && cfg.repo) {                 // fallback: read the public file directly
+    try { const r = await fetch(`https://raw.githubusercontent.com/${cfg.repo}/main/data/sessions.json?t=${Date.now()}`); if (r.ok) data = await r.json(); } catch {}
+  }
+  if (!Array.isArray(data)) { mergeLocalSessions(); renderSync(); return; }
+  const gone = new Set(deletedGet());
+  data = data.filter(s => !gone.has(s.id));
+  const localTest = sessions.filter(s => s.test);
+  const remote    = data.filter(s => s.id !== '__goals__' && s.kind !== 'run' && !s.test);
+  runsMergeRemote(data.filter(s => s.kind === 'run'));
+  renderSongs();
+  sessions = [...remote, ...localTest];
+  // anything GitHub already has counts as synced on this device
+  const ids = new Set(data.map(s => s.id));
+  localSessionsGet().forEach(x => { if (ids.has(x.id) && !x.synced) localSessionsMark(x.id); });
+  // a synced entry that GitHub no longer has was deleted on another device: forget it here too
+  if (fresh) try { localStorage.setItem('gp_sessions_local', JSON.stringify(localSessionsGet().filter(x => !x.synced || ids.has(x.id)))); } catch {}
+  const runIds = new Set(data.filter(x => x.kind === 'run').map(x => x.id));
+  if (fresh && runs.some(r => r.synced && !runIds.has(r.id))) { runs = runs.filter(r => !r.synced || runIds.has(r.id)); runsSave(); renderSongs(); }
+  mergeLocalSessions();
+  const goalsEntry = data.find(s => s.id === '__goals__');
+  if (goalsEntry) {
+    goals = Object.assign({ sessions:5, minutes:10, seconds:0 }, {
+      sessions: goalsEntry.sessions || 5,
+      minutes:  goalsEntry.minutes  || 10,
+      seconds:  goalsEntry.seconds  || 0
+    });
+    localStorage.setItem('gp_goals', JSON.stringify(goals));
+    document.getElementById('goal-sessions').value = goals.sessions;
+    document.getElementById('goal-minutes').value  = goals.minutes;
+    document.getElementById('goal-seconds').value  = goals.seconds || 0;
+    updateGoalPreview();
+  }
+  if (base) { syncState.last = Date.now(); syncState.error = ''; }
+  await syncPending();
 }
+
+// sessions and song runs saved on this device that GitHub does not have yet, plus pending deletions
+function deletedGet() { try { return JSON.parse(localStorage.getItem('gp_deleted') || '[]'); } catch { return []; } }
+function deletedSet(a) { try { localStorage.setItem('gp_deleted', JSON.stringify(a.slice(-500))); } catch {} }
+function pendingEntries() {
+  const strip = x => { const y = Object.assign({}, x); delete y.synced; return y; };
+  return [...localSessionsGet().filter(x => !x.synced && !x.test), ...runs.filter(r => !r.synced && !r.test)].map(strip);
+}
+async function syncPending() {
+  if (syncState.busy || testMode || !apiBase()) { renderSync(); return; }
+  syncState.busy = true;
+  try {
+    const pend = pendingEntries();
+    if (pend.length && await apiSave('save_many', { sessions: pend })) {
+      const ids = new Set(pend.map(x => x.id));
+      localSessionsGet().forEach(x => { if (ids.has(x.id)) localSessionsMark(x.id); });
+      runs.forEach(r => { if (ids.has(r.id)) r.synced = true; }); runsSave();
+    }
+    for (const id of deletedGet()) {
+      if (await apiSave('delete', { id })) deletedSet(deletedGet().filter(x => x !== id));
+    }
+  } finally { syncState.busy = false; renderSync(); }
+}
+function renderSync() {
+  const n = pendingEntries().length + deletedGet().length;
+  const when = syncState.last ? new Date(syncState.last).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
+  const txt = !apiBase() ? 'Not syncing: open the app from its web address (e.g. guitartrack3r.netlify.app).'
+    : syncState.error ? `⚠ ${syncState.error}${n ? ` · ${n} waiting to sync` : ''}`
+    : syncState.last ? `Synced with GitHub at ${when}${n ? ` · ${n} waiting` : ' · everything is up to date'}` : 'Connecting to GitHub…';
+  document.querySelectorAll('.sync-status').forEach(e => { e.textContent = txt; e.classList.toggle('bad', !!syncState.error || !apiBase()); });
+}
+async function syncNow() { showToast('Syncing…'); await fetchSessions(); renderAll(); renderPlayGoal(); showToast(syncState.error ? 'Sync problem: ' + syncState.error : 'Log synced'); }
 
 // ── NAV ──
 function showScreen(name) {
@@ -1533,7 +1585,6 @@ function stopMetronome() {
   metroTimer = null;
   metroRunning = false;
   document.querySelectorAll('.metro-dot.on, .s-cell.now').forEach(d => d.classList.remove('on', 'now'));
-  renderNextPreview(-1);
   document.querySelectorAll('#strum-chordstrip .wpill.active, .sheet-hl').forEach(d => d.classList.contains('sheet-hl') ? d.remove() : d.classList.remove('active'));
   sheetStartBar = 0;
   renderMetro();
@@ -2107,7 +2158,9 @@ function renderSheet() {
   btn.textContent = sheetSelecting ? 'Drawing: drag a box' : 'Select strum strip';
   document.getElementById('sheet-read').classList.toggle('show', has && !!sheetSel);
   const pages = document.getElementById('sheet-pages');
-  pages.style.width = (sheetZoom * 100) + '%';
+  // 1× = fit the width, but at most 960 px so a whole row plus the next page's first row fit on a laptop screen
+  pages.style.width = `calc(min(100%, 960px) * ${sheetZoom})`;
+  pages.style.margin = '0 auto';
   pages.innerHTML = sheetPages.map((p, i) =>
     `<div class="sheet-page" data-p="${i}"><img src="${p.src}" draggable="false" alt="sheet page ${i + 1}"></div>`).join('');
   pages.querySelectorAll('.sheet-page').forEach(div => {
@@ -2640,45 +2693,27 @@ function sheetFollow(bar) {
   const topH = st.classList.contains('has-sheet') ? document.getElementById('stage-top').offsetHeight + 8 : 0;
   const lane = document.getElementById('stage-bottom');
   const botH = st.classList.contains('has-sheet') ? lane.offsetHeight + 8 : 0;
-  const top = sc.scrollTop + (r.top - s.top) - topH - (sc.clientHeight - topH - botH - r.height) / 2;
+  const viewH = sc.clientHeight - topH - botH;
+  let top = sc.scrollTop + (r.top - s.top) - topH - (viewH - r.height) / 2;
+  // On the last row of a page, scroll further so the first row of the next page is in view too.
+  // If both do not fit, keep the current bar at the top of the view and show as much of what follows as possible.
+  const bi = bar % sheetBars.length, row = rowOf(bi), nextI = Math.max(...row) + 1;
+  if (nextI < sheetBars.length && sheetBars[nextI].page !== b.page) {
+    const nb = sheetBars[nextI];
+    const ndiv = document.querySelector(`.sheet-page[data-p="${nb.page}"]`);
+    if (ndiv) {
+      const nr = ndiv.getBoundingClientRect();
+      const nextBottom = nr.top + nb.y1 * nr.height;
+      const span = nextBottom - r.top;
+      top = sc.scrollTop + (r.top - s.top) - topH - (span <= viewH ? (viewH - span) / 2 : 4);
+    }
+  }
   const left = sc.scrollLeft + (r.left - s.left) - (sc.clientWidth - r.width) / 2;
   sc.scrollTo({ top: Math.max(0, top), left: Math.max(0, left), behavior: 'smooth' });
-  renderNextPreview(bar % sheetBars.length);
 }
-// When the current bar is on the last row of a page, preview the first row of the next page
-// (or of page 1 when the song loops) above the bottom controls, with its first bar outlined.
 function rowOf(i) {
   const b = sheetBars[i], h = b.y1 - b.y0;
   return sheetBars.map((x, k) => k).filter(k => sheetBars[k].page === b.page && Math.abs(sheetBars[k].y0 - b.y0) < h * 0.3);
-}
-function renderNextPreview(i) {
-  const box = document.getElementById('pl-next');
-  if (!box) return;
-  const hide = () => { box.classList.remove('show'); box.innerHTML = ''; box.dataset.key = ''; };
-  if (i < 0 || !sheetBars.length || !document.getElementById('strum-stage').classList.contains('has-sheet')) return hide();
-  const row = rowOf(i), lastInRow = Math.max(...row);
-  const nextI = (lastInRow + 1) % sheetBars.length;
-  const cur = sheetBars[i], nx = sheetBars[nextI];
-  if (nx.page === cur.page) return hide();
-  const key = nx.page + ':' + nextI;
-  if (box.dataset.key === key) return;
-  const nrow = rowOf(nextI).map(k => sheetBars[k]);
-  const x0 = Math.min(...nrow.map(b => b.x0)), x1 = Math.max(...nrow.map(b => b.x1));
-  const y0 = Math.min(...nrow.map(b => b.y0)), y1 = Math.max(...nrow.map(b => b.y1));
-  const W = box.parentElement.clientWidth || 300;
-  const imgW = W / (x1 - x0);
-  const page = sheetPages[nx.page];
-  const im = new Image();
-  im.onload = () => {
-    const imgH = imgW * im.naturalHeight / im.naturalWidth;
-    const H = Math.round((y1 - y0) * imgH);
-    box.innerHTML = `<span class="nx-lbl">Next · page ${nx.page + 1} · ${nx.chord}</span>
-      <div class="nx-img" style="height:${H}px"><img src="${page.src}" style="width:${imgW}px;left:${-x0 * imgW}px;top:${-y0 * imgH}px">
-      <div class="nx-hl" style="left:${(nx.x0 - x0) * imgW}px;top:${(nx.y0 - y0) * imgH}px;width:${(nx.x1 - nx.x0) * imgW}px;height:${(nx.y1 - nx.y0) * imgH}px"></div></div>`;
-    box.dataset.key = key;
-    box.classList.add('show');
-  };
-  im.src = page.src;
 }
 // tap a bar on the sheet to play from there
 function sheetTapBar(e, page, img) {
@@ -3013,7 +3048,7 @@ function runsSave() { try { localStorage.setItem('gp_runs', JSON.stringify(runs)
 function runsMergeRemote(remote) {
   const have = new Set(runs.map(r => r.id));
   let added = 0;
-  remote.forEach(r => { if (!have.has(r.id)) { runs.push(r); added++; } });
+  remote.forEach(r => { if (!have.has(r.id)) { runs.push(Object.assign(r, { synced: true })); added++; } else { const m = runs.find(x => x.id === r.id); if (m && !m.synced) { m.synced = true; added++; } } });
   if (added) runsSave();
 }
 
@@ -3174,7 +3209,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-11-28b';
+const APP_VERSION = '2026-11-28c';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
@@ -3454,7 +3489,7 @@ async function stopTimer() {
   // In test mode use the viewed date; in normal mode always use today
   const sessionDate = testMode ? viewDateStr() : todayStr();
   const session = {
-    id: crypto.randomUUID(), date: sessionDate,
+    id: newId(), date: sessionDate,
     start: new Date(Date.now() - dur * 1000).toISOString(),
     durationSec: dur,
     ...(testMode ? { test: true } : {})
@@ -3468,7 +3503,7 @@ async function stopTimer() {
     return;
   }
   const ok = await apiSave('save', { session });
-  if (ok) localSessionsMark(session.id);
+  if (ok) { localSessionsMark(session.id); syncPending(); }
   const sc = lastScoreMsg; lastScoreMsg = '';
   showToast((ok ? `Session saved (${fmtDur(dur)})` : 'Saved on this device — sync failed') + (sc ? ' · ' + sc : ''));
 }
@@ -3516,7 +3551,7 @@ function injectTestSession() {
   for (let i = 0; i < count; i++) {
     // Space sessions 30 min apart starting at 9am local time
     const start = new Date(y, mo - 1, dy, 9, i * 30, 0);
-    sessions.push({ id: crypto.randomUUID(), date: dateVal, start: start.toISOString(), durationSec: dur, test: true });
+    sessions.push({ id: newId(), date: dateVal, start: start.toISOString(), durationSec: dur, test: true });
   }
   renderTimerScreen();
   if (document.getElementById('screen-history').classList.contains('active'))   renderHistory();
@@ -3848,7 +3883,8 @@ async function deleteSession(id) {
   const s = sessions.find(x => x.id === id);
   sessions = sessions.filter(x => x.id !== id);
   renderHistory(); renderTimerScreen();
-  if (s && !s.test) await apiSave('delete', { id });
+  try { localStorage.setItem('gp_sessions_local', JSON.stringify(localSessionsGet().filter(x => x.id !== id))); } catch {}
+  if (s && !s.test && !(await apiSave('delete', { id }))) deletedSet([...deletedGet(), id]);
 }
 
 // ── SETTINGS ──
@@ -3890,15 +3926,32 @@ function confirmClear() {
 }
 
 // ── API ──
+// The app talks to its own Netlify function (same address it is opened from), so no setup is needed on
+// a new device. The function reads and writes data/sessions.json in the GitHub repo.
+function apiBase() {
+  if (cfg.netlify) return cfg.netlify.replace(/\/$/, '');
+  return /^https?:$/.test(location.protocol) && !/^(localhost|127\.|\[::1\])/.test(location.hostname) ? location.origin : '';
+}
+let syncState = { last: 0, error: '', busy: false };
 async function apiSave(action, payload) {
-  if (!cfg.netlify || testMode) return false;
+  const base = apiBase();
+  if (!base || testMode) { if (!base) { syncState.error = 'Open the app from its web address to sync'; renderSync(); } return false; }
   try {
-    const res = await fetch(`${cfg.netlify}/.netlify/functions/save-session`, {
+    const res = await fetch(`${base}/.netlify/functions/save-session`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action, ...payload })
     });
-    return res.ok;
-  } catch { return false; }
+    if (!res.ok) {
+      const j = await res.json().catch(() => ({}));
+      syncState.error = j.error || `Sync failed (${res.status})`;
+      renderSync(); return false;
+    }
+    syncState.error = ''; syncState.last = Date.now(); renderSync();
+    return true;
+  } catch {
+    syncState.error = 'Offline: saved on this device, will sync later';
+    renderSync(); return false;
+  }
 }
 
 // ── HELPERS ──
@@ -3913,6 +3966,7 @@ function jumpToToday() {
   document.getElementById('view-date').value = todayStr();
   renderTimerScreen();
 }
+function newId() { try { if (crypto.randomUUID) return crypto.randomUUID(); } catch {} return 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
 function dateStr(d)   { return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function fmtDur(sec)  { const m=Math.floor(sec/60),s=sec%60; return m>0?`${m}m ${s}s`:`${s}s`; }
 function fmtDurShort(sec) { const m=Math.floor(sec/60),s=sec%60; return m>0?`${m}m`:s+'s'; }
