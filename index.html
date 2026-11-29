@@ -461,8 +461,16 @@
   .strum-stage.hide-goal .pl-goal, .strum-stage.hide-tempo .pl-tempo, .strum-stage.hide-lane .stage-lane { display: none; }
   .strum-stage:not(.has-sheet) .stage-info { margin: 10px 0; }
   .strum-stage:not(.has-sheet) .pl-goal, .strum-stage:not(.has-sheet) .pl-tempo { background: var(--bg2); color: var(--text); border: 1px solid var(--border); }
+  .pl-next { display: none; align-self: stretch; background: #fff; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 18px rgba(0,0,0,0.35); border: 2px solid var(--accent); position: relative; }
+  .pl-next.show { display: block; }
+  .pl-next .nx-img { position: relative; overflow: hidden; }
+  .pl-next .nx-img img { position: absolute; display: block; max-width: none; }
+  .pl-next .nx-lbl { position: absolute; top: 4px; left: 6px; z-index: 1; background: var(--accent); color: #111; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 8px; border-radius: 8px; }
+  .pl-next .nx-hl { position: absolute; border: 2px dashed var(--accent); border-radius: 4px; }
   .pl-count { position: absolute; z-index: 6; inset: 0; display: none; align-items: center; justify-content: center; pointer-events: none; }
   .pl-count.show { display: flex; }
+  .pl-count.tap { pointer-events: auto; background: rgba(0,0,0,0.35); }
+  .pl-tapsound { background: var(--accent); color: #111; border: none; border-radius: 28px; padding: 18px 28px; font-family: var(--font-mono); font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
   .pl-count b { font-family: var(--font-display); font-size: 120px; line-height: 1; color: var(--accent); background: rgba(16,16,18,0.78); border-radius: 50%; width: 180px; height: 180px; display: flex; align-items: center; justify-content: center; }
   .pl-count small { position: absolute; margin-top: 150px; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
   .drawer-scrim { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,0.45); display: none; }
@@ -524,6 +532,7 @@
       <div class="sheet-scroll" id="sheet-scroll" style="display:none"><div id="sheet-pages"></div></div>
       <div class="pl-count" id="pl-count"></div>
       <div class="stage-bottom" id="stage-bottom">
+        <div class="pl-next" id="pl-next"></div>
         <div class="stage-info">
           <div class="pl-goal" id="pl-goal"></div>
           <div class="pl-tempo" id="pl-tempo">
@@ -1196,8 +1205,9 @@ function silentWavUrl() {
   let bin = ''; b.forEach(x => bin += String.fromCharCode(x));
   return 'data:audio/wav;base64,' + btoa(bin);
 }
+function wantsMic() { return !!micStream || (listen.auto && document.body.classList.contains('on-play')); }
 function unlockAudio() {
-  setAudioSession(micStream ? 'play-and-record' : 'playback');
+  setAudioSession(wantsMic() ? 'auto' : 'playback');
   const ctx = getAudio();
   if (ctx.state !== 'running') ctx.resume().catch(() => {});
   try {                                         // a one-sample buffer played inside the tap unlocks iOS
@@ -1523,6 +1533,7 @@ function stopMetronome() {
   metroTimer = null;
   metroRunning = false;
   document.querySelectorAll('.metro-dot.on, .s-cell.now').forEach(d => d.classList.remove('on', 'now'));
+  renderNextPreview(-1);
   document.querySelectorAll('#strum-chordstrip .wpill.active, .sheet-hl').forEach(d => d.classList.contains('sheet-hl') ? d.remove() : d.classList.remove('active'));
   sheetStartBar = 0;
   renderMetro();
@@ -2632,6 +2643,42 @@ function sheetFollow(bar) {
   const top = sc.scrollTop + (r.top - s.top) - topH - (sc.clientHeight - topH - botH - r.height) / 2;
   const left = sc.scrollLeft + (r.left - s.left) - (sc.clientWidth - r.width) / 2;
   sc.scrollTo({ top: Math.max(0, top), left: Math.max(0, left), behavior: 'smooth' });
+  renderNextPreview(bar % sheetBars.length);
+}
+// When the current bar is on the last row of a page, preview the first row of the next page
+// (or of page 1 when the song loops) above the bottom controls, with its first bar outlined.
+function rowOf(i) {
+  const b = sheetBars[i], h = b.y1 - b.y0;
+  return sheetBars.map((x, k) => k).filter(k => sheetBars[k].page === b.page && Math.abs(sheetBars[k].y0 - b.y0) < h * 0.3);
+}
+function renderNextPreview(i) {
+  const box = document.getElementById('pl-next');
+  if (!box) return;
+  const hide = () => { box.classList.remove('show'); box.innerHTML = ''; box.dataset.key = ''; };
+  if (i < 0 || !sheetBars.length || !document.getElementById('strum-stage').classList.contains('has-sheet')) return hide();
+  const row = rowOf(i), lastInRow = Math.max(...row);
+  const nextI = (lastInRow + 1) % sheetBars.length;
+  const cur = sheetBars[i], nx = sheetBars[nextI];
+  if (nx.page === cur.page) return hide();
+  const key = nx.page + ':' + nextI;
+  if (box.dataset.key === key) return;
+  const nrow = rowOf(nextI).map(k => sheetBars[k]);
+  const x0 = Math.min(...nrow.map(b => b.x0)), x1 = Math.max(...nrow.map(b => b.x1));
+  const y0 = Math.min(...nrow.map(b => b.y0)), y1 = Math.max(...nrow.map(b => b.y1));
+  const W = box.parentElement.clientWidth || 300;
+  const imgW = W / (x1 - x0);
+  const page = sheetPages[nx.page];
+  const im = new Image();
+  im.onload = () => {
+    const imgH = imgW * im.naturalHeight / im.naturalWidth;
+    const H = Math.round((y1 - y0) * imgH);
+    box.innerHTML = `<span class="nx-lbl">Next · page ${nx.page + 1} · ${nx.chord}</span>
+      <div class="nx-img" style="height:${H}px"><img src="${page.src}" style="width:${imgW}px;left:${-x0 * imgW}px;top:${-y0 * imgH}px">
+      <div class="nx-hl" style="left:${(nx.x0 - x0) * imgW}px;top:${(nx.y0 - y0) * imgH}px;width:${(nx.x1 - nx.x0) * imgW}px;height:${(nx.y1 - nx.y0) * imgH}px"></div></div>`;
+    box.dataset.key = key;
+    box.classList.add('show');
+  };
+  im.src = page.src;
 }
 // tap a bar on the sheet to play from there
 function sheetTapBar(e, page, img) {
@@ -2891,7 +2938,6 @@ async function startMic() {
   const ctx = getAudio();
   if (ctx.state === 'suspended') await ctx.resume();
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('this browser has no microphone access');
-  setAudioSession('play-and-record');
   micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
   const src = ctx.createMediaStreamSource(micStream);
   const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 4000;
@@ -2922,7 +2968,6 @@ function stopMic() {
   if (micStream) micStream.getTracks().forEach(t => t.stop());
   micStream = null;
   clearInterval(lsUiTimer); lsUiTimer = null;
-  setAudioSession('playback');
 }
 
 // ── calibration: strum once on each of 16 clicks; the median delay is the device's round trip ──
@@ -3129,7 +3174,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-11-28';
+const APP_VERSION = '2026-11-28b';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
@@ -3215,17 +3260,51 @@ function renderTabs() {
 // ── one Start: count-in → strumming (+ listening) → practice session ──
 async function playToggle() {
   if (metroRunning && strum.on) { stopMusic(false); return; }
+  hideTapToStart();
   unlockAudio();                                   // inside the tap, before anything async (iPhone/iPad)
   if (metroRunning) stopMetronome();
   strum.on = true;
+  renderStrum();
   if (listen.auto && !micProc) await toggleListen(true);
+  if (!(await audioReady())) { showTapToStart(); return; }
+  playBegin();
+}
+function playBegin() {
+  hideTapToStart();
+  strum.on = true;
   countTotal = countLeft = Math.max(0, playOpts.countIn) * metro.beats;
   if (sheetFollowOk()) sheetFollow(sheetStartBar);
   startMetronome();
   startSessionForMusic();
   checkSoundRunning();
 }
+// true once the AudioContext is running and its clock is actually moving
+async function audioReady() {
+  const ctx = getAudio();
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  for (let i = 0; i < 12; i++) {
+    if (ctx.state !== 'running') { try { await Promise.race([ctx.resume(), wait(150)]); } catch {} }
+    if (ctx.state === 'running') {
+      const t0 = ctx.currentTime; await wait(120);
+      if (ctx.currentTime > t0) return true;
+    } else await wait(100);
+  }
+  return false;
+}
+// a fresh tap is allowed to start sound, so offer one when the first try was blocked
+function showTapToStart() {
+  const el = document.getElementById('pl-count');
+  el.innerHTML = '<button class="pl-tapsound" onclick="tapToStartSound()">Tap to start the sound</button>';
+  el.classList.add('show', 'tap');
+}
+function hideTapToStart() { const el = document.getElementById('pl-count'); if (el.classList.contains('tap')) { el.classList.remove('show', 'tap'); el.innerHTML = ''; } }
+function tapToStartSound() {
+  unlockAudio();
+  const ctx = getAudio();
+  ctx.resume().catch(() => {}).then(() => playBegin());
+}
 function stopMusic(keepSession) {
+  hideTapToStart();
   if (metroRunning) stopMetronome();
   if (listen.on) toggleListen(false);
   if (!keepSession) endSessionIfMusic();
