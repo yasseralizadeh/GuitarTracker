@@ -459,6 +459,10 @@
   .pl-tempo span { text-align: center; line-height: 1; min-width: 44px; }
   .pl-tempo b { font-family: var(--font-mono); font-size: 17px; font-weight: 400; display: block; }
   .pl-tempo small { font-size: 9px; color: #999; }
+  .s-note { font-family: var(--font-mono); font-size: 15px; line-height: 34px; height: 34px; color: inherit; white-space: nowrap; }
+  .s-note small { font-size: 9px; opacity: 0.7; margin-left: 1px; }
+  .s-note.sm { font-size: 9px; line-height: 10px; height: 10px; }
+  .strum-stage.has-sheet .s-note { line-height: 24px; height: 24px; }
   .strum-stage.hide-goal .pl-goal, .strum-stage.hide-tempo .pl-tempo, .strum-stage.hide-lane .stage-lane { display: none; }
   .strum-stage:not(.has-sheet) .stage-info { margin: 10px 0; }
   .strum-stage:not(.has-sheet) .pl-goal, .strum-stage:not(.has-sheet) .pl-tempo { background: var(--bg2); color: var(--text); border: 1px solid var(--border); }
@@ -587,6 +591,12 @@
             <label class="sw"><input type="checkbox" id="ls-mute" onchange="setListenOpt('muteGuitar', this.checked)"><span class="sw-track"></span><span class="sw-thumb"></span></label>
           </div>
         </div>
+      </div>
+
+      <div class="dr-sec">
+        <div class="dr-title">Playback</div>
+        <div class="metro-opt" style="border-top:none;padding-top:0"><div>Play each bar as written<small>Uses each bar's own strums and plays its tablature notes. Off: one pattern for every bar.</small></div>
+          <label class="sw"><input type="checkbox" id="pl-aswritten" onchange="setPlayOpt('asWritten', this.checked)"><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
       </div>
 
       <div class="dr-sec">
@@ -760,6 +770,7 @@
 
   <!-- HISTORY -->
   <section class="screen" id="screen-history">
+    <div class="sync-status sheet-status" style="margin-bottom:10px;cursor:pointer" onclick="syncNow()"></div>
     <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:24px">
       <p class="page-title" style="margin:0">History</p>
       <button class="export-btn" onclick="exportCSV()">
@@ -812,6 +823,7 @@
     <!-- Song practice: per song, per BPM, per day -->
     <div class="card">
       <div class="label">Songs</div>
+      <div class="sync-status sheet-status" style="margin-bottom:8px;cursor:pointer" onclick="syncNow()"></div>
       <div id="songs-list"></div>
     </div>
   </section>
@@ -1135,7 +1147,7 @@ function loadConfig() {
 }
 
 function localSessionsGet() { try { return JSON.parse(localStorage.getItem('gp_sessions_local') || '[]'); } catch { return []; } }
-function localSessionsAdd(x) { if (x.test) return; const a = localSessionsGet(); a.push(x); try { localStorage.setItem('gp_sessions_local', JSON.stringify(a.slice(-200))); } catch {} }
+function localSessionsAdd(x) { if (x.test) return; const a = localSessionsGet().filter(y => y.id !== x.id); a.push(x); try { localStorage.setItem('gp_sessions_local', JSON.stringify(a.slice(-200))); } catch {} }
 function localSessionsMark(id) { const a = localSessionsGet().map(x => x.id === id ? Object.assign(x, { synced: true }) : x); try { localStorage.setItem('gp_sessions_local', JSON.stringify(a)); } catch {} }
 function mergeLocalSessions() {
   const have = new Set(sessions.map(x => x.id));
@@ -1885,10 +1897,17 @@ function strumTick(t) {
   const bar = Math.floor(strumStep / per);
   const chords = strumChordList();
   const chord = chords.length ? chords[bar % chords.length] : null;
-  const c = strum.cells[cell];
+  const plan = barPlan(bar);
+  const c = plan ? plan.cells[cell] : strum.cells[cell];
+  const notes = plan ? plan.notes.filter(x => x.slot === cell) : [];
+  const silent = listen.on && listen.muteGuitar;
   if (c.k !== '-') {
-    if (!(listen.on && listen.muteGuitar)) strumSound(t, c.k, c.a, chord);
+    if (!silent) strumSound(t, c.k, c.a, chord);
     lsExpect(t, bar, cell);
+  }
+  if (notes.length) {
+    if (!silent) notes.forEach((x, i) => pluckNote(t + i * 0.008, x.midi, c.a));
+    if (c.k === '-') lsExpect(t, bar, cell);
   }
   const onBeat = (cell * n) % per === 0;
   const beatIdx = onBeat ? (cell * n / per) % n : -1;
@@ -1921,16 +1940,28 @@ function strumSvg(k) {
   return '<svg viewBox="0 0 24 34"><circle class="dot" cx="12" cy="17" r="2.4"/></svg>';
 }
 
-function renderStrum() {
+let laneBar = -1;
+function renderLane(bar) {
   const per = strum.cells.length, n = metro.beats;
+  const plan = bar >= 0 ? barPlan(bar) : null;
+  laneBar = plan ? bar : -1;
+  const cells = plan ? plan.cells : strum.cells, notes = plan ? plan.notes : [];
   const lane = document.getElementById('strum-lane');
   lane.className = 'strum-lane' + (strum.rtl ? ' rtl' : '');
-  lane.innerHTML = strum.cells.map((c, i) => {
+  lane.innerHTML = cells.map((c, i) => {
     const beat = (i * n) % per === 0;
     const lbl = beat ? (i * n / per) % n + 1 : (per === 2 * n ? '&' : '');
-    return `<button class="s-cell ${beat ? 'beat' : ''} ${c.a ? 'acc' : ''}" data-i="${i}" onclick="strumPaint(${i})" aria-label="cell ${i + 1}">` +
-           strumSvg(c.k) + `<span class="s-lbl">${lbl}</span></button>`;
+    const ns = notes.filter(x => x.slot === i);
+    const face = ns.length && c.k === '-'
+      ? `<span class="s-note">${ns.map(x => `${x.f}<small>${TAB_NAMES[x.s]}</small>`).join(' ')}</span>`
+      : strumSvg(c.k) + (ns.length ? `<span class="s-note sm">${ns.map(x => x.f).join(' ')}</span>` : '');
+    return `<button class="s-cell ${beat ? 'beat' : ''} ${c.a ? 'acc' : ''}" data-i="${i}" onclick="${plan ? '' : `strumPaint(${i})`}" aria-label="cell ${i + 1}">` +
+           face + `<span class="s-lbl">${lbl}</span></button>`;
   }).join('');
+}
+function renderStrum() {
+  renderLane(metroRunning && strum.on ? Math.floor(Math.max(0, strumStep - 1) / strum.cells.length) : -1);
+  const per = strum.cells.length, n = metro.beats;
 
   const chords = strumChordList();
   const strip = document.getElementById('strum-chordstrip');
@@ -1982,6 +2013,10 @@ function flashStrum(cell, bar, chord, nChords, beatIdx) {
     `<span class="strum-chord">${chord ? chord.replace(/</g, '&lt;') : '·'}</span>` +
     (nChords > 1 ? `<span class="strum-bar">next ${strumChordList()[(bar + 1) % nChords].replace(/</g, '&lt;')}</span>` : '') +
     `<span class="strum-bar">bar ${nChords ? (bar % nChords) + 1 + ' / ' + nChords : bar + 1}</span>`;
+  if (cell === 0) {
+    const want = barPlan(bar) ? bar : -1;
+    if (want !== laneBar || want >= 0) { renderLane(bar); const e2 = document.querySelector(`.s-cell[data-i="${cell}"]`); if (e2) e2.classList.add('now'); }
+  }
   if (beatIdx >= 0) flashBeat(beatIdx);
   if (cell === 0) sheetFollow(bar);
 }
@@ -2233,7 +2268,7 @@ async function importSheet(file) {
     prevTabForImport = activeTab;
     const nm = file.name.replace(/\.[a-z0-9]+$/i, '').replace(/_+/g, ' ').trim() || 'Song';
     activeTab = 't' + Date.now();
-    tabs.push({ id: activeTab, name: nm });
+    tabs.push({ id: activeTab, name: nm, readV2: true });
     sheetName = nm; document.getElementById('sheet-name').value = nm;
     renderTabs();
     const blobs = [];
@@ -2269,8 +2304,9 @@ async function importSheet(file) {
     await applySheetAnalysis(blobs);
     idbSet('tabs', tabs).catch(() => {}); idbSet('active', activeTab).catch(() => {});
   } catch (err) {
+    console.error('Sheet import failed', err);
     status.textContent = 'Could not import: ' + (err && err.message ? err.message : err);
-    showToast('Could not open that file');
+    showToast('Could not open that file: ' + (err && err.message ? err.message : err));
     tabs = tabs.filter(t => t.id !== activeTab);
     activeTab = prevTabForImport;
     if (activeTab) openTab(activeTab, true); else { setSheetPages([], ''); renderTabs(); }
@@ -2404,7 +2440,7 @@ async function buildChordTemplates() {
     for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) crop[yy * w + xx] = m[(yy + main.y0) * c.width + xx + main.x0];
     return { w, h, y1: main.y1, g: normMask(crop, w, h), holes: countHoles(crop, w, h) };
   };
-  glyphTemplates = { root: [], suffix: [] };
+  glyphTemplates = { root: [], suffix: [], digits: [] };
   for (const font of fonts) {
     x.font = `700 96px ${font}`;
     const cap = ink('H');
@@ -2416,6 +2452,7 @@ async function buildChordTemplates() {
     };
     ROOT_GLYPHS.forEach(ch => add(glyphTemplates.root, ch));
     SUFFIX_GLYPHS.forEach(ch => add(glyphTemplates.suffix, ch));
+    '0123456789'.split('').forEach(ch => add(glyphTemplates.digits, ch));
   }
   return glyphTemplates;
 }
@@ -2644,7 +2681,8 @@ function findBars(id, labels, page, rtl, prevChord) {
       if (inBar.length) chord = inBar[0].chord;
       if (!chord) continue;
       bars.push({ page, chord, x0: sg.x0 / W, x1: sg.x1 / W,
-        y0: Math.max(0, (row.yc - h * 2.2) / H), y1: Math.min(1, (row.yc + h * 3) / H) });
+        y0: Math.max(0, (row.yc - h * 2.2) / H), y1: Math.min(1, (row.yc + h * 3) / H),
+        _x0: sg.x0, _x1: sg.x1, _yc: row.yc, _h: h });
     }
   }
   return bars;
@@ -2670,7 +2708,10 @@ async function analyzeSheet(blobs, status) {
         if (res) strip = { page: p, n: s.n, cells: res.cells, box: [s.x0 / c.width, s.y0 / c.height, s.x1 / c.width, s.y1 / c.height] };
       }
     }
-    bars.push(...findBars(id, findChordLabels(id), p, strum.rtl, bars.length ? bars[bars.length - 1].chord : null));
+    const pb = findBars(id, findChordLabels(id), p, strum.rtl, bars.length ? bars[bars.length - 1].chord : null);
+    try { readBarDetails(id, pb, strip ? strip.n : strum.cells.length, strum.rtl); }
+    catch (e) { pb.forEach(b => { delete b._x0; delete b._x1; delete b._yc; delete b._h; }); }
+    bars.push(...pb);
   }
   return { bars, strip };
 }
@@ -3058,8 +3099,28 @@ function songName() {
   if (ch.length) return 'Chords: ' + ch.slice(0, 4).join(' ') + (ch.length > 4 ? ' …' : '');
   return 'Strum pattern ' + strumString(strum.cells).replace(/ /g, '');
 }
+function renameSongRuns(oldName, newName) {
+  if (!oldName || !newName || oldName === newName) return 0;
+  let n = 0;
+  runs.forEach(r => { if (r.song === oldName) { r.song = newName; r.synced = false; n++; } });
+  if (n) { runsSave(); syncPending(); }
+  return n;
+}
+function renameSongPrompt(i) {
+  const g = songGroups()[i];
+  const v = prompt('Rename this song (use the same name as another song to merge their history):', g.song);
+  if (v === null || !v.trim()) return;
+  const n = renameSongRuns(g.song, v.trim());
+  songOpen = v.trim();
+  const t = tabs.find(t => t.id === activeTab);
+  if (t && sheetName === g.song) setSheetName(v.trim());
+  renderSongs();
+  showToast(`Renamed ${n} run${n === 1 ? '' : 's'}`);
+}
 function setSheetName(v) {
+  const old = sheetName;
   sheetName = String(v || '').trim().slice(0, 80);
+  if (old && sheetName && old !== sheetName) renameSongRuns(old, sheetName);
   const t = tabs.find(t => t.id === activeTab); if (t && sheetName) { t.name = sheetName; idbSet('tabs', tabs).catch(() => {}); renderTabs(); }
   document.getElementById('sheet-name').value = sheetName;
   renderSongs();
@@ -3140,7 +3201,7 @@ function renderSongs() {
         <div class="song-title">${esc(g.song)}</div>
         <div class="song-meta">${g.rs.length} run${g.rs.length === 1 ? '' : 's'} · ${fmtMin(total)} · ${days} day${days === 1 ? '' : 's'} · up to ${topBpm} BPM${goodBpm ? ` · on time up to ${goodBpm} BPM` : ''}</div>
       </button>
-      ${open ? songDetail(g) : ''}
+      ${open ? `<div class="sheet-btns" style="margin:4px 0 8px"><button class="metro-tap" onclick="renameSongPrompt(${gi})">Rename / merge</button></div>` + songDetail(g) : ''}
     </div>`;
   }).join('');
 }
@@ -3209,12 +3270,12 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-11-28c';
+const APP_VERSION = '2026-11-28d';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
 let timerByMusic = false, lastScoreMsg = '';
-let playOpts = { showGoal: true, showTempo: true, showLane: true, countIn: 1 };
+let playOpts = { showGoal: true, showTempo: true, showLane: true, countIn: 1, asWritten: true };
 
 function tabState() {
   return { cells: strumString(strum.cells), chords: strum.chords, beats: metro.beats, denom: metro.denom, bpm: metro.bpm, byLen: strum.byLen || {} };
@@ -3268,6 +3329,11 @@ async function openTab(id, initial) {
   strumStep = 0; sheetStartBar = 0;
   setSheetPages(rec.pages || [], sheetBars.length ? `${sheetBars.length} bars. Press Start; tap any bar on the sheet to start from there.` : '');
   strumSave(); renderStrum(); renderTabs();
+  // sheets imported before bars were read "as written": read them once more to pick up per-bar strums and tab
+  if (sheetPages.length && !t.readV2) {
+    t.readV2 = true; idbSet('tabs', tabs).catch(() => {});
+    if (!sheetBars.some(b => b.cells || b.notes)) applySheetAnalysis(sheetPages.map(p => p.src)).catch(() => {});
+  }
 }
 async function closeTab(id) {
   const t = tabs.find(t => t.id === id);
@@ -3387,6 +3453,7 @@ function playLoad() {
   document.getElementById('pl-show-goal').checked = playOpts.showGoal;
   document.getElementById('pl-show-tempo').checked = playOpts.showTempo;
   document.getElementById('pl-show-lane').checked = playOpts.showLane;
+  document.getElementById('pl-aswritten').checked = playOpts.asWritten;
   const v = document.getElementById('app-version'); if (v) v.textContent = 'App version ' + APP_VERSION;
   applyPlayOpts();
 }
@@ -3430,12 +3497,130 @@ function renderPlayGoal() {
 function openDrawer() { document.getElementById('drawer').classList.add('show'); document.getElementById('drawer-scrim').classList.add('show'); }
 function closeDrawer() { document.getElementById('drawer').classList.remove('show'); document.getElementById('drawer-scrim').classList.remove('show'); }
 
+// ── READING EACH BAR AS WRITTEN: its own strum cells and any tablature notes ──
+// Every bar on the sheet has its own small strum strip above it, and some bars carry a 6-line tab staff
+// (e.g. an intro riff) instead of or alongside strums. Both are read here so playback follows the sheet.
+const TAB_OPEN = [64, 59, 55, 50, 45, 40];          // tab lines top → bottom: e B G D A E (standard tuning)
+const TAB_NAMES = ['e', 'B', 'G', 'D', 'A', 'E'];
+function readBarDetails(id, pageBars, n, rtl) {
+  const W = id.width, H = id.height, d = id.data;
+  const lum = (x, y) => { const i = (y * W + x) * 4; return (d[i] + d[i + 1] + d[i + 2]) / 3; };
+  const red = (x, y) => { const i = (y * W + x) * 4; return d[i] - d[i + 1] > 45 && d[i] - d[i + 2] > 40; };
+  const rowsY = [...new Set(pageBars.map(b => b._yc))].sort((a, b) => a - b);
+  const arrows = [];
+  for (const b of pageBars) {
+    const h = b._h, yc = b._yc, X0 = b._x0 + 3, X1 = b._x1 - 3, BW = X1 - X0 + 1, cw = BW / n;
+    const slotOf = cx => Math.max(0, Math.min(n - 1, Math.floor(rtl ? (X1 - cx) / cw : (cx - X0) / cw)));
+    // 1. the bar's strum strip, just above its chord label
+    const ya = Math.max(0, Math.round(yc - 1.65 * h)), yb = Math.round(yc - 0.55 * h), BH = yb - ya + 1;
+    const ink = new Uint8Array(BW * BH);
+    for (let y = 0; y < BH; y++) for (let x = 0; x < BW; x++) if (lum(X0 + x, ya + y) < 130 && !red(X0 + x, ya + y)) ink[y * BW + x] = 1;
+    const cells = Array.from({ length: n }, () => ({ k: '-', a: false }));
+    let found = 0;
+    for (const c of components(ink, BW, BH, 3)) {
+      if (c.h > BH * 0.95 && c.w < 4) continue;                      // a stray bar line
+      if (c.w > cw * 0.9) continue;                                   // not a glyph
+      const cx = X0 + (c.x0 + c.x1) / 2, slot = slotOf(cx);
+      found++;
+      if (c.h < h * 0.3) continue;                                    // a rest dot
+      let top = 0, bot = 0, mid = 0;
+      const t1 = c.y0 + Math.floor(c.h * 0.3), b0 = c.y1 - Math.floor(c.h * 0.3);
+      const m0 = c.y0 + Math.floor(c.h * 0.4), m1 = c.y0 + Math.floor(c.h * 0.6);
+      for (let y = c.y0; y <= c.y1; y++) for (let x = c.x0; x <= c.x1; x++) if (ink[y * BW + x]) {
+        if (y <= t1) top++; if (y >= b0) bot++; if (y >= m0 && y <= m1) mid++;
+      }
+      const cell = { k: top > bot ? 'U' : 'D', a: false, thick: mid / Math.max(1, m1 - m0 + 1) };
+      cells[slot] = cell; arrows.push(cell);
+    }
+    if (found) b.cells = cells;
+    // 2. a tab staff further down in the bar: six evenly spaced horizontal lines
+    const nextY = rowsY.find(y => y > yc + h);
+    const ta = Math.round(yc + 0.7 * h), tb = Math.min(H - 1, Math.round(nextY ? nextY - 1.8 * h : yc + 7 * h));
+    const lineYs = [];
+    for (let y = ta; y <= tb; y++) {
+      let k = 0, s = 0;
+      for (let x = X0 + 4; x < X1 - 4; x += 2) { s++; if (lum(x, y) < 205) k++; }
+      if (s && k >= s * 0.45) { if (lineYs.length && y - lineYs[lineYs.length - 1].y1 <= 1) lineYs[lineYs.length - 1].y1 = y; else lineYs.push({ y0: y, y1: y }); }
+    }
+    const L = lineYs.map(l => (l.y0 + l.y1) / 2);
+    let staff = null;
+    for (let i = 0; i + 6 <= L.length && !staff; i++) {
+      const g = L.slice(i, i + 6), sp = (g[5] - g[0]) / 5;
+      if (sp > h * 0.2 && g.every((v, j) => Math.abs(v - (g[0] + j * sp)) < sp * 0.18)) staff = { top: g[0], sp };
+    }
+    if (!staff) continue;
+    b.y1 = Math.min(1, Math.max(b.y1, (staff.top + staff.sp * 5.6) / H));     // highlight covers the tab too
+    // digits sit on the lines (black, with the line knocked out around them)
+    const sa = Math.round(staff.top - staff.sp * 0.7), sb = Math.round(staff.top + staff.sp * 5.7), SH = sb - sa + 1;
+    const dm = new Uint8Array(BW * SH);
+    for (let y = 0; y < SH; y++) for (let x = 6; x < BW - 6; x++) if (lum(X0 + x, sa + y) < 100 && !red(X0 + x, sa + y)) dm[y * BW + x] = 1;
+    const ds = components(dm, BW, SH, 4).filter(c => c.h >= staff.sp * 0.45 && c.h <= staff.sp * 1.5 && c.w <= staff.sp * 1.3).sort((a, b) => a.x0 - b.x0);
+    const nums = [];
+    for (const c of ds) {
+      const yc2 = (c.y0 + c.y1) / 2;
+      const prev = nums[nums.length - 1];
+      if (prev && Math.abs(prev.yc - yc2) < staff.sp * 0.4 && c.x0 - prev.x1 < c.h * 0.4) { prev.parts.push(c); prev.x1 = c.x1; continue; }
+      nums.push({ yc: yc2, x0: c.x0, x1: c.x1, parts: [c] });
+    }
+    const notes = [];
+    for (const nm of nums) {
+      const s = Math.round((sa + nm.yc - staff.top) / staff.sp);
+      if (s < 0 || s > 5) continue;
+      let txt = '';
+      for (const c of nm.parts) {
+        const m = new Uint8Array(c.w * c.h);
+        for (let y = 0; y < c.h; y++) for (let x = 0; x < c.w; x++) m[y * c.w + x] = dm[(y + c.y0) * BW + x + c.x0];
+        txt += bestGlyph(glyphTemplates.digits, normMask(m, c.w, c.h), c.w / c.h, 1, 0, countHoles(m, c.w, c.h)).ch;
+      }
+      const f = parseInt(txt, 10);
+      if (!(f >= 0 && f <= 24)) continue;
+      notes.push({ slot: slotOf(X0 + (nm.x0 + nm.x1) / 2), s, f, midi: TAB_OPEN[s] + f });
+    }
+    if (notes.length) b.notes = notes.sort((a, b2) => a.slot - b2.slot);
+  }
+  // bold arrows = accents, judged against the page's typical arrow
+  const th = arrows.map(a => a.thick).sort((a, b) => a - b), med = th.length ? th[th.length >> 1] : 0;
+  pageBars.forEach(b => {
+    if (b.cells) b.cells = strumString(b.cells.map(c => ({ k: c.k, a: c.k !== '-' && c.thick >= med * 1.6 && c.thick - med >= 1.5 })));
+    delete b._x0; delete b._x1; delete b._yc; delete b._h;
+  });
+}
+
+// what to play in a given bar: the bar's own strum cells and notes when "as written" is on
+function barPlan(bar) {
+  if (!playOpts.asWritten || !sheetFollowOk()) return null;
+  const b = sheetBars[bar % sheetBars.length];
+  if (!b || (!b.cells && !b.notes)) return null;
+  const cells = b.cells ? strumParse(b.cells) : strum.cells;
+  if (cells.length !== strum.cells.length) return null;
+  return { cells, notes: b.notes || [] };
+}
+// one plucked string (tablature note), through the same guitar body as the strums
+function pluckNote(t, midi, accent) {
+  const ctx = audioCtx, bus = getGuitarBus(ctx);
+  const src = ctx.createBufferSource(), g = ctx.createGain(), tone = ctx.createBiquadFilter();
+  src.buffer = ksBuffer(ctx, midi);
+  tone.type = 'lowpass'; tone.frequency.value = accent ? 4500 : 3500;
+  const peak = Math.max(0.0002, (metro.volume / 100) * 0.42);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(peak, t + 0.004);
+  src.connect(g); g.connect(tone); tone.connect(bus.input);
+  src.start(t); src.stop(t + 2.9);
+}
+
 function toggleTimer() { timerRunning ? stopTimer() : startTimer(); }
 
+// Short breaks between songs or restarts should not split practice into many tiny sessions:
+// pressing Start within 3 minutes of stopping continues the same session (the break is not counted).
+const RESUME_WINDOW_MS = 3 * 60 * 1000;
+let lastSession = null, resumeSession = null;     // { id, start, dur, date, endedAt }
 function startTimer(fromMusic) {
   if (!fromMusic) { playStartSound(); timerByMusic = false; }
+  const today = testMode ? viewDateStr() : todayStr();
+  resumeSession = lastSession && Date.now() - lastSession.endedAt < RESUME_WINDOW_MS && lastSession.date === today ? lastSession : null;
   timerRunning    = true;
-  timerStart      = Date.now();
+  timerStart      = Date.now() - (resumeSession ? resumeSession.dur * 1000 / (testMode ? testSpeed : 1) : 0);
+  if (resumeSession) showToast(`Continuing this session (${fmtDur(resumeSession.dur)} so far)`);
   timerVirtualSec = 0;
   lastReminderAt  = 0;
   timerInterval   = setInterval(tickTimer, 100);
@@ -3483,17 +3668,20 @@ async function stopTimer() {
   document.getElementById('timer-icon').innerHTML  = '<polygon class="play-icon" points="6,3 20,12 6,21"/>';
 
   renderPlayGoal();
-  if (dur < 3) { showToast('Too short — keep going!'); return; }
+  if (dur < 3) { resumeSession = null; showToast('Too short — keep going!'); return; }
   playStopSound();
 
   // In test mode use the viewed date; in normal mode always use today
   const sessionDate = testMode ? viewDateStr() : todayStr();
   const session = {
-    id: newId(), date: sessionDate,
-    start: new Date(Date.now() - dur * 1000).toISOString(),
+    id: resumeSession ? resumeSession.id : newId(), date: sessionDate,
+    start: resumeSession ? resumeSession.start : new Date(Date.now() - dur * 1000).toISOString(),
     durationSec: dur,
     ...(testMode ? { test: true } : {})
   };
+  resumeSession = null;
+  lastSession = { id: session.id, start: session.start, dur, date: sessionDate, endedAt: Date.now() };
+  sessions = sessions.filter(x => x.id !== session.id);
   sessions.push(session);
   localSessionsAdd(session);
   renderTimerScreen(); renderPlayGoal();
