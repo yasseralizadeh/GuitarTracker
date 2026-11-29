@@ -286,5 +286,71 @@
     "date": "2026-11-28",
     "start": "2026-11-29T05:43:54.908Z",
     "durationSec": 271
+  },
+  {
+    "id": "c39df11b-a275-4119-ab7d-915d1770ed8a",
+    "date": "2026-11-28",
+    "start": "2026-11-29T04:18:54.130Z",
+    "durationSec": 17
+  },
+  {
+    "id": "c01a0812-8c82-4b7f-86a4-4109ecb911a4",
+    "date": "2026-11-28",
+    "start": "2026-11-29T04:19:18.049Z",
+    "durationSec": 378
+  },
+  {
+    "id": "run_1795922127437",
+    "kind": "run",
+    "date": "2026-11-28",
+    "start": "2026-11-29T03:15:27.437Z",
+    "dur": 20,
+    "song": "Chords: G D Em Em …",
+    "bpm": 60,
+    "sig": "4/4",
+    "bars": 5,
+    "coach": {
+      "score": 73,
+      "absMs": 36,
+      "meanMs": 0,
+      "heard": 26,
+      "total": 30
+    }
+  },
+  {
+    "id": "run_1795925933496",
+    "kind": "run",
+    "date": "2026-11-28",
+    "start": "2026-11-29T04:18:53.496Z",
+    "dur": 18,
+    "song": "Song",
+    "bpm": 60,
+    "sig": "4/4",
+    "bars": 3,
+    "coach": {
+      "score": 56,
+      "absMs": 49,
+      "meanMs": -14,
+      "heard": 15,
+      "total": 21
+    }
+  },
+  {
+    "id": "run_1795925957959",
+    "kind": "run",
+    "date": "2026-11-28",
+    "start": "2026-11-29T04:19:17.959Z",
+    "dur": 378,
+    "song": "Song",
+    "bpm": 50,
+    "sig": "4/4",
+    "bars": 77,
+    "coach": {
+      "score": 66,
+      "absMs": 53,
+      "meanMs": -34,
+      "heard": 417,
+      "total": 467
+    }
   }
 ]
