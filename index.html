@@ -413,6 +413,79 @@
   .sheet-read input[type=number] { width: 60px; text-align: center; padding: 8px; font-size: 13px; }
   .sheet-status { font-size: 11px; color: var(--muted2); line-height: 1.6; }
 
+  /* ── PLAY SCREEN ── */
+  body.on-play nav { display: none; }
+  body.on-play main { overflow: hidden; }
+  .screen-play { position: fixed; inset: 0; z-index: 50; padding: 0 !important; max-width: none !important; margin: 0 !important; background: var(--bg); flex-direction: column; }
+  .screen-play.active { display: flex; }
+  body.test-mode .screen-play { top: 26px; }
+  .pl-top { display: flex; align-items: center; gap: 8px; padding: calc(env(safe-area-inset-top) + 8px) 10px 8px; border-bottom: 1px solid var(--border); flex: 0 0 auto; }
+  .pl-icon { width: 40px; height: 40px; flex: 0 0 auto; border-radius: 10px; border: 1px solid var(--border2); background: var(--bg3); color: var(--text); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .pl-tabs { flex: 1 1 auto; min-width: 0; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  .pl-tabs::-webkit-scrollbar { display: none; }
+  .pl-tab { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; max-width: 200px; padding: 7px 8px 7px 12px; border-radius: 18px; border: 1px solid var(--border2); background: var(--bg2); color: var(--muted2); font-size: 12px; cursor: pointer; white-space: nowrap; }
+  .pl-tab span { overflow: hidden; text-overflow: ellipsis; }
+  .pl-tab.active { border-color: var(--accent); color: var(--text); background: var(--bg3); }
+  .pl-tab i { font-style: normal; color: var(--muted); padding: 0 4px; border-radius: 8px; }
+  .pl-tab i:hover { color: var(--red); }
+  .pl-tab.add { padding: 7px 12px; color: var(--accent); }
+  .pl-start { flex: 0 0 auto; background: var(--accent); color: #111; border: none; border-radius: 20px; font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; padding: 11px 18px; cursor: pointer; min-width: 84px; }
+  .pl-start.on { background: var(--red); color: #fff; }
+  .pl-top .zoom-btn { min-width: 0; padding: 9px 10px; }
+  .mic-btn.live { animation: micpulse 1.4s ease-in-out infinite; }
+  @keyframes micpulse { 50% { box-shadow: 0 0 0 7px rgba(200,80,80,0.12); } }
+  .screen-play .strum-stage { flex: 1 1 auto; min-height: 0; margin: 0; display: flex; flex-direction: column; }
+  .screen-play .strum-stage.has-sheet .sheet-scroll { flex: 1 1 auto; height: auto; border-radius: 0; border: none; }
+  .screen-play .strum-stage:not(.has-sheet) { padding: 14px; overflow-y: auto; }
+  .pl-empty { display: none; text-align: center; padding: 22px 10px; }
+  .strum-stage:not(.has-sheet) .pl-empty { display: block; }
+  .pl-empty-title { font-family: var(--font-display); font-size: 26px; margin-bottom: 8px; }
+  .pl-empty .pl-start { margin: 14px 0; padding: 14px 22px; }
+  .pl-empty .sheet-status a { color: var(--accent); }
+  .stage-bottom { display: flex; flex-direction: column; gap: 6px; }
+  .stage-info { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
+  .strum-stage.has-sheet .stage-bottom { position: absolute; z-index: 3; left: 8px; right: 8px; bottom: calc(env(safe-area-inset-bottom) + 8px); pointer-events: none; }
+  .strum-stage.has-sheet .stage-bottom > * > * { pointer-events: auto; }
+  .strum-stage.has-sheet .stage-bottom .stage-lane { position: static; pointer-events: auto; }
+  .pl-goal, .pl-tempo { background: rgba(16,16,18,0.86); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); border-radius: 10px; padding: 6px 8px; color: #ddd; }
+  .pl-goal { display: flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 12px; }
+  .pl-goal .gb { display: flex; gap: 3px; }
+  .pl-goal .gb i { width: 12px; height: 12px; border-radius: 3px; background: rgba(255,255,255,0.12); display: block; }
+  .pl-goal .gb i.done { background: var(--green); } .pl-goal .gb i.part { background: var(--amber); } .pl-goal .gb i.now { background: var(--accent); animation: micpulse 1.4s infinite; }
+  .pl-goal small { color: #999; font-size: 10px; }
+  .pl-tempo { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+  .pl-tempo button { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); color: #eee; border-radius: 8px; height: 32px; min-width: 38px; font-family: var(--font-mono); font-size: 12px; cursor: pointer; }
+  .pl-tempo span { text-align: center; line-height: 1; min-width: 44px; }
+  .pl-tempo b { font-family: var(--font-mono); font-size: 17px; font-weight: 400; display: block; }
+  .pl-tempo small { font-size: 9px; color: #999; }
+  .strum-stage.hide-goal .pl-goal, .strum-stage.hide-tempo .pl-tempo, .strum-stage.hide-lane .stage-lane { display: none; }
+  .strum-stage:not(.has-sheet) .stage-info { margin: 10px 0; }
+  .strum-stage:not(.has-sheet) .pl-goal, .strum-stage:not(.has-sheet) .pl-tempo { background: var(--bg2); color: var(--text); border: 1px solid var(--border); }
+  .pl-count { position: absolute; z-index: 6; inset: 0; display: none; align-items: center; justify-content: center; pointer-events: none; }
+  .pl-count.show { display: flex; }
+  .pl-count b { font-family: var(--font-display); font-size: 120px; line-height: 1; color: var(--accent); background: rgba(16,16,18,0.78); border-radius: 50%; width: 180px; height: 180px; display: flex; align-items: center; justify-content: center; }
+  .pl-count small { position: absolute; margin-top: 150px; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+  .drawer-scrim { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,0.45); display: none; }
+  .drawer-scrim.show { display: block; }
+  .drawer { position: fixed; z-index: 61; top: 0; bottom: 0; left: 0; width: min(380px, 88vw); background: var(--bg); border-right: 1px solid var(--border2); overflow-y: auto; padding: calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 20px); transform: translateX(-105%); transition: transform 0.22s ease; }
+  .drawer.show { transform: none; }
+  .dr-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .dr-sec { border-top: 1px solid var(--border); padding: 12px 0 8px; }
+  .dr-title { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+  .drawer input[type=text].strum-chords-in { flex: 1; min-width: 0; text-align: left; padding: 8px 10px; font-size: 14px; }
+  .drawer input[type=number].sig-num { width: 64px; text-align: center; padding: 6px; font-size: 18px; border-radius: 8px; -moz-appearance: textfield; }
+  .drawer select { background: var(--bg3); color: var(--text); border: 1px solid var(--border2); border-radius: 8px; padding: 6px 8px; font-family: var(--font-mono); font-size: 16px; }
+  .drawer .metro-bpm-row { justify-content: flex-start; gap: 8px; }
+  .drawer .metro-pills .wpill { min-width: 0; }
+  .dr-links { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .dr-link { background: var(--bg3); border: 1px solid var(--border2); color: var(--text); border-radius: 8px; padding: 10px; font-family: inherit; font-size: 12px; cursor: pointer; text-align: left; }
+  @media (max-width: 600px) { .pl-tab { max-width: 130px; } .pl-start { min-width: 70px; padding: 11px 12px; } .pl-top { gap: 6px; padding-left: 8px; padding-right: 8px; } }
+  .toast { white-space: normal !important; max-width: min(92vw, 520px); text-align: center; z-index: 1000; }
+  @media (min-width: 900px) {
+    .strum-stage.has-sheet .stage-bottom { left: 50%; right: auto; width: min(760px, 94%); transform: translateX(-50%); }
+    .strum-stage.has-sheet .s-cell svg { height: 30px; }
+  }
+
   @media (min-width: 500px) { .screen { max-width: 440px; margin: 0 auto; } }
 </style>
 </head>
@@ -422,36 +495,178 @@
 
 <main>
 
-  <!-- TIMER -->
-  <section class="screen active" id="screen-timer">
-    <p class="page-title" id="greeting-title">Practice</p>
-    <p class="greeting-sub" id="greeting-sub"></p>
-
-    <div class="date-nav">
-      <label>Date</label>
-      <input type="date" id="view-date" onchange="onViewDateChange()">
-      <button class="date-nav-today" onclick="jumpToToday()">Today</button>
-      <button class="inject-btn" onclick="injectTestSession()">+ Full day</button>
-    </div>
-    <div class="readonly-badge" id="readonly-badge"></div>
-
-    <div class="timer-hero">
-      <div class="timer-display" id="timer-display">00:00</div>
-      <div class="timer-speed-badge" id="speed-badge"></div>
-      <div class="timer-sub" id="timer-sub">ready to play</div>
-      <button class="timer-btn start" id="timer-btn" onclick="toggleTimer()">
-        <svg id="timer-icon" viewBox="0 0 24 24">
-          <polygon class="play-icon" points="6,3 20,12 6,21"/>
-        </svg>
-      </button>
+  <!-- PLAY: the sheet fills the screen; everything else is in the side menu -->
+  <section class="screen screen-play active" id="screen-play">
+    <div class="pl-top">
+      <button class="pl-icon" onclick="openDrawer()" aria-label="Menu"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+      <div class="pl-tabs" id="pl-tabs"></div>
+      <div class="metro-pills" id="sheet-zoom" style="display:none"></div>
+      <button class="mic-btn" id="pl-mic" onclick="micButton()" aria-label="Listen while playing"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+      <button class="pl-start" id="pl-start" onclick="playToggle()">Start</button>
     </div>
 
-    <div class="card">
-      <div class="label" id="slots-label">Today's sessions</div>
-      <div class="slots-grid" id="slots-grid"></div>
-      <div class="goal-bar-wrap"><div class="goal-bar-fill" id="goal-bar" style="width:0%"></div></div>
+    <div class="strum-stage" id="strum-stage">
+      <div class="pl-empty" id="pl-empty">
+        <div class="pl-empty-title">Open a chord sheet</div>
+        <div class="sheet-status">Import a PDF or a photo of a sheet. The app reads the chords and the strum pattern, keeps it open as a tab, and reopens it next time.</div>
+        <button class="pl-start" id="sheet-import" onclick="document.getElementById('sheet-file').click()">Import PDF / image</button>
+        <div class="sheet-status">No sheet? Press Start to practise the strum pattern on its own, or use the <a href="#" onclick="showScreen('metronome');return false">metronome</a>.</div>
+      </div>
+      <div class="stage-top" id="stage-top">
+        <div class="strum-now" id="strum-now"></div>
+        <div id="ls-live" class="ls-live stage-coach" style="display:none">
+          <div class="ls-meter"><span class="ls-l">ahead</span><span class="ls-r">behind</span><div class="ls-needle"></div></div>
+          <div class="ls-read">Microphone off</div>
+          <div class="ls-score"></div>
+          <div class="ls-level" title="Microphone level"><i></i></div>
+        </div>
+      </div>
+      <div class="sheet-scroll" id="sheet-scroll" style="display:none"><div id="sheet-pages"></div></div>
+      <div class="pl-count" id="pl-count"></div>
+      <div class="stage-bottom" id="stage-bottom">
+        <div class="stage-info">
+          <div class="pl-goal" id="pl-goal"></div>
+          <div class="pl-tempo" id="pl-tempo">
+            <button onclick="adjustBpm(-5)">&minus;5</button>
+            <span><b id="pl-bpm">100</b><small id="pl-sig">4/4</small></span>
+            <button onclick="adjustBpm(5)">+5</button>
+          </div>
+        </div>
+        <div class="stage-lane" id="stage-lane"><div class="strum-lane" id="strum-lane"></div></div>
+      </div>
+      <div class="strum-chords" id="strum-chordstrip"></div>
     </div>
+    <input type="file" id="sheet-file" accept="application/pdf,image/*" style="display:none" onchange="importSheet(this.files[0]); this.value=''">
 
+    <div class="drawer-scrim" id="drawer-scrim" onclick="closeDrawer()"></div>
+    <aside class="drawer" id="drawer" aria-label="Options">
+      <div class="dr-head"><span class="label" style="margin:0">Options</span><button class="pa-close" onclick="closeDrawer()" aria-label="Close">&times;</button></div>
+
+      <div class="dr-sec">
+        <div class="dr-title">Tempo</div>
+        <div class="metro-bpm-row" style="margin-bottom:8px">
+          <button class="sig-step" onclick="adjustBpm(-5)">&minus;5</button>
+          <input type="number" id="dr-bpm" class="sig-num" min="20" max="400" inputmode="numeric" onfocus="this.select()" onchange="setBpm(this.value)" onkeydown="if(event.key==='Enter')this.blur()">
+          <button class="sig-step" onclick="adjustBpm(5)">+5</button>
+          <span class="input-label" style="margin:0">BPM</span>
+        </div>
+        <div class="metro-row">
+          <span class="input-label">Time signature</span>
+          <div class="sig-pick" style="margin:0">
+            <button class="sig-step" onclick="stepNumerator(-1)">&minus;</button>
+            <input type="number" id="dr-num" class="sig-num" min="1" max="32" inputmode="numeric" onfocus="this.select()" onchange="setNumerator(this.value)" onkeydown="if(event.key==='Enter')this.blur()">
+            <button class="sig-step" onclick="stepNumerator(1)">+</button>
+            <span class="sig-slash">/</span>
+            <select id="dr-den" onchange="setDenominator(Number(this.value))"><option>2</option><option>4</option><option>8</option><option>16</option></select>
+          </div>
+        </div>
+        <div class="metro-row">
+          <span class="input-label">Count-in before playing</span>
+          <div class="metro-pills" id="dr-countin"></div>
+        </div>
+      </div>
+
+      <div class="dr-sec">
+        <div class="dr-title">Timing coach</div>
+        <div class="metro-opt" style="border-top:none;padding-top:0">
+          <div>Listen while playing<small>Start turns the microphone on and Stop turns it off. It scores every bar for timing.</small></div>
+          <label class="sw"><input type="checkbox" id="ls-on" onchange="setListenAuto(this.checked)"><span class="sw-track"></span><span class="sw-thumb"></span></label>
+        </div>
+        <div id="ls-body" style="display:none">
+          <div class="ls-key"><span><b style="background:var(--green)"></b>on time</span><span><b style="background:#5a8fc8"></b>ahead</span><span><b style="background:var(--amber)"></b>behind</span><span><b style="background:var(--red)"></b>way off</span><span><b style="background:var(--bg3);border:1px solid var(--border2)"></b>not heard</span></div>
+          <div class="ls-map" id="ls-map"></div>
+          <div class="sheet-status" id="ls-summary"></div>
+          <div class="sheet-status" id="ls-cal" style="margin-top:6px"></div>
+          <div class="sheet-status" id="ls-status"></div>
+          <div class="sheet-btns" style="margin-top:8px"><button class="metro-tap" onclick="calibrateListen()">Calibrate</button></div>
+          <div class="metro-opt">
+            <div>Mute the app's guitar while listening<small>Only the beat click plays, so the microphone hears just you. Headphones work best.</small></div>
+            <label class="sw"><input type="checkbox" id="ls-mute" onchange="setListenOpt('muteGuitar', this.checked)"><span class="sw-track"></span><span class="sw-thumb"></span></label>
+          </div>
+        </div>
+      </div>
+
+      <div class="dr-sec">
+        <div class="dr-title">On screen</div>
+        <div class="metro-opt" style="border-top:none;padding-top:0"><div>Practice goal<small>Today's sessions and the running session time, at the bottom</small></div>
+          <label class="sw"><input type="checkbox" id="pl-show-goal" onchange="setPlayOpt('showGoal', this.checked)"><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
+        <div class="metro-opt"><div>Tempo control<small>−5 / BPM / +5 at the bottom</small></div>
+          <label class="sw"><input type="checkbox" id="pl-show-tempo" onchange="setPlayOpt('showTempo', this.checked)"><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
+        <div class="metro-opt"><div>Strum pattern<small>The row of arrows at the bottom</small></div>
+          <label class="sw"><input type="checkbox" id="pl-show-lane" onchange="setPlayOpt('showLane', this.checked)"><span class="sw-track"></span><span class="sw-thumb"></span></label></div>
+      </div>
+
+      <div class="dr-sec">
+        <div class="dr-title">This sheet</div>
+          <div class="metro-row">
+            <span class="input-label">Song name</span>
+            <input type="text" id="sheet-name" class="strum-chords-in" placeholder="Used for your practice log" maxlength="80"
+                   onchange="setSheetName(this.value)" onkeydown="if(event.key==='Enter')this.blur()">
+          </div>
+          <div class="input-label">Chord sheet</div>
+          <div class="sheet-btns">
+            <button class="metro-tap" onclick="document.getElementById('sheet-file').click()">Open another sheet</button>
+            <button class="metro-tap" id="sheet-selbtn" onclick="toggleSheetSelect()" style="display:none">Select strum strip</button>
+            <button class="metro-tap" id="sheet-clear" onclick="closeTab(activeTab)" style="display:none">Close this sheet</button>
+          </div>
+        <div class="sheet-read" id="sheet-read">
+          <span class="input-label" style="margin:0">Cells</span>
+          <input type="number" id="sheet-cells" min="1" max="32" inputmode="numeric">
+          <span class="input-label" style="margin:0">Time sig</span>
+          <input type="text" id="sheet-sig" placeholder="4/4" maxlength="5">
+          <button class="metro-play" onclick="readSheetSelection()" style="min-width:0">Read pattern</button>
+        </div>
+        <div class="sheet-status" id="sheet-status">Import a chord sheet (PDF or image).</div>
+      </div>
+
+      <div class="dr-sec">
+        <div class="dr-title">Strum pattern</div>
+      <div class="input-label">Tap a cell to paint it with</div>
+      <div class="metro-pills strum-brush" id="strum-brush"></div>
+
+      <div class="metro-row">
+        <span class="input-label">Cells per bar</span>
+        <div class="sig-pick" style="margin:0">
+          <button class="sig-step" onclick="stepStrumCells(-1)">&minus;</button>
+          <input type="number" id="strum-cells" class="sig-num" min="1" max="32" step="1" inputmode="numeric"
+                 onfocus="this.select()" onchange="setStrumCells(this.value)" onkeydown="if(event.key==='Enter')this.blur()">
+          <button class="sig-step" onclick="stepStrumCells(1)">+</button>
+        </div>
+      </div>
+      <div class="strum-hint" id="strum-hint"></div>
+
+      <div class="input-label">Presets</div>
+      <div class="metro-pills metro-presets" id="strum-presets"></div>
+
+      <div class="metro-row">
+        <span class="input-label">Chords</span>
+        <input type="text" id="strum-chords-in" class="strum-chords-in" placeholder="Filled from the sheet, or type G D Em Em" maxlength="400" autocapitalize="off" autocomplete="off" spellcheck="false"
+               onchange="setStrumChords(this.value)" onkeydown="if(event.key==='Enter')this.blur()">
+      </div>
+
+      <div class="metro-opt">
+        <div>Right-to-left sheet<small>Show the strip like a Persian sheet, and read imported sheets right to left</small></div>
+        <label class="sw"><input type="checkbox" id="strum-rtl" onchange="setStrumOpt('rtl', this.checked)"><span class="sw-track"></span><span class="sw-thumb"></span></label>
+      </div>
+      <div class="metro-opt">
+        <div>Beat click<small>Quiet metronome tick on each beat under the strumming</small></div>
+        <label class="sw"><input type="checkbox" id="strum-click" onchange="setStrumOpt('click', this.checked)"><span class="sw-track"></span><span class="sw-thumb"></span></label>
+      </div>
+      </div>
+
+      <div class="dr-sec">
+        <div class="dr-title">Go to</div>
+        <div class="dr-links">
+          <button class="dr-link" onclick="closeDrawer();showScreen('timer')">Practice timer</button><button class="dr-link" onclick="closeDrawer();showScreen('metronome')">Metronome</button><button class="dr-link" onclick="closeDrawer();showScreen('history')">Log</button><button class="dr-link" onclick="closeDrawer();showScreen('analytics')">Stats</button><button class="dr-link" onclick="closeDrawer();showScreen('settings')">Settings</button>
+          <button class="dr-link" onclick="toggleTheme()">Day / night</button>
+        </div>
+      </div>
+    </aside>
+  </section>
+
+  <!-- METRONOME (standalone) -->
+  <section class="screen" id="screen-metronome">
+    <p class="page-title">Metronome</p>
     <!-- METRONOME -->
     <div class="card metro-card" id="metro-card">
       <div class="metro-head">
@@ -503,140 +718,40 @@
         <div>Accents<small>Louder on beat 1, medium on each group start</small></div>
         <label class="sw"><input type="checkbox" id="metro-accent" onchange="setMetroOpt('accent', this.checked)"><span class="sw-track"></span><span class="sw-thumb"></span></label>
       </div>
-      <div class="metro-opt">
-        <div>Sync with practice timer<small>Starts and stops when you start and stop a session</small></div>
-        <label class="sw"><input type="checkbox" id="metro-sync" onchange="setMetroOpt('sync', this.checked)"><span class="sw-track"></span><span class="sw-thumb"></span></label>
-      </div>
+      <div class="sheet-status" style="margin-top:8px">Starting the metronome also starts a practice session; stopping it saves the session.</div>
     </div>
-    <!-- STRUMMING -->
-    <div class="card metro-card strum-card" id="strum-card">
-      <div class="metro-head">
-        <div class="label" style="margin:0">Strumming</div>
-        <div style="display:flex;gap:8px;align-items:center">
-          <button class="mic-btn" onclick="micButton()" aria-label="Timing coach"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
-          <button class="mic-btn full-btn" id="sheet-play" onclick="openPlayAlong()" style="display:none" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-          <button class="metro-play" id="strum-play" onclick="toggleStrum()">Start</button>
-        </div>
-      </div>
+  </section>
 
-      <!-- STAGE: the sheet with the chord and the strum pattern floating over it -->
-      <div class="strum-stage" id="strum-stage">
-        <div class="stage-top" id="stage-top">
-          <div class="strum-now" id="strum-now"></div>
-        <div id="ls-live" class="ls-live stage-coach" style="display:none">
-          <div class="ls-meter"><span class="ls-l">ahead</span><span class="ls-r">behind</span><div class="ls-needle"></div></div>
-          <div class="ls-read">Microphone off</div>
-          <div class="ls-score"></div>
-          <div class="ls-level" title="Microphone level"><i></i></div>
-        </div>
-        </div>
-        <div class="sheet-scroll" id="sheet-scroll" style="display:none"><div id="sheet-pages"></div></div>
-        <div class="stage-lane" id="stage-lane"><div class="strum-lane" id="strum-lane"></div></div>
-      </div>
-      <div class="strum-chords" id="strum-chordstrip"></div>
+  <!-- TIMER -->
+  <section class="screen" id="screen-timer">
+    <p class="page-title" id="greeting-title">Practice</p>
+    <p class="greeting-sub" id="greeting-sub"></p>
 
-      <div class="stage-bar">
-        <div class="metro-pills" id="sheet-zoom" style="display:none"></div>
-        <button class="metro-tap" id="sheet-import" onclick="document.getElementById('sheet-file').click()">Import PDF / image</button>
-      </div>
-        <input type="file" id="sheet-file" accept="application/pdf,image/*" style="display:none" onchange="importSheet(this.files[0]); this.value=''">
-        <div class="sheet-status" id="sheet-status">Import a chord sheet (PDF or image). The app reads the chords and the strum pattern, then follows along bar by bar.</div>
+    <div class="date-nav">
+      <label>Date</label>
+      <input type="date" id="view-date" onchange="onViewDateChange()">
+      <button class="date-nav-today" onclick="jumpToToday()">Today</button>
+      <button class="inject-btn" onclick="injectTestSession()">+ Full day</button>
+    </div>
+    <div class="readonly-badge" id="readonly-badge"></div>
 
-      <details class="strum-more" id="strum-more">
-        <summary>Options</summary>
-
-        <div class="more-sec">
-          <div class="metro-row">
-            <span class="input-label">Song name</span>
-            <input type="text" id="sheet-name" class="strum-chords-in" placeholder="Used for your practice log" maxlength="80"
-                   onchange="setSheetName(this.value)" onkeydown="if(event.key==='Enter')this.blur()">
-          </div>
-          <div class="input-label">Chord sheet</div>
-          <div class="sheet-btns">
-            <button class="metro-tap" onclick="document.getElementById('sheet-file').click()">Import another</button>
-            <button class="metro-tap" id="sheet-selbtn" onclick="toggleSheetSelect()" style="display:none">Select strum strip</button>
-            <button class="metro-tap" id="sheet-clear" onclick="clearSheet()" style="display:none">Remove sheet</button>
-          </div>
-        <div class="sheet-read" id="sheet-read">
-          <span class="input-label" style="margin:0">Cells</span>
-          <input type="number" id="sheet-cells" min="1" max="32" inputmode="numeric">
-          <span class="input-label" style="margin:0">Time sig</span>
-          <input type="text" id="sheet-sig" placeholder="4/4" maxlength="5">
-          <button class="metro-play" onclick="readSheetSelection()" style="min-width:0">Read pattern</button>
-        </div>
-        </div>
-
-        <div class="more-sec listen-box">
-          <div class="metro-opt" style="border-top:none;padding-top:0">
-            <div>Timing coach<small>Listens through the microphone and shows if you are ahead or behind</small></div>
-            <label class="sw"><input type="checkbox" id="ls-on" onchange="toggleListen(this.checked)"><span class="sw-track"></span><span class="sw-thumb"></span></label>
-          </div>
-        <div id="ls-body" style="display:none">
-          <div class="ls-key"><span><b style="background:var(--green)"></b>on time</span><span><b style="background:#5a8fc8"></b>ahead</span><span><b style="background:var(--amber)"></b>behind</span><span><b style="background:var(--red)"></b>way off</span><span><b style="background:var(--bg3);border:1px solid var(--border2)"></b>not heard</span></div>
-          <div class="ls-map" id="ls-map"></div>
-          <div class="sheet-status" id="ls-summary"></div>
-          <div class="sheet-status" id="ls-cal" style="margin-top:6px"></div>
-          <div class="sheet-status" id="ls-status"></div>
-          <div class="sheet-btns" style="margin-top:8px"><button class="metro-tap" onclick="calibrateListen()">Calibrate</button></div>
-          <div class="metro-opt">
-            <div>Mute the app's guitar while listening<small>Only the beat click plays, so the microphone hears just you. Headphones work best.</small></div>
-            <label class="sw"><input type="checkbox" id="ls-mute" onchange="setListenOpt('muteGuitar', this.checked)"><span class="sw-track"></span><span class="sw-thumb"></span></label>
-          </div>
-        </div>
-        </div>
-
-        <div class="more-sec">
-      <div class="input-label">Tap a cell to paint it with</div>
-      <div class="metro-pills strum-brush" id="strum-brush"></div>
-
-      <div class="metro-row">
-        <span class="input-label">Cells per bar</span>
-        <div class="sig-pick" style="margin:0">
-          <button class="sig-step" onclick="stepStrumCells(-1)">&minus;</button>
-          <input type="number" id="strum-cells" class="sig-num" min="1" max="32" step="1" inputmode="numeric"
-                 onfocus="this.select()" onchange="setStrumCells(this.value)" onkeydown="if(event.key==='Enter')this.blur()">
-          <button class="sig-step" onclick="stepStrumCells(1)">+</button>
-        </div>
-      </div>
-      <div class="strum-hint" id="strum-hint"></div>
-
-      <div class="input-label">Presets</div>
-      <div class="metro-pills metro-presets" id="strum-presets"></div>
-
-      <div class="metro-row">
-        <span class="input-label">Chords</span>
-        <input type="text" id="strum-chords-in" class="strum-chords-in" placeholder="Filled from the sheet, or type G D Em Em" maxlength="400" autocapitalize="off" autocomplete="off" spellcheck="false"
-               onchange="setStrumChords(this.value)" onkeydown="if(event.key==='Enter')this.blur()">
-      </div>
-
-      <div class="metro-opt">
-        <div>Right-to-left sheet<small>Show the strip like a Persian sheet, and read imported sheets right to left</small></div>
-        <label class="sw"><input type="checkbox" id="strum-rtl" onchange="setStrumOpt('rtl', this.checked)"><span class="sw-track"></span><span class="sw-thumb"></span></label>
-      </div>
-      <div class="metro-opt">
-        <div>Beat click<small>Quiet metronome tick on each beat under the strumming</small></div>
-        <label class="sw"><input type="checkbox" id="strum-click" onchange="setStrumOpt('click', this.checked)"><span class="sw-track"></span><span class="sw-thumb"></span></label>
-      </div>
-        </div>
-      </details>
+    <div class="timer-hero">
+      <div class="timer-display" id="timer-display">00:00</div>
+      <div class="timer-speed-badge" id="speed-badge"></div>
+      <div class="timer-sub" id="timer-sub">ready to play</div>
+      <button class="timer-btn start" id="timer-btn" onclick="toggleTimer()">
+        <svg id="timer-icon" viewBox="0 0 24 24">
+          <polygon class="play-icon" points="6,3 20,12 6,21"/>
+        </svg>
+      </button>
     </div>
 
-    <!-- PLAY ALONG (full screen: sheet + strumming) -->
-    <div class="playalong" id="playalong">
-      <div class="pa-side">
-        <button class="pa-close" onclick="closePlayAlong()" aria-label="Close">&times;</button>
-        <div class="pa-bpm">
-          <button onclick="adjustBpm(-5)">&minus;5</button>
-          <div style="text-align:center;line-height:1"><span id="pa-bpm">100</span><br><small>BPM</small></div>
-          <button onclick="adjustBpm(5)">+5</button>
-        </div>
-        <div class="metro-pills" id="pa-zoom-slot"></div>
-        <button class="mic-btn" onclick="micButton()" aria-label="Timing coach"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
-        <button class="metro-tap cal-btn" onclick="calibrateListen()" style="display:none">Calibrate</button>
-        <button class="metro-play" id="pa-play" onclick="toggleStrum()">Start</button>
-      </div>
-      <div class="pa-main" id="pa-stage-slot"></div>
+    <div class="card">
+      <div class="label" id="slots-label">Today's sessions</div>
+      <div class="slots-grid" id="slots-grid"></div>
+      <div class="goal-bar-wrap"><div class="goal-bar-fill" id="goal-bar" style="width:0%"></div></div>
     </div>
+
   </section>
 
   <!-- HISTORY -->
@@ -708,6 +823,15 @@
         <input type="text" id="nickname-input" placeholder="e.g. Jimi" maxlength="30" oninput="saveNickname()">
         <div class="input-hint">Shows on the home screen greeting</div>
       </div>
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-title">Appearance</div>
+      <button class="btn" id="nav-theme" onclick="toggleTheme()" style="display:flex;align-items:center;gap:10px;justify-content:center">
+        <svg id="theme-icon" viewBox="0 0 24 24" width="18" height="18" style="stroke:currentColor;fill:none;stroke-width:1.5"><circle cx="12" cy="12" r="5"/></svg>
+        <span id="theme-label">Day</span> mode
+      </button>
+      <div class="input-hint" id="app-version"></div>
     </div>
 
     <div class="settings-section">
@@ -797,9 +921,17 @@
 </main>
 
 <nav>
-  <button class="nav-btn active" id="nav-timer" onclick="showScreen('timer')">
+  <button class="nav-btn active" id="nav-play" onclick="showScreen('play')">
+    <svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+    Play
+  </button>
+  <button class="nav-btn" id="nav-timer" onclick="showScreen('timer')">
     <svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><polyline points="12,9 12,13 14,15"/><line x1="9.5" y1="2" x2="14.5" y2="2"/></svg>
     Timer
+  </button>
+  <button class="nav-btn" id="nav-metronome" onclick="showScreen('metronome')">
+    <svg viewBox="0 0 24 24"><path d="M9 3h6l4 18H5z"/><path d="M12 15l5-9"/></svg>
+    Metro
   </button>
   <button class="nav-btn" id="nav-history" onclick="showScreen('history')">
     <svg viewBox="0 0 24 24"><path d="M4 6h16M4 10h16M4 14h12M4 18h8"/></svg>
@@ -812,10 +944,6 @@
   <button class="nav-btn" id="nav-settings" onclick="showScreen('settings')">
     <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
     Settings
-  </button>
-  <button class="nav-btn" id="nav-theme" onclick="toggleTheme()">
-    <svg id="theme-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-    <span id="theme-label">Day</span>
   </button>
 </nav>
 
@@ -922,13 +1050,22 @@ function exportCSV() {
 
 async function init() {
   loadLocal();
+  playLoad();
   loadConfig();
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+  mergeLocalSessions();
+  showScreen('play');
+  if ('serviceWorker' in navigator) {
+    // always check for a new version; when a new service worker takes over, reload once so it shows
+    navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
+    let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded && !metroRunning && !timerRunning) { reloaded = true; location.reload(); } });
+  }
   document.getElementById('view-date').value = todayStr();
   updateGoalPreview();
   updateSpeedPreview();
   await fetchSessions();
   renderAll();
+  renderPlayGoal();
 }
 
 function loadLocal() {
@@ -985,6 +1122,13 @@ function loadConfig() {
   } catch {}
 }
 
+function localSessionsGet() { try { return JSON.parse(localStorage.getItem('gp_sessions_local') || '[]'); } catch { return []; } }
+function localSessionsAdd(x) { if (x.test) return; const a = localSessionsGet(); a.push(x); try { localStorage.setItem('gp_sessions_local', JSON.stringify(a.slice(-200))); } catch {} }
+function localSessionsMark(id) { const a = localSessionsGet().map(x => x.id === id ? Object.assign(x, { synced: true }) : x); try { localStorage.setItem('gp_sessions_local', JSON.stringify(a)); } catch {} }
+function mergeLocalSessions() {
+  const have = new Set(sessions.map(x => x.id));
+  localSessionsGet().forEach(x => { if (!have.has(x.id)) sessions.push(x); });
+}
 async function fetchSessions() {
   if (!cfg.repo) return;
   try {
@@ -997,6 +1141,7 @@ async function fetchSessions() {
     runsMergeRemote(data.filter(s => s.kind === 'run'));
     renderSongs();
     sessions = [...remote, ...localTest];
+    mergeLocalSessions();
     const goalsEntry = data.find(s => s.id === '__goals__');
     if (goalsEntry) {
       goals = Object.assign({ sessions:5, minutes:10, seconds:0 }, {
@@ -1018,10 +1163,12 @@ function showScreen(name) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
   document.getElementById('screen-' + name).classList.add('active');
-  document.getElementById('nav-'    + name).classList.add('active');
+  const nb = document.getElementById('nav-' + name); if (nb) nb.classList.add('active');
+  document.body.classList.toggle('on-play', name === 'play');
   if (name === 'analytics') renderAnalytics();
   if (name === 'history')   renderHistory();
   if (name === 'timer')     renderTimerScreen();
+  if (name === 'play')      renderPlayGoal();
 }
 
 // ── TIMER ──
@@ -1195,7 +1342,7 @@ function metroLoad() {
   metro.volume = clampInt(metro.volume, 5, 100, 60);
   if (parseGroups(metro.group, metro.beats) === null) metro.group = '';
   document.getElementById('metro-accent').checked = !!metro.accent;
-  document.getElementById('metro-sync').checked   = !!metro.sync;
+  metro.sync = false;
   document.getElementById('metro-volume').value   = metro.volume;
   strumLoad();
   renderMetro();
@@ -1278,6 +1425,7 @@ function renderMetro() {
   dotBox.innerHTML = dots;
   dotBox.classList.toggle('dense', metro.beats > 12);
 
+  renderTempoUI();
   const btn = document.getElementById('metro-play');
   const plain = metroRunning && !strum.on;
   btn.textContent = plain ? 'Stop' : 'Start';
@@ -1290,7 +1438,7 @@ function setBpm(v) {
   const n = Math.round(Number(v));
   if (isFinite(n) && String(v).trim() !== '') metro.bpm = Math.min(METRO_MAX, Math.max(METRO_MIN, n));
   document.getElementById('metro-bpm-input').value = metro.bpm;          // reverts bad or empty input
-  const pb = document.getElementById('pa-bpm'); if (pb) pb.textContent = metro.bpm;
+  renderTempoUI();
   document.getElementById('metro-slider').value    = Math.min(240, Math.max(30, metro.bpm));
   metroSave();                                                            // takes effect on the next beat
   runTempoChanged();
@@ -1345,10 +1493,12 @@ function tapTempo() {
 
 // ── engine ──
 function toggleMetronome() {
-  if (metroRunning && !strum.on) { stopMetronome(); return; }
+  if (metroRunning && !strum.on) { stopMetronome(); endSessionIfMusic(); return; }
   if (metroRunning) stopMetronome();
   strum.on = false;
+  unlockAudio();
   startMetronome();
+  startSessionForMusic();
 }
 
 function startMetronome() {
@@ -1366,6 +1516,7 @@ function startMetronome() {
 }
 
 function stopMetronome() {
+  countLeft = 0; hideCountAt(0);
   if (listen.on && micProc) lsFinish();
   runEnd();
   clearInterval(metroTimer);
@@ -1382,7 +1533,14 @@ function metroScheduler() {
   // Background tabs throttle timers to ~1s, so look further ahead when hidden.
   const ahead = document.hidden ? 1.5 : 0.12;
   while (metroNextTime < audioCtx.currentTime + ahead) {
-    if (strum.on) {
+    if (strum.on && countLeft > 0) {                 // count-in clicks before the first bar
+      const i = countTotal - countLeft;
+      metroClick(metroNextTime, i % metro.beats, 1, true);
+      showCount(metroNextTime, countLeft);
+      countLeft--;
+      metroNextTime += 60 / metro.bpm;
+      if (!countLeft) hideCountAt(metroNextTime);
+    } else if (strum.on) {
       strumTick(metroNextTime);
       metroNextTime += strumStepSeconds();
     } else {
@@ -1744,12 +1902,8 @@ function renderStrum() {
     document.getElementById('strum-now').innerHTML = '<span class="strum-bar">Ready</span>';
   }
   const runningHere = metroRunning && strum.on;
-  ['strum-play', 'pa-play'].forEach(id => {
-    const btn = document.getElementById(id);
-    if (!btn) return;
-    btn.textContent = runningHere ? 'Stop' : 'Start';
-    btn.classList.toggle('on', runningHere);
-  });
+  const btn = document.getElementById('pl-start');
+  if (btn) { btn.textContent = runningHere ? 'Stop' : 'Start'; btn.classList.toggle('on', runningHere); }
 }
 
 function flashStrum(cell, bar, chord, nChords, beatIdx) {
@@ -1800,12 +1954,7 @@ function setStrumOpt(key, val) {
   if (key === 'rtl' && sheetPages.length) applySheetAnalysis(sheetPages.map(p => p.src));
 }
 
-function toggleStrum() {
-  if (metroRunning && strum.on) { stopMetronome(); return; }
-  if (metroRunning) stopMetronome();
-  strum.on = true;
-  startMetronome();
-}
+function toggleStrum() { playToggle(); }
 
 // ── reading a strum strip from an image ──
 // img = { data, width, height } (RGBA, like canvas ImageData). Returns { cells, info } in the order
@@ -1922,18 +2071,7 @@ async function idbDel(k) {
   return new Promise((res, rej) => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').delete(k); tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
 }
 
-async function sheetLoad() {
-  try {
-    let saved = await idbGet('pages');
-    if (saved && saved.length && typeof saved[0] !== 'string') saved = await Promise.all(saved.map(readAsDataURL));
-    if (saved && saved.length) {
-      sheetBars = (await idbGet('bars')) || [];
-      sheetName = (await idbGet('name')) || '';
-      document.getElementById('sheet-name').value = sheetName;
-      setSheetPages(saved, sheetBars.length ? `Sheet loaded: ${sheetBars.length} bars. Press Start; tap a bar to start from there.` : 'Sheet loaded.');
-    }
-  } catch {}
-}
+async function sheetLoad() { await tabsLoad(); }
 // pages are kept as data: URLs (not blob: URLs, which some viewers block)
 function setSheetPages(srcs, msg) {
   sheetPages = srcs.map(src => ({ src }));
@@ -1946,13 +2084,11 @@ function renderSheet() {
   const has = sheetPages.length > 0;
   document.getElementById('sheet-scroll').style.display = has ? '' : 'none';
   document.getElementById('strum-stage').classList.toggle('has-sheet', has);
-  document.getElementById('sheet-import').style.display = has ? 'none' : '';
   document.getElementById('sheet-zoom').style.display = has ? '' : 'none';
   document.getElementById('sheet-selbtn').style.display = has ? '' : 'none';
   document.getElementById('sheet-clear').style.display = has ? '' : 'none';
-  document.getElementById('sheet-play').style.display = has ? '' : 'none';
   document.getElementById('sheet-zoom').innerHTML =
-    `<button class="wpill zoom-btn" onclick="setSheetZoom(sheetZoom % 4 + 1)" title="Zoom the sheet">Zoom ${sheetZoom}×</button>`;
+    `<button class="wpill zoom-btn" onclick="setSheetZoom(sheetZoom % 4 + 1)" title="Zoom the sheet (tap to change)">${sheetZoom}×</button>`;
   const sc = document.getElementById('sheet-scroll');
   sc.classList.toggle('selecting', sheetSelecting);
   const btn = document.getElementById('sheet-selbtn');
@@ -2027,7 +2163,15 @@ async function importSheet(file) {
   const status = document.getElementById('sheet-status');
   try {
     status.textContent = 'Reading ' + file.name + '…';
-    setSheetName(file.name.replace(/\.[a-z0-9]+$/i, '').replace(/_+/g, ' ').trim());
+    showToast('Opening ' + file.name + '…');
+    if (metroRunning) stopMusic(true);
+    saveTabState();
+    prevTabForImport = activeTab;
+    const nm = file.name.replace(/\.[a-z0-9]+$/i, '').replace(/_+/g, ' ').trim() || 'Song';
+    activeTab = 't' + Date.now();
+    tabs.push({ id: activeTab, name: nm });
+    sheetName = nm; document.getElementById('sheet-name').value = nm;
+    renderTabs();
     const blobs = [];
     if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
       const lib = await ensurePdfJs();
@@ -2055,12 +2199,17 @@ async function importSheet(file) {
       ctx.drawImage(img, 0, 0, c.width, c.height);
       blobs.push(canvasData(c, 0.92));
     }
-    try { await idbSet('pages', blobs); } catch {}
+    try { await idbSet('sheet:' + activeTab, { pages: blobs, bars: [] }); } catch {}
     sheetBars = [];
     setSheetPages(blobs, 'Reading the sheet…');
     await applySheetAnalysis(blobs);
+    idbSet('tabs', tabs).catch(() => {}); idbSet('active', activeTab).catch(() => {});
   } catch (err) {
     status.textContent = 'Could not import: ' + (err && err.message ? err.message : err);
+    showToast('Could not open that file');
+    tabs = tabs.filter(t => t.id !== activeTab);
+    activeTab = prevTabForImport;
+    if (activeTab) openTab(activeTab, true); else { setSheetPages([], ''); renderTabs(); }
   }
 }
 
@@ -2099,17 +2248,14 @@ async function applySheetAnalysis(blobs) {
     parts.push('strum ' + strum.cells.map(c => ({ D: '↓', U: '↑', '-': '·' })[c.k] + (c.a ? '!' : '')).join(' '));
     parts.push(sig.join('/'));
   } else parts.push('strum strip not found (use "Select strum strip")');
-  try { await idbSet('bars', bars); } catch {}
+  try { await idbSet('sheet:' + activeTab, { pages: sheetPages.map(p => p.src), bars }); } catch {}
+  saveTabState();
   strumSave(); renderStrum(); renderSheet();
-  status.textContent = 'Read ' + parts.join(' · ') + '. Press Start, or Full screen. Tap any bar on the sheet to start from there.';
+  status.textContent = 'Read ' + parts.join(' · ') + '. Press Start. Tap any bar on the sheet to start from there.';
+  showToast('Read ' + parts.slice(0, 1).join('') + (strip ? ' · strum pattern found' : ''));
 }
 
-async function clearSheet() {
-  try { await idbDel('pages'); await idbDel('bars'); await idbDel('name'); } catch {}
-  sheetName = ''; document.getElementById('sheet-name').value = '';
-  sheetBars = [];
-  setSheetPages([], 'Sheet removed.');
-}
+async function clearSheet() { if (activeTab) await closeTab(activeTab); }
 
 async function readSheetSelection() {
   if (!sheetSel) { showToast('Select the strum strip first'); return; }
@@ -2481,35 +2627,12 @@ function sheetFollow(bar) {
   const r = hl.getBoundingClientRect(), s = sc.getBoundingClientRect();
   const st = document.getElementById('strum-stage');
   const topH = st.classList.contains('has-sheet') ? document.getElementById('stage-top').offsetHeight + 8 : 0;
-  const lane = document.getElementById('stage-lane');
+  const lane = document.getElementById('stage-bottom');
   const botH = st.classList.contains('has-sheet') ? lane.offsetHeight + 8 : 0;
   const top = sc.scrollTop + (r.top - s.top) - topH - (sc.clientHeight - topH - botH - r.height) / 2;
   const left = sc.scrollLeft + (r.left - s.left) - (sc.clientWidth - r.width) / 2;
   sc.scrollTo({ top: Math.max(0, top), left: Math.max(0, left), behavior: 'smooth' });
 }
-// ── full-screen play-along: the sheet, lane and readout move into the overlay while it is open ──
-const paHome = {};
-function paMove(id, slot) {
-  const el = document.getElementById(id);
-  if (!paHome[id]) { paHome[id] = document.createElement('span'); paHome[id].style.display = 'none'; el.parentNode.insertBefore(paHome[id], el); }
-  document.getElementById(slot).appendChild(el);
-}
-function paRestore(id) { const el = document.getElementById(id), h = paHome[id]; if (h) h.parentNode.insertBefore(el, h); }
-function openPlayAlong() {
-  paMove('strum-stage', 'pa-stage-slot');
-  paMove('sheet-zoom', 'pa-zoom-slot');
-  document.getElementById('pa-bpm').textContent = metro.bpm;
-  document.getElementById('playalong').classList.add('show');
-  document.body.style.overflow = 'hidden';
-  renderStrum();
-  sheetFollow(metroRunning && strum.on ? Math.floor(strumStep / strum.cells.length) : sheetStartBar);
-}
-function closePlayAlong() {
-  ['strum-stage', 'sheet-zoom'].forEach(paRestore);
-  document.getElementById('playalong').classList.remove('show');
-  document.body.style.overflow = '';
-}
-
 // tap a bar on the sheet to play from there
 function sheetTapBar(e, page, img) {
   if (sheetSelecting || !sheetFollowOk()) return;
@@ -2529,7 +2652,7 @@ let sheetStartBar = 0;
 // whether the player is ahead (rushing) or behind (dragging). Only timing is judged, not the chords.
 // Audio path: mic → 2× highpass 4 kHz (the strum attack; cuts the ringing chord and the click)
 //             → ScriptProcessor (works everywhere, no worklet module to load) → silent sink.
-let listen = { on: false, latency: null, muteGuitar: true };
+let listen = { on: false, auto: true, latency: null, muteGuitar: true };
 let micStream = null, micNodes = [], micProc = null;
 let lsDet = null, lsEvents = [], lsBars = new Map(), lsRecent = [], lsLastOnset = -1, lsExtra = 0, lsCal = null;
 let lsPlainBar = 0, lsLevelVal = 0, lsUiTimer = null;
@@ -2540,11 +2663,12 @@ function listenLoad() {
     const s = JSON.parse(localStorage.getItem('gp_listen') || '{}');
     if (typeof s.latency === 'number') listen.latency = s.latency;
     if (typeof s.muteGuitar === 'boolean') listen.muteGuitar = s.muteGuitar;
+    if (typeof s.auto === 'boolean') listen.auto = s.auto;
   } catch {}
   document.getElementById('ls-mute').checked = listen.muteGuitar;
   renderListen();
 }
-function listenSave() { localStorage.setItem('gp_listen', JSON.stringify({ latency: listen.latency, muteGuitar: listen.muteGuitar })); }
+function listenSave() { localStorage.setItem('gp_listen', JSON.stringify({ latency: listen.latency, muteGuitar: listen.muteGuitar, auto: listen.auto })); }
 
 // ── onset detector ──
 // Works on the 4 kHz+ band: the pick/string attack of every strum is bright and short there, while the
@@ -2699,7 +2823,8 @@ function lsSummary() {
 function lsFinish() {
   lsFinalize(Infinity);
   const s = lsSummary();
-  if (s) { document.getElementById('ls-summary').textContent = s; showToast(`Score ${songScore()}/100 · ${s.split(' · ').slice(2, 3).join('')}`); }
+  lastScoreMsg = '';
+  if (s) { document.getElementById('ls-summary').textContent = s; lastScoreMsg = `Score ${songScore()}/100 · ${s.split(' · ').slice(2, 3).join('')}`; showToast(lastScoreMsg); }
 }
 
 // ── live meter ──
@@ -2723,10 +2848,13 @@ function renderListenMeter() {
 }
 
 function renderListen() {
-  document.getElementById('ls-on').checked = listen.on;
-  document.querySelectorAll('.mic-btn:not(.full-btn)').forEach(b => { b.classList.toggle('on', listen.on); b.title = listen.on ? 'Timing coach on: tap to turn off' : 'Turn on the timing coach (microphone)'; });
+  document.getElementById('ls-on').checked = listen.auto;
+  document.querySelectorAll('.mic-btn:not(.full-btn)').forEach(b => {
+    b.classList.toggle('on', listen.auto); b.classList.toggle('live', listen.on);
+    b.title = listen.auto ? 'Listening while playing is on (tap to turn off)' : 'Listen to my playing and score my timing';
+  });
   document.querySelectorAll('.cal-btn').forEach(b => { b.style.display = listen.on ? '' : 'none'; b.textContent = listen.latency === null ? 'Calibrate (needed)' : 'Calibrate'; });
-  document.getElementById('ls-body').style.display = listen.on ? '' : 'none';
+  document.getElementById('ls-body').style.display = '';
   document.querySelectorAll('.ls-live').forEach(e => { e.style.display = listen.on ? '' : 'none'; });
   const cal = document.getElementById('ls-cal');
   cal.textContent = listen.latency === null ? 'Not calibrated yet: tap Calibrate once (results will be off until then).'
@@ -2735,10 +2863,13 @@ function renderListen() {
 }
 
 // ── microphone ──
-async function micButton() {
-  const on = !listen.on;
-  await toggleListen(on);
-  if (on && listen.on && listen.latency === null) showToast('Tap Calibrate once so the timing is measured correctly');
+async function micButton() { setListenAuto(!listen.auto); }
+async function setListenAuto(on) {
+  listen.auto = on; listenSave();
+  if (on && listen.latency === null) showToast('Listening on. Calibrate once in the menu (☰) for accurate timing.');
+  else showToast(on ? 'Listening while playing: on' : 'Listening while playing: off');
+  if (metroRunning && strum.on) await toggleListen(on);      // apply right away while playing
+  renderListen();
 }
 async function toggleListen(on) {
   if (!on) { stopMic(); listen.on = false; renderListen(); return; }
@@ -2849,7 +2980,7 @@ function songName() {
 }
 function setSheetName(v) {
   sheetName = String(v || '').trim().slice(0, 80);
-  try { idbSet('name', sheetName); } catch {}
+  const t = tabs.find(t => t.id === activeTab); if (t && sheetName) { t.name = sheetName; idbSet('tabs', tabs).catch(() => {}); renderTabs(); }
   document.getElementById('sheet-name').value = sheetName;
   renderSongs();
 }
@@ -2997,11 +3128,198 @@ function songChart(rs) {
     <div class="ls-key" style="margin-top:4px"><span><b style="background:var(--green)"></b>±30 ms or less</span><span><b style="background:var(--amber)"></b>±31–60</span><span><b style="background:var(--red)"></b>over 60</span><span><b style="background:var(--muted)"></b>no mic</span></div>`;
 }
 
+// ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
+const APP_VERSION = '2026-11-28';
+let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
+let activeTab = null, prevTabForImport = null;
+let countLeft = 0, countTotal = 0, countTimers = [];
+let timerByMusic = false, lastScoreMsg = '';
+let playOpts = { showGoal: true, showTempo: true, showLane: true, countIn: 1 };
+
+function tabState() {
+  return { cells: strumString(strum.cells), chords: strum.chords, beats: metro.beats, denom: metro.denom, bpm: metro.bpm, byLen: strum.byLen || {} };
+}
+function saveTabState() {
+  const t = tabs.find(t => t.id === activeTab);
+  if (!t) return;
+  Object.assign(t, tabState());
+  if (sheetName) t.name = sheetName;
+  idbSet('tabs', tabs).catch(() => {});
+}
+async function tabsLoad() {
+  try {
+    tabs = (await idbGet('tabs')) || [];
+    activeTab = await idbGet('active');
+    if (!tabs.length) {                                   // one-time move of the single sheet from earlier versions
+      let pages = await idbGet('pages');
+      if (pages && pages.length) {
+        if (typeof pages[0] !== 'string') pages = await Promise.all(pages.map(readAsDataURL));
+        const id = 't' + Date.now();
+        await idbSet('sheet:' + id, { pages, bars: (await idbGet('bars')) || [] });
+        tabs = [Object.assign({ id, name: (await idbGet('name')) || 'Song' }, tabState())];
+        activeTab = id;
+        await idbSet('tabs', tabs); await idbSet('active', id);
+        idbDel('pages').catch(() => {}); idbDel('bars').catch(() => {}); idbDel('name').catch(() => {});
+      }
+    }
+  } catch { tabs = []; }
+  if (!tabs.find(t => t.id === activeTab)) activeTab = tabs.length ? tabs[tabs.length - 1].id : null;
+  if (activeTab) await openTab(activeTab, true);
+  else { setSheetPages([], ''); renderTabs(); }
+}
+async function openTab(id, initial) {
+  if (!initial && id === activeTab) return;
+  if (!initial) { saveTabState(); if (metroRunning && strum.on) { stopMusic(true); showToast('Press Start to play the new sheet; your session keeps running'); } }
+  const t = tabs.find(t => t.id === id);
+  if (!t) return;
+  activeTab = id;
+  idbSet('active', id).catch(() => {});
+  let rec = null;
+  try { rec = await idbGet('sheet:' + id); } catch {}
+  rec = rec || { pages: [], bars: [] };
+  sheetBars = rec.bars || [];
+  sheetName = t.name || '';
+  document.getElementById('sheet-name').value = sheetName;
+  if (t.cells) strum.cells = strumParse(t.cells);
+  if (typeof t.chords === 'string') { strum.chords = t.chords; document.getElementById('strum-chords-in').value = t.chords; }
+  strum.byLen = t.byLen || {};
+  if (t.beats) setSignature(t.beats, t.denom || 4, true);
+  if (t.bpm) setBpm(t.bpm);
+  strumStep = 0; sheetStartBar = 0;
+  setSheetPages(rec.pages || [], sheetBars.length ? `${sheetBars.length} bars. Press Start; tap any bar on the sheet to start from there.` : '');
+  strumSave(); renderStrum(); renderTabs();
+}
+async function closeTab(id) {
+  const t = tabs.find(t => t.id === id);
+  if (!t || !confirm(`Close "${t.name}"? Its practice history is kept.`)) return;
+  if (id === activeTab && metroRunning && strum.on) stopMusic(true);
+  tabs = tabs.filter(x => x.id !== id);
+  idbDel('sheet:' + id).catch(() => {});
+  idbSet('tabs', tabs).catch(() => {});
+  if (id === activeTab) {
+    activeTab = null; sheetName = ''; sheetBars = [];
+    if (tabs.length) await openTab(tabs[tabs.length - 1].id, true);
+    else { idbDel('active').catch(() => {}); document.getElementById('sheet-name').value = ''; setSheetPages([], ''); renderStrum(); }
+  }
+  renderTabs();
+}
+function renderTabs() {
+  const box = document.getElementById('pl-tabs');
+  if (!box) return;
+  box.innerHTML = tabs.map(t =>
+    `<button class="pl-tab ${t.id === activeTab ? 'active' : ''}" onclick="openTab('${t.id}')" title="${esc(t.name)}"><span>${esc(t.name)}</span><i onclick="event.stopPropagation();closeTab('${t.id}')" aria-label="Close">×</i></button>`
+  ).join('') + `<button class="pl-tab add" onclick="document.getElementById('sheet-file').click()" title="Open a sheet">+ Sheet</button>`;
+  const a = box.querySelector('.pl-tab.active'); if (a) a.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+
+// ── one Start: count-in → strumming (+ listening) → practice session ──
+async function playToggle() {
+  if (metroRunning && strum.on) { stopMusic(false); return; }
+  unlockAudio();                                   // inside the tap, before anything async (iPhone/iPad)
+  if (metroRunning) stopMetronome();
+  strum.on = true;
+  if (listen.auto && !micProc) await toggleListen(true);
+  countTotal = countLeft = Math.max(0, playOpts.countIn) * metro.beats;
+  if (sheetFollowOk()) sheetFollow(sheetStartBar);
+  startMetronome();
+  startSessionForMusic();
+  checkSoundRunning();
+}
+function stopMusic(keepSession) {
+  if (metroRunning) stopMetronome();
+  if (listen.on) toggleListen(false);
+  if (!keepSession) endSessionIfMusic();
+  renderStrum();
+}
+function startSessionForMusic() {
+  if (timerRunning) return;
+  startTimer(true);
+  timerByMusic = true;
+}
+function endSessionIfMusic() {
+  if (timerRunning && timerByMusic) stopTimer();
+  timerByMusic = false;
+}
+// if the audio clock is not moving shortly after Start, the browser is still blocking sound
+function checkSoundRunning() {
+  if (!audioCtx) return;
+  const t0 = audioCtx.currentTime;
+  setTimeout(() => {
+    if (metroRunning && audioCtx && audioCtx.currentTime === t0) {
+      audioCtx.resume().catch(() => {});
+      showToast('Sound is blocked by the browser: tap Stop, then Start again');
+    }
+  }, 700);
+}
+
+// count-in display ("4 3 2 1"), timed to the clicks
+function showCount(t, n) {
+  const ms = Math.max(0, (t - audioCtx.currentTime) * 1000);
+  countTimers.push(setTimeout(() => {
+    const el = document.getElementById('pl-count');
+    el.innerHTML = `<b>${((n - 1) % metro.beats) + 1}</b><small>${n > metro.beats ? 'count-in' : 'get ready'}</small>`;
+    el.classList.add('show');
+  }, ms));
+}
+function hideCountAt(t) {
+  if (!t) { countTimers.forEach(clearTimeout); countTimers = []; document.getElementById('pl-count').classList.remove('show'); return; }
+  const ms = Math.max(0, (t - audioCtx.currentTime) * 1000);
+  countTimers.push(setTimeout(() => document.getElementById('pl-count').classList.remove('show'), ms));
+}
+
+// ── on-screen extras ──
+function playLoad() {
+  try { Object.assign(playOpts, JSON.parse(localStorage.getItem('gp_play') || '{}')); } catch {}
+  document.getElementById('pl-show-goal').checked = playOpts.showGoal;
+  document.getElementById('pl-show-tempo').checked = playOpts.showTempo;
+  document.getElementById('pl-show-lane').checked = playOpts.showLane;
+  const v = document.getElementById('app-version'); if (v) v.textContent = 'App version ' + APP_VERSION;
+  applyPlayOpts();
+}
+function setPlayOpt(k, v) { playOpts[k] = v; localStorage.setItem('gp_play', JSON.stringify(playOpts)); applyPlayOpts(); }
+function applyPlayOpts() {
+  const st = document.getElementById('strum-stage');
+  st.classList.toggle('hide-goal', !playOpts.showGoal);
+  st.classList.toggle('hide-tempo', !playOpts.showTempo);
+  st.classList.toggle('hide-lane', !playOpts.showLane);
+  document.getElementById('dr-countin').innerHTML = [[0, 'Off'], [1, '1 bar'], [2, '2 bars']].map(([n, l]) =>
+    `<button class="wpill ${playOpts.countIn === n ? 'active' : ''}" onclick="setPlayOpt('countIn', ${n})">${l}</button>`).join('');
+  renderPlayGoal();
+}
+function renderTempoUI() {
+  const b = document.getElementById('pl-bpm'); if (b) b.textContent = metro.bpm;
+  const g = document.getElementById('pl-sig'); if (g) g.textContent = `BPM · ${metro.beats}/${metro.denom}`;
+  const d = document.getElementById('dr-bpm'); if (d && document.activeElement !== d) d.value = metro.bpm;
+  const n = document.getElementById('dr-num'); if (n && document.activeElement !== n) n.value = metro.beats;
+  const s = document.getElementById('dr-den'); if (s) s.value = String(metro.denom);
+}
+function renderPlayGoal() {
+  const el = document.getElementById('pl-goal');
+  if (!el) return;
+  const today = todayStr(), thr = goalThresholdSec();
+  const ss = sessions.filter(s => s.date === today && !s.test);
+  const done = ss.filter(s => s.durationSec >= thr).length;
+  const n = Math.max(goals.sessions, ss.length + (timerRunning ? 1 : 0));
+  let boxes = '';
+  for (let i = 0; i < Math.min(n, 12); i++) {
+    const s = ss[i];
+    boxes += `<i class="${s ? (s.durationSec >= thr ? 'done' : 'part') : (i === ss.length && timerRunning ? 'now' : '')}"></i>`;
+  }
+  const vs = Math.floor(timerVirtualSec || 0);
+  const cur = timerRunning ? `${String(Math.floor(vs / 60)).padStart(2, '0')}:${String(vs % 60).padStart(2, '0')}` : '';
+  const goalTxt = thr > 0 ? ` / ${fmtGoalShort()}` : '';
+  el.innerHTML = `<div class="gb">${boxes}</div><span>${done}/${goals.sessions}</span>` +
+    (timerRunning ? `<span>${cur}<small>${goalTxt}</small></span>` : '<small>today</small>');
+}
+
+// ── side menu ──
+function openDrawer() { document.getElementById('drawer').classList.add('show'); document.getElementById('drawer-scrim').classList.add('show'); }
+function closeDrawer() { document.getElementById('drawer').classList.remove('show'); document.getElementById('drawer-scrim').classList.remove('show'); }
+
 function toggleTimer() { timerRunning ? stopTimer() : startTimer(); }
 
-function startTimer() {
-  playStartSound();
-  if (metro.sync && !metroRunning) startMetronome();
+function startTimer(fromMusic) {
+  if (!fromMusic) { playStartSound(); timerByMusic = false; }
   timerRunning    = true;
   timerStart      = Date.now();
   timerVirtualSec = 0;
@@ -3011,14 +3329,17 @@ function startTimer() {
   document.getElementById('timer-btn').className  = 'timer-btn stop running';
   document.getElementById('timer-sub').textContent = testMode ? 'test session running' : 'in session';
   document.getElementById('timer-icon').innerHTML  = '<rect class="stop-icon" x="5" y="5" width="14" height="14" rx="2"/>';
+  renderPlayGoal();
 }
 
+let lastGoalPaint = -1;
 function tickTimer() {
   const realElapsed   = (Date.now() - timerStart) / 1000;
   timerVirtualSec     = testMode ? realElapsed * testSpeed : realElapsed;
   const vs = Math.floor(timerVirtualSec);
   document.getElementById('timer-display').textContent =
     String(Math.floor(vs / 60)).padStart(2,'0') + ':' + String(vs % 60).padStart(2,'0');
+  if (vs !== lastGoalPaint) { lastGoalPaint = vs; renderPlayGoal(); }
 
   // Interval reminder
   if (reminder.enabled && reminder.intervalMin > 0) {
@@ -3037,7 +3358,8 @@ function tickTimer() {
 async function stopTimer() {
   clearInterval(timerInterval);
   timerInterval = null;
-  if (metro.sync && metroRunning) stopMetronome();
+  if (timerByMusic && metroRunning) { timerByMusic = false; stopMetronome(); if (listen.on) toggleListen(false); }
+  timerByMusic = false;
   const dur     = Math.floor(timerVirtualSec);
   timerRunning  = false; timerVirtualSec = 0;
   document.getElementById('timer-display').textContent = '00:00';
@@ -3046,6 +3368,7 @@ async function stopTimer() {
   document.getElementById('timer-sub').textContent = 'ready to play';
   document.getElementById('timer-icon').innerHTML  = '<polygon class="play-icon" points="6,3 20,12 6,21"/>';
 
+  renderPlayGoal();
   if (dur < 3) { showToast('Too short — keep going!'); return; }
   playStopSound();
 
@@ -3058,14 +3381,17 @@ async function stopTimer() {
     ...(testMode ? { test: true } : {})
   };
   sessions.push(session);
-  renderTimerScreen();
+  localSessionsAdd(session);
+  renderTimerScreen(); renderPlayGoal();
 
   if (testMode) {
     showToast(`Saved on ${formatDateLabel(sessionDate)} (test, ${testSpeed}× speed)`);
     return;
   }
   const ok = await apiSave('save', { session });
-  showToast(ok ? 'Session saved' : 'Saved locally — sync failed');
+  if (ok) localSessionsMark(session.id);
+  const sc = lastScoreMsg; lastScoreMsg = '';
+  showToast((ok ? `Session saved (${fmtDur(dur)})` : 'Saved on this device — sync failed') + (sc ? ' · ' + sc : ''));
 }
 
 // ── TEST MODE ──
