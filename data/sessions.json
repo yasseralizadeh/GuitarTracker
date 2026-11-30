@@ -448,5 +448,12 @@
     "date": "2026-11-29",
     "start": "2026-11-30T01:11:18.839Z",
     "durationSec": 301
+  },
+  {
+    "id": "__goals__",
+    "sessions": 5,
+    "minutes": 10,
+    "seconds": 0,
+    "updatedAt": 1796001643320
   }
 ]
