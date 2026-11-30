@@ -2363,7 +2363,7 @@ async function importSheet(file) {
     const isPdf = String.fromCharCode(...head) === '%PDF-' || file.type === 'application/pdf';
     if (isPdf) {
       const lib = await ensurePdfJs();
-      const pdf = await lib.getDocument({ data: await file.arrayBuffer(), verbosity: 0 }).promise;
+      const pdf = await lib.getDocument({ data: await file.arrayBuffer(), verbosity: 0, cMapUrl: PDFJS_BASE + 'cmaps/', cMapPacked: true, standardFontDataUrl: PDFJS_BASE + 'standard_fonts/' }).promise;
       const count = Math.min(pdf.numPages, 12);
       for (let i = 1; i <= count; i++) {
         status.textContent = `Rendering page ${i} of ${count}…`;
@@ -2428,7 +2428,8 @@ async function applySheetAnalysis(blobs) {
     parts.push(`${bars.length} bars`);
   } else parts.push('no chord names found');
   if (strip) {
-    const sig = strip.n % 2 === 0 ? [strip.n / 2, 4] : [strip.n, 8];
+    // beats shaded every 3rd cell = compound time (6/8, 9/8, 12/8): one cell per eighth note
+    const sig = strip.k === 3 ? [strip.n, 8] : strip.n % 2 === 0 ? [strip.n / 2, 4] : [strip.n, 8];
     if (sig[0] <= METRO_MAX_BEATS) setSignature(sig[0], sig[1], true);
     strum.cells = strum.rtl ? strip.cells.slice().reverse() : strip.cells;
     strum.byLen = {};
@@ -2646,7 +2647,7 @@ function findChordLabels(id, why) {
   const nearBarLine = w => {
     const ya = Math.max(0, w.y0 - Math.round(w.h * 1.2)), yb = Math.min(H - 1, w.y1 + Math.round(w.h * 1.2));
     const ok = x => { let k = 0; for (let y = ya; y <= yb; y++) if (dark(x, y)) k++; return k >= (yb - ya + 1) * 0.9; };
-    for (let s = 1; s <= w.h * 1.3; s++) {
+    for (let s = 1; s <= w.h * 3.5; s++) {          // the label can sit a cell or two inside the bar
       if (w.x1 + s < W && ok(w.x1 + s)) return true;
       if (w.x0 - s >= 0 && ok(w.x0 - s)) return true;
     }
@@ -2684,7 +2685,20 @@ function findStrumStripWith(id, lo, hi, spread) {
     const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
     if (g >= lo && g <= hi && mx - mn <= spread) shade[i] = 1;
   }
-  let cells = components(shade, W, H, 30)
+  // drop thin lines (the box's anti-aliased border can join all the grey cells into one blob): keep only pixels
+  // inside a 5×5 block of grey, then grow back by 2 px
+  const core = new Uint8Array(W * H);
+  for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) {
+    const i = y * W + x; if (!shade[i]) continue;
+    if (shade[i - 2] && shade[i - 1] && shade[i + 1] && shade[i + 2] && shade[i - 2 * W] && shade[i - W] && shade[i + W] && shade[i + 2 * W]) core[i] = 1;
+  }
+  const grown = new Uint8Array(W * H);
+  for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) {
+    const i = y * W + x; if (!shade[i]) continue;
+    let hit = 0; for (let dy = -2; dy <= 2 && !hit; dy++) for (let dx = -2; dx <= 2; dx++) if (core[i + dy * W + dx]) { hit = 1; break; }
+    grown[i] = hit;
+  }
+  let cells = components(grown, W, H, 30)
     .filter(c => c.w >= W * 0.006 && c.w <= W * 0.06 && c.h >= H * 0.006 && c.h <= H * 0.05 && c.n / (c.w * c.h) > 0.45);
   // merge pieces of one cell split by a glyph
   cells.sort((a, b) => a.y0 - b.y0 || a.x0 - b.x0);
@@ -2694,30 +2708,36 @@ function findStrumStripWith(id, lo, hi, spread) {
     if (m) { m.x0 = Math.min(m.x0, c.x0); m.x1 = Math.max(m.x1, c.x1); m.w = m.x1 - m.x0 + 1; }
     else merged.push(Object.assign({}, c));
   }
-  // groups: same row and height, similar width, evenly spaced about two cell widths apart
+  // groups: same row and height, similar width, evenly spaced a whole number of cells apart
+  // (every other cell in 4/4-style strips; every 3rd cell in 6/8, where only the beats are shaded)
   let best = null;
   for (const c of merged) {
     const row = merged.filter(o => Math.abs(o.y0 - c.y0) <= 3 && Math.abs(o.h - c.h) <= c.h * 0.15 && Math.abs(o.w - c.w) <= c.w * 0.25)
       .sort((a, b) => a.x0 - b.x0);
-    if (row.length < 3) continue;
+    if (row.length < 2) continue;
     const gaps = row.slice(1).map((o, i) => o.x0 - row[i].x0);
     const pitch = gaps.slice().sort((a, b) => a - b)[Math.floor(gaps.length / 2)];
-    if (gaps.some(g => Math.abs(g - pitch) > pitch * 0.2) || pitch < c.w * 1.6 || pitch > c.w * 2.6) continue;
-    if (!best || row[0].y0 < best.row[0].y0) best = { row, pitch };
+    const k = Math.round(pitch / c.w);
+    if (k < 2 || k > 4 || Math.abs(pitch / c.w - k) > 0.3) continue;
+    if (gaps.some(g => Math.abs(g - pitch) > pitch * 0.2)) continue;
+    if (row.length < 3 && k === 2) continue;                    // two lone grey cells are not enough for 4/4-style strips
+    if (!best || row[0].y0 < best.row[0].y0) best = { row, pitch, k };
   }
   if (!best) return null;
-  const { row, pitch } = best;
-  const cw = pitch / 2, y0 = row[0].y0, y1 = row[0].y1, bandH = y1 - y0 + 1;
-  const isBorder = x => { let k = 0; for (let y = y0; y <= y1; y++) { const g = d[(y * W + x) * 4 + 1]; if (g >= 120 && g <= 225) k++; } return k >= bandH * 0.6; };
-  const extra = (from, dir) => {            // is there an unshaded cell beyond the end shaded cell, inside the box?
-    for (let s = 1; s <= cw * 1.5; s++) { const x = from + dir * s; if (x < 0 || x >= W) break; if (isBorder(x)) return s > cw * 0.5; }
-    return false;
+  const { row, pitch, k } = best;
+  const cw = pitch / k, y0 = row[0].y0, y1 = row[0].y1, bandH = y1 - y0 + 1;
+  const isBorder = x => { let q = 0; for (let y = y0; y <= y1; y++) { const g = d[(y * W + x) * 4 + 1]; if (g >= 120 && g <= 225) q++; } return q >= bandH * 0.6; };
+  // unshaded cells beyond the end shaded cells, up to the box border
+  const extra = (from, dir) => {
+    for (let s = 1; s <= cw * (k - 1) + cw * 0.5; s++) { const x = from + dir * s; if (x < 0 || x >= W) break; if (isBorder(x)) return Math.round(s / cw); }
+    return 0;
   };
   const left = extra(row[0].x0, -1), right = extra(row[row.length - 1].x1, 1);
-  const n = row.length * 2 - 1 + (left ? 1 : 0) + (right ? 1 : 0);
-  const sx0 = Math.max(0, Math.round(row[0].x0 - (left ? cw : 0)));
-  const sx1 = Math.min(W - 1, Math.round(row[row.length - 1].x1 + (right ? cw : 0)));
-  return { x0: sx0, y0, x1: sx1, y1, n };
+  const n = (row.length - 1) * k + 1 + left + right;
+  if (n < 2 || n > 32) return null;
+  const sx0 = Math.max(0, Math.round(row[0].x0 - left * cw));
+  const sx1 = Math.min(W - 1, Math.round(row[row.length - 1].x1 + right * cw));
+  return { x0: sx0, y0, x1: sx1, y1, n, k };
 }
 
 function cropImageData(id, x0, y0, x1, y1) {
@@ -2794,7 +2814,7 @@ async function analyzeSheet(blobs, status) {
       const s = findStrumStrip(id);
       if (s) {
         const res = analyzeStrip(cropImageData(id, s.x0, s.y0, s.x1, s.y1), s.n);
-        if (res) strip = { page: p, n: s.n, cells: res.cells, box: [s.x0 / c.width, s.y0 / c.height, s.x1 / c.width, s.y1 / c.height] };
+        if (res) strip = { page: p, n: s.n, k: s.k, cells: res.cells, box: [s.x0 / c.width, s.y0 / c.height, s.x1 / c.width, s.y1 / c.height] };
       }
     }
     const pb = findBars(id, findChordLabels(id), p, strum.rtl, bars.length ? bars[bars.length - 1].chord : null);
@@ -3617,7 +3637,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-11-29g';
+const APP_VERSION = '2026-11-29i';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];

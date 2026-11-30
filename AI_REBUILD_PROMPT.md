@@ -812,3 +812,8 @@ const url = `https://raw.githubusercontent.com/${cfg.repo}/main/data/sessions.js
 ## 2026-11-29g — import any file name, versions log as one song
 - The file picker no longer filters by type (`accept` includes `*/*`): macOS greys out PDFs whose name carries invisible right-to-left characters after ".pdf" (common with Persian names). `importSheet` decides by content: first bytes `%PDF-` → PDF, otherwise image. Invisible direction marks are stripped from the tab name.
 - `songName()` drops any "(…)" part of the sheet name, so dated versions of one sheet ("Song (29 Nov)") log under the same song. Tab labels keep the full name.
+
+## 2026-11-29h/i — PDFs saved from iPad Safari, 6/8 strips
+- pdf.js `getDocument` gets `cMapUrl: PDFJS_BASE + 'cmaps/'`, `cMapPacked: true`, `standardFontDataUrl`. PDFs saved from iOS Safari draw the arrows with an embedded Hiragino CID font (Adobe-Japan1, Identity-H); without the CMaps pdf.js drops those glyphs and the sheet shows no arrows.
+- Chord labels may sit up to 3.5× their height away from the bar line (the label is placed over the cell where the chord starts).
+- Strum strip finder: grey mask is opened (5×5 core, regrown 2 px) so the box's anti-aliased border no longer joins the grey cells into one blob; grey cells may repeat every 2, 3 or 4 cells (k). k = 3 (only the beats shaded) means compound time → n cells over 8 (e.g. 6/8). Unshaded end cells are counted up to the box border.
