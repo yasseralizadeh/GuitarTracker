@@ -452,7 +452,7 @@
   .pl-goal { display: flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 12px; }
   .pl-goal .gb { display: flex; gap: 3px; }
   .pl-goal .gb i { width: 12px; height: 12px; border-radius: 3px; background: rgba(255,255,255,0.12); display: block; }
-  .pl-goal .gb i.done { background: var(--green); } .pl-goal .gb i.part { background: var(--amber); } .pl-goal .gb i.now { background: var(--accent); animation: micpulse 1.4s infinite; }
+  .pl-goal .gb i.done { background: var(--green); } .pl-goal .gb i.part { background: transparent; box-shadow: inset 0 0 0 2px var(--amber); } .pl-goal .gb i.now { background: var(--accent); animation: micpulse 1.4s infinite; }
   .pl-goal small { color: #999; font-size: 10px; }
   .pl-tempo { display: flex; align-items: center; gap: 6px; margin-left: auto; }
   .pl-tempo button { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); color: #eee; border-radius: 8px; height: 32px; min-width: 38px; font-family: var(--font-mono); font-size: 12px; cursor: pointer; }
@@ -1182,18 +1182,23 @@ async function fetchSessions() {
   const runIds = new Set(data.filter(x => x.kind === 'run').map(x => x.id));
   if (fresh && runs.some(r => r.synced && !runIds.has(r.id))) { runs = runs.filter(r => !r.synced || runIds.has(r.id)); runsSave(); renderSongs(); }
   mergeLocalSessions();
+  // the daily goal is shared too: whichever device changed it last wins
   const goalsEntry = data.find(s => s.id === '__goals__');
-  if (goalsEntry) {
-    goals = Object.assign({ sessions:5, minutes:10, seconds:0 }, {
+  if (goalsEntry && (goalsEntry.updatedAt || 0) >= (goals.updatedAt || 0)) {
+    goals = {
       sessions: goalsEntry.sessions || 5,
-      minutes:  goalsEntry.minutes  || 10,
-      seconds:  goalsEntry.seconds  || 0
-    });
+      minutes:  goalsEntry.minutes ?? 10,
+      seconds:  goalsEntry.seconds || 0,
+      updatedAt: goalsEntry.updatedAt || 0
+    };
     localStorage.setItem('gp_goals', JSON.stringify(goals));
     document.getElementById('goal-sessions').value = goals.sessions;
     document.getElementById('goal-minutes').value  = goals.minutes;
     document.getElementById('goal-seconds').value  = goals.seconds || 0;
     updateGoalPreview();
+  } else if (fresh && !testMode) {
+    if (!goals.updatedAt) { goals.updatedAt = Date.now(); localStorage.setItem('gp_goals', JSON.stringify(goals)); }
+    apiSave('update_goals', { goals });
   }
   if (base) { syncState.last = Date.now(); syncState.error = ''; }
   await syncPending();
@@ -3270,7 +3275,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-11-28d';
+const APP_VERSION = '2026-11-29';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
@@ -3489,8 +3494,9 @@ function renderPlayGoal() {
   const vs = Math.floor(timerVirtualSec || 0);
   const cur = timerRunning ? `${String(Math.floor(vs / 60)).padStart(2, '0')}:${String(vs % 60).padStart(2, '0')}` : '';
   const goalTxt = thr > 0 ? ` / ${fmtGoalShort()}` : '';
-  el.innerHTML = `<div class="gb">${boxes}</div><span>${done}/${goals.sessions}</span>` +
-    (timerRunning ? `<span>${cur}<small>${goalTxt}</small></span>` : '<small>today</small>');
+  el.title = `Sessions of at least ${fmtGoalShort()} count toward today's goal. Amber = shorter sessions.`;
+  el.innerHTML = `<div class="gb">${boxes}</div><span>${done}/${goals.sessions}<small> ≥${fmtGoalShort()}</small></span>` +
+    (timerRunning ? `<span>${cur}<small>${goalTxt}</small></span>` : '<small> today</small>');
 }
 
 // ── side menu ──
@@ -3591,8 +3597,10 @@ function barPlan(bar) {
   if (!playOpts.asWritten || !sheetFollowOk()) return null;
   const b = sheetBars[bar % sheetBars.length];
   if (!b || (!b.cells && !b.notes)) return null;
-  const cells = b.cells ? strumParse(b.cells) : strum.cells;
+  let cells = b.cells ? strumParse(b.cells) : strum.cells;
   if (cells.length !== strum.cells.length) return null;
+  // a bar with tablature is fingerpicked: play its melody notes only, no strums
+  if (b.notes && b.notes.length) cells = cells.map(() => ({ k: '-', a: false }));
   return { cells, notes: b.notes || [] };
 }
 // one plucked string (tablature note), through the same guitar body as the strums
@@ -3601,7 +3609,7 @@ function pluckNote(t, midi, accent) {
   const src = ctx.createBufferSource(), g = ctx.createGain(), tone = ctx.createBiquadFilter();
   src.buffer = ksBuffer(ctx, midi);
   tone.type = 'lowpass'; tone.frequency.value = accent ? 4500 : 3500;
-  const peak = Math.max(0.0002, (metro.volume / 100) * 0.42);
+  const peak = Math.max(0.0002, (metro.volume / 100) * 0.6);
   g.gain.setValueAtTime(0.0001, t);
   g.gain.linearRampToValueAtTime(peak, t + 0.004);
   src.connect(g); g.connect(tone); tone.connect(bus.input);
@@ -4089,8 +4097,9 @@ function saveGoals() {
   goals.sessions = parseInt(document.getElementById('goal-sessions').value) || 5;
   goals.minutes  = parseInt(document.getElementById('goal-minutes').value)  || 0;
   goals.seconds  = parseInt(document.getElementById('goal-seconds').value)  || 0;
+  goals.updatedAt = Date.now();
   localStorage.setItem('gp_goals', JSON.stringify(goals));
-  renderTimerScreen();
+  renderTimerScreen(); renderPlayGoal();
   if (!testMode) apiSave('update_goals', { goals });
   showToast(`Goal saved: ${goals.sessions}× ${fmtGoalShort()}`);
 }
