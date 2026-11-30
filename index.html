@@ -474,7 +474,14 @@
   .pl-goal { display: flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 12px; }
   .pl-goal .gb { display: flex; gap: 3px; }
   .pl-goal .gb i { width: 12px; height: 12px; border-radius: 3px; background: rgba(255,255,255,0.12); display: block; }
-  .pl-goal .gb i.done { background: var(--green); } .pl-goal .gb i.part { background: transparent; box-shadow: inset 0 0 0 2px var(--amber); } .pl-goal .gb i.now { background: var(--accent); animation: micpulse 1.4s infinite; }
+  .pl-goal .gb i.done { background: var(--green); } .pl-goal .gb i.short { background: var(--accent); }
+  .pl-goal { flex-direction: column; align-items: stretch; gap: 4px; min-width: 170px; }
+  .pl-goal .pg-top { white-space: nowrap; }
+  .pl-goal .pg-top b { color: #fff; font-weight: 400; }
+  .pl-tempo small { white-space: nowrap; }
+  .pl-goal .pg-bar { height: 4px; border-radius: 2px; background: rgba(255,255,255,0.14); overflow: hidden; }
+  .pl-goal .pg-bar i { display: block; height: 100%; background: var(--green); }
+  .pl-goal .gb { flex-wrap: wrap; } .pl-goal .gb i.now { background: var(--accent); animation: micpulse 1.4s infinite; }
   .pl-goal small { color: #999; font-size: 10px; }
   .pl-tempo { display: flex; align-items: center; gap: 6px; margin-left: auto; }
   .pl-tempo button { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); color: #eee; border-radius: 8px; height: 32px; min-width: 38px; font-family: var(--font-mono); font-size: 12px; cursor: pointer; }
@@ -3366,7 +3373,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-11-29c';
+const APP_VERSION = '2026-11-29d';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
@@ -3574,21 +3581,24 @@ function renderTempoUI() {
 function renderPlayGoal() {
   const el = document.getElementById('pl-goal');
   if (!el) return;
-  const today = todayStr(), thr = goalThresholdSec();
-  const ss = sessions.filter(s => s.date === today && !s.test);
-  const done = ss.filter(s => s.durationSec >= thr).length;
-  const n = Math.max(goals.sessions, ss.length + (timerRunning ? 1 : 0));
+  const today = testMode ? viewDateStr() : todayStr(), thr = goalThresholdSec();
+  const ss = sessions.filter(s => s.date === today && (!s.test || testMode));
+  const vs = timerRunning ? Math.floor(timerVirtualSec || 0) : 0;
+  // a continued session is already in the list with its earlier length: don't count it twice
+  const runningId = timerRunning && resumeSession ? resumeSession.id : null;
+  const doneSec = ss.filter(s => s.id !== runningId).reduce((a, s) => a + (s.durationSec || 0), 0) + vs;
+  const target = dailyTarget() * 60;
+  const pct = Math.min(100, Math.round(doneSec / target * 100));
+  // one solid box per session: green = long enough to count for the session goal, gold = shorter
   let boxes = '';
-  for (let i = 0; i < Math.min(n, 12); i++) {
-    const s = ss[i];
-    boxes += `<i class="${s ? (s.durationSec >= thr ? 'done' : 'part') : (i === ss.length && timerRunning ? 'now' : '')}"></i>`;
-  }
-  const vs = Math.floor(timerVirtualSec || 0);
-  const cur = timerRunning ? `${String(Math.floor(vs / 60)).padStart(2, '0')}:${String(vs % 60).padStart(2, '0')}` : '';
-  const goalTxt = thr > 0 ? ` / ${fmtGoalShort()}` : '';
-  el.title = `Sessions of at least ${fmtGoalShort()} count toward today's goal. Amber = shorter sessions.`;
-  el.innerHTML = `<div class="gb">${boxes}</div><span>${done}/${goals.sessions}<small> ≥${fmtGoalShort()}</small></span>` +
-    (timerRunning ? `<span>${cur}<small>${goalTxt}</small></span>` : '<small> today</small>');
+  ss.filter(s => s.id !== runningId).forEach(s => { boxes += `<i class="${s.durationSec >= thr ? 'done' : 'short'}" title="${fmtDur(s.durationSec)}"></i>`; });
+  if (timerRunning) boxes += '<i class="now"></i>';
+  const cur = timerRunning ? ` · ▶ ${String(Math.floor(vs / 60)).padStart(2, '0')}:${String(vs % 60).padStart(2, '0')}` : '';
+  const longN = ss.filter(s => s.durationSec >= thr).length;
+  el.title = `Today: ${fmtMins(doneSec)} of your ${dailyTarget()} min target. ${ss.length} session(s); ${longN} of ${goals.sessions} were ${fmtGoalShort()} or longer (green).`;
+  el.innerHTML = `<div class="pg-top"><span><b>${fmtMins(doneSec)}</b> / ${dailyTarget()}m today${cur}</span></div>
+    <div class="pg-bar"><i style="width:${pct}%"></i></div>
+    <div class="gb">${boxes || '<small>no sessions yet</small>'}</div>`;
 }
 
 // ── side menu ──
@@ -3695,10 +3705,8 @@ function barPlan(bar) {
   if (!playOpts.asWritten || !sheetFollowOk()) return null;
   const b = sheetBars[bar % sheetBars.length];
   if (!b || (!b.cells && !b.notes)) return null;
-  let cells = b.cells ? strumParse(b.cells) : strum.cells;
+  const cells = b.cells ? strumParse(b.cells) : strum.cells;
   if (cells.length !== strum.cells.length) return null;
-  // a bar with tablature is fingerpicked: play its melody notes only, no strums
-  if (b.notes && b.notes.length) cells = cells.map(() => ({ k: '-', a: false }));
   return { cells, notes: b.notes || [] };
 }
 // one plucked string (tablature note), through the same guitar body as the strums
