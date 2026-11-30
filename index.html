@@ -65,7 +65,7 @@
 
   /* ── NAV ── */
   nav { display: flex; justify-content: space-around; padding: 12px 0 max(12px, env(safe-area-inset-bottom)); background: var(--bg2); border-top: 1px solid var(--border); order: 2; flex-shrink: 0; }
-  .nav-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: none; color: var(--muted); cursor: pointer; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.05em; padding: 4px 20px; transition: color 0.2s; text-transform: uppercase; }
+  .nav-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: none; color: var(--muted); cursor: pointer; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.04em; padding: 4px 2px; flex: 1 1 0; min-width: 0; transition: color 0.2s; text-transform: uppercase; }
   .nav-btn svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
   .nav-btn.active { color: var(--accent); }
 
@@ -136,6 +136,23 @@
 
   /* ── HISTORY ── */
   .history-day { margin-bottom: 20px; }
+  .lg-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .lg-pill { background: none; border: 1px solid var(--border2); color: var(--muted2); border-radius: 12px; padding: 4px 10px; font-family: var(--font-mono); font-size: 10px; cursor: pointer; margin-left: 4px; }
+  .lg-pill.active { background: var(--accent); border-color: var(--accent); color: #111; }
+  .lg-chart { width: 100%; height: auto; display: block; }
+  .lg-hit { fill: transparent; cursor: pointer; }
+  .lg-hit.sel { fill: var(--bg3); }
+  .sg-lbl.sel { fill: var(--accent); }
+  .lg-legend { margin-top: 8px; }
+  .lg-day-h { display: flex; justify-content: space-between; align-items: baseline; font-family: var(--font-display); font-size: 20px; margin-bottom: 2px; }
+  .lg-day-h span { font-family: var(--font-mono); font-size: 18px; color: var(--accent); }
+  .lg-rows { margin: 12px 0 4px; }
+  .lg-row { display: grid; grid-template-columns: 10px minmax(0, 1fr) 30% 46px; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--border); font-size: 13px; }
+  .lg-row > b { width: 10px; height: 10px; border-radius: 2px; }
+  .lg-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lg-bar { height: 6px; background: var(--bg3); border-radius: 3px; overflow: hidden; } .lg-bar i { display: block; height: 100%; }
+  .lg-min { text-align: right; font-family: var(--font-mono); font-size: 12px; }
+  .lg-sess summary { cursor: pointer; font-size: 11px; color: var(--muted2); padding: 10px 0 6px; }
   .history-day-header { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
   .history-day-header::after { content: ''; flex: 1; height: 1px; background: var(--border); }
   .session-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 6px; }
@@ -772,7 +789,7 @@
   <section class="screen" id="screen-history">
     <div class="sync-status sheet-status" style="margin-bottom:10px;cursor:pointer" onclick="syncNow()"></div>
     <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:24px">
-      <p class="page-title" style="margin:0">History</p>
+      <p class="page-title" style="margin:0">Log</p>
       <button class="export-btn" onclick="exportCSV()">
         <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;margin-right:5px"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
         Export CSV
@@ -3275,7 +3292,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-11-29';
+const APP_VERSION = '2026-11-29b';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
@@ -3816,37 +3833,114 @@ function renderTimerScreen() {
 }
 
 // ── RENDER HISTORY ──
+// ── LOG: practice minutes per day, stacked by song ──
+const SONG_COLORS = ['#c8b97a', '#6fa2db', '#7cc39a', '#d98b6a', '#b48ad8', '#5fb8b8', '#e07a9a', '#9bb35a', '#d6a35a', '#8f9be0'];
+const OTHER_COLOR = '#7a7a82';
+let logRange = 14, logDay = null;
+
+// per day: total seconds, seconds per song (runs), "other" practice (session time not in a song run), time span
+function logDays() {
+  const days = {};
+  const get = d => days[d] || (days[d] = { sessions: [], songs: {}, songSec: 0, sessSec: 0, first: null, last: null });
+  const span = (o, startIso, dur) => {
+    const a = new Date(startIso).getTime(); if (!isFinite(a)) return;
+    const b = a + dur * 1000;
+    if (o.first === null || a < o.first) o.first = a;
+    if (o.last === null || b > o.last) o.last = b;
+  };
+  sessions.filter(s => s.id !== '__goals__').forEach(s => { const o = get(s.date); o.sessions.push(s); o.sessSec += s.durationSec || 0; span(o, s.start, s.durationSec || 0); });
+  runs.filter(r => !r.test || testMode).forEach(r => { const o = get(r.date); o.songs[r.song] = (o.songs[r.song] || 0) + r.dur; o.songSec += r.dur; span(o, r.start, r.dur); });
+  Object.values(days).forEach(o => { o.other = Math.max(0, o.sessSec - o.songSec); o.total = o.songSec + o.other; });
+  return days;
+}
+function songColorMap(days, keys) {
+  const tot = {};
+  keys.forEach(k => { const o = days[k]; if (o) Object.entries(o.songs).forEach(([s, v]) => tot[s] = (tot[s] || 0) + v); });
+  const order = Object.keys(tot).sort((a, b) => tot[b] - tot[a]);
+  const map = {}; order.forEach((s, i) => map[s] = SONG_COLORS[i % SONG_COLORS.length]);
+  return { map, order, tot };
+}
+function lastNDays(n) {
+  const out = [], d = new Date();
+  for (let i = n - 1; i >= 0; i--) { const x = new Date(d); x.setDate(d.getDate() - i); out.push(dateStr(x)); }
+  return out;
+}
+function fmtMins(sec) { const m = Math.round(sec / 60); return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : sec > 0 && m === 0 ? '<1m' : `${m}m`; }
+function setLogRange(n) { logRange = n; renderHistory(); }
+function setLogDay(d) { logDay = d; renderHistory(); }
+
 function renderHistory() {
-  const list = document.getElementById('history-list');
-  if (!sessions.length) {
-    list.innerHTML = '<div class="empty-state"><span class="big">♩</span>No sessions yet.<br>Hit the timer to start tracking.</div>';
+  const box = document.getElementById('history-list');
+  const days = logDays();
+  if (!Object.keys(days).length) {
+    box.innerHTML = '<div class="empty-state"><span class="big">♩</span>No practice yet.<br>Press Start on a sheet, the metronome or the timer.</div>';
     return;
   }
-  const byDay = {};
-  sessions.forEach(s => { (byDay[s.date] = byDay[s.date] || []).push(s); });
-  const days = Object.keys(byDay).sort((a,b) => b.localeCompare(a));
-  let html = '';
-  days.forEach(day => {
-    const ds  = byDay[day].sort((a,b) => a.start.localeCompare(b.start));
-    const met = goalMet(ds);
-    const hasTest = ds.some(s => s.test);
-    html += `<div class="history-day">
-      <div class="history-day-header">
-        ${formatDateLabel(day)}
-        <span class="pill ${met ? 'green' : 'amber'}">${met ? 'goal met' : ds.length + '/' + goals.sessions}</span>
-        ${hasTest ? '<span class="pill test">test</span>' : ''}
-      </div>`;
-    ds.forEach(s => {
-      const t = new Date(s.start).toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' });
-      html += `<div class="session-row">
-        <span class="session-time">${t}</span>
-        <span class="session-dur">${fmtDur(s.durationSec)}</span>
-        <button class="session-del" onclick="deleteSession('${s.id}')">×</button>
-      </div>`;
-    });
-    html += '</div>';
+  const keys = lastNDays(logRange);
+  if (!logDay || !days[logDay] && logDay !== todayStr()) logDay = keys.slice().reverse().find(k => days[k]) || todayStr();
+  const { map, order } = songColorMap(days, keys);
+  const vals = keys.map(k => days[k] ? days[k].total : 0);
+  const maxMin = Math.max(10, ...vals.map(v => v / 60));
+  const step = maxMin > 120 ? 60 : maxMin > 60 ? 30 : maxMin > 30 ? 15 : maxMin > 15 ? 10 : 5;
+  const top = Math.ceil(maxMin / step) * step;
+  const W = 360, H = 190, L = 30, R = 6, T = 8, B = 22, cw = (W - L - R) / keys.length, bw = Math.max(3, cw * 0.72);
+  const y = m => T + (1 - m / top) * (H - T - B);
+  let svg = '';
+  for (let v = 0; v <= top; v += step) svg += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="sg-grid"/><text x="${L - 4}" y="${y(v) + 3}" class="sg-lbl" text-anchor="end">${v}</text>`;
+  const thr = goalThresholdSec() / 60;
+  keys.forEach((k, i) => {
+    const o = days[k], x = L + i * cw + (cw - bw) / 2;
+    const sel = k === logDay;
+    svg += `<rect x="${L + i * cw}" y="${T}" width="${cw}" height="${H - T - B}" class="lg-hit ${sel ? 'sel' : ''}" onclick="setLogDay('${k}')"/>`;
+    if (o) {
+      let acc = 0;
+      const parts = order.filter(s => o.songs[s]).map(s => [s, o.songs[s], map[s]]);
+      if (o.other) parts.push(['Other practice', o.other, OTHER_COLOR]);
+      parts.forEach(([s, sec, col]) => {
+        const m = sec / 60, y1 = y(acc + m), y0 = y(acc);
+        svg += `<rect x="${x}" y="${y1}" width="${bw}" height="${Math.max(0.5, y0 - y1)}" fill="${col}" rx="1.5" pointer-events="none"><title>${esc(s)}: ${fmtMins(sec)}</title></rect>`;
+        acc += m;
+      });
+    }
+    const showLbl = keys.length <= 14 || i % Math.ceil(keys.length / 10) === 0 || i === keys.length - 1;
+    if (showLbl) {
+      const [yy, mm, dd] = k.split('-').map(Number);
+      const lbl = keys.length <= 14 ? new Date(yy, mm - 1, dd).toLocaleDateString(undefined, { weekday: 'narrow' }) + dd : `${mm}/${dd}`;
+      svg += `<text x="${L + i * cw + cw / 2}" y="${H - 7}" class="sg-lbl ${sel ? 'sel' : ''}" text-anchor="middle">${lbl}</text>`;
+    }
   });
-  list.innerHTML = html;
+  const rangeTot = keys.reduce((a, k) => a + (days[k] ? days[k].total : 0), 0);
+  const activeDays = keys.filter(k => days[k] && days[k].total > 0).length;
+  const legend = order.map(s => `<span><b style="background:${map[s]}"></b><bdi>${esc(s)}</bdi></span>`).join('') +
+    (keys.some(k => days[k] && days[k].other) ? `<span><b style="background:${OTHER_COLOR}"></b>Other practice</span>` : '');
+
+  // the selected day
+  const o = days[logDay];
+  let detail;
+  if (!o) detail = `<div class="lg-day-h">${formatDateLabel(logDay)}</div><div class="sheet-status">No practice on this day.</div>`;
+  else {
+    const t = ms => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    const thrS = goalThresholdSec(), doneN = o.sessions.filter(s => s.durationSec >= thrS).length;
+    const rows = order.filter(s => o.songs[s]).map(s => [s, o.songs[s], map[s]]);
+    if (o.other) rows.push(['Other practice', o.other, OTHER_COLOR]);
+    detail = `<div class="lg-day-h">${formatDateLabel(logDay)}<span>${fmtMins(o.total)}</span></div>
+      <div class="sheet-status">${o.first ? `${t(o.first)} – ${t(o.last)} · ` : ''}goal ${doneN}/${goals.sessions} sessions of ${fmtGoalShort()}+</div>
+      <div class="lg-rows">${rows.map(([s, sec, col]) => `<div class="lg-row"><b style="background:${col}"></b><span class="lg-name" dir="auto">${esc(s)}</span>
+        <span class="lg-bar"><i style="width:${Math.round(sec / o.total * 100)}%;background:${col}"></i></span><span class="lg-min">${fmtMins(sec)}</span></div>`).join('')}</div>
+      ${o.sessions.length ? `<details class="lg-sess"><summary>${o.sessions.length} session${o.sessions.length === 1 ? '' : 's'}</summary>
+        ${o.sessions.slice().sort((a, b) => a.start.localeCompare(b.start)).map(s => `<div class="session-row">
+          <span class="session-time">${new Date(s.start).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>
+          <span class="session-dur">${fmtDur(s.durationSec)}${s.durationSec >= thrS ? ' ✓' : ''}${s.test ? ' · test' : ''}</span>
+          <button class="session-del" onclick="deleteSession('${s.id}')">×</button></div>`).join('')}</details>` : ''}`;
+  }
+  box.innerHTML = `<div class="card">
+      <div class="lg-head"><div class="label" style="margin:0">Minutes per day</div>
+        <div class="window-pills">${[[14, '2W'], [30, '1M'], [90, '3M']].map(([n, l]) => `<button class="lg-pill ${logRange === n ? 'active' : ''}" onclick="setLogRange(${n})">${l}</button>`).join('')}</div></div>
+      <div class="sheet-status" style="margin-bottom:6px">${fmtMins(rangeTot)} in ${activeDays} day${activeDays === 1 ? '' : 's'} · tap a day</div>
+      <svg class="lg-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Practice minutes per day by song">${svg}</svg>
+      <div class="ls-key lg-legend">${legend}</div>
+    </div>
+    <div class="card">${detail}</div>`;
 }
 
 // ── RENDER ANALYTICS ──
