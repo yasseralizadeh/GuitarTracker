@@ -157,6 +157,9 @@
   .lg-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .lg-bar { height: 6px; background: var(--bg3); border-radius: 3px; overflow: hidden; } .lg-bar i { display: block; height: 100%; }
   .lg-min { text-align: right; font-family: var(--font-mono); font-size: 12px; }
+  .lg-ps { margin-bottom: 8px; }
+  .session-row.sub { background: none; border: none; margin: 0; padding: 2px 4px 2px 18px; opacity: 0.8; }
+  .session-row.sub .session-time, .session-row.sub .session-dur { font-size: 12px; }
   .lg-sess summary { cursor: pointer; font-size: 11px; color: var(--muted2); padding: 10px 0 6px; }
   .history-day-header { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
   .history-day-header::after { content: ''; flex: 1; height: 1px; background: var(--border); }
@@ -911,6 +914,11 @@
         <input type="number" id="goal-seconds" min="0" max="59" value="0" oninput="updateGoalPreview()">
         <div class="input-hint">Combine with 0 minutes for very short goals (good for testing)</div>
       </div>
+      <div class="input-group">
+        <label class="input-label">Breaks that keep the same session (minutes)</label>
+        <input type="number" id="goal-gap" min="0" max="60" value="5" oninput="updateGoalPreview()">
+        <div class="input-hint">A session runs from your first Start to your last Stop: songs, metronome and timer all count. Stop for longer than this and the next Start begins a new session.</div>
+      </div>
       <div class="goal-preview" id="goal-preview"></div>
       <button class="btn btn-primary" style="margin-top:12px" onclick="saveGoals()">Save goal</button>
     </div>
@@ -1143,6 +1151,7 @@ function loadLocal() {
     document.getElementById('goal-sessions').value = goals.sessions;
     document.getElementById('goal-minutes').value  = goals.minutes;
     document.getElementById('goal-seconds').value  = goals.seconds || 0;
+    document.getElementById('goal-gap').value      = goals.gap ?? 5;
   } catch {}
   // load nickname
   try {
@@ -1234,12 +1243,14 @@ async function fetchSessions() {
       minutes:  goalsEntry.minutes ?? 10,
       seconds:  goalsEntry.seconds || 0,
       daily:    goalsEntry.daily ?? goals.daily ?? 30,
+      gap:      goalsEntry.gap ?? goals.gap ?? 5,
       updatedAt: goalsEntry.updatedAt || 0
     };
     localStorage.setItem('gp_goals', JSON.stringify(goals));
     document.getElementById('goal-sessions').value = goals.sessions;
     document.getElementById('goal-minutes').value  = goals.minutes;
     document.getElementById('goal-seconds').value  = goals.seconds || 0;
+    document.getElementById('goal-gap').value      = goals.gap ?? 5;
     updateGoalPreview();
   } else if (fresh && !testMode) {
     if (!goals.updatedAt) { goals.updatedAt = Date.now(); localStorage.setItem('gp_goals', JSON.stringify(goals)); }
@@ -3373,7 +3384,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-11-29d';
+const APP_VERSION = '2026-11-29e';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
@@ -3582,23 +3593,22 @@ function renderPlayGoal() {
   const el = document.getElementById('pl-goal');
   if (!el) return;
   const today = testMode ? viewDateStr() : todayStr(), thr = goalThresholdSec();
-  const ss = sessions.filter(s => s.date === today && (!s.test || testMode));
+  const plays = sessions.filter(s => s.date === today && (!s.test || testMode));
   const vs = timerRunning ? Math.floor(timerVirtualSec || 0) : 0;
-  // a continued session is already in the list with its earlier length: don't count it twice
-  const runningId = timerRunning && resumeSession ? resumeSession.id : null;
-  const doneSec = ss.filter(s => s.id !== runningId).reduce((a, s) => a + (s.durationSec || 0), 0) + vs;
+  const ps = practiceSessions(plays, timerRunning ? Math.max(1, vs) : 0);
+  const doneSec = ps.reduce((a, s) => a + s.durationSec, 0);
   const target = dailyTarget() * 60;
   const pct = Math.min(100, Math.round(doneSec / target * 100));
-  // one solid box per session: green = long enough to count for the session goal, gold = shorter
+  const longN = ps.filter(s => s.durationSec >= thr).length;
+  // one box per practice session: green = reached the session length, gold = shorter, pulsing = going on now
   let boxes = '';
-  ss.filter(s => s.id !== runningId).forEach(s => { boxes += `<i class="${s.durationSec >= thr ? 'done' : 'short'}" title="${fmtDur(s.durationSec)}"></i>`; });
-  if (timerRunning) boxes += '<i class="now"></i>';
-  const cur = timerRunning ? ` · ▶ ${String(Math.floor(vs / 60)).padStart(2, '0')}:${String(vs % 60).padStart(2, '0')}` : '';
-  const longN = ss.filter(s => s.durationSec >= thr).length;
-  el.title = `Today: ${fmtMins(doneSec)} of your ${dailyTarget()} min target. ${ss.length} session(s); ${longN} of ${goals.sessions} were ${fmtGoalShort()} or longer (green).`;
+  ps.forEach(s => { boxes += `<i class="${s.live ? 'now' : s.durationSec >= thr ? 'done' : 'short'}" title="${fmtDur(s.durationSec)}"></i>`; });
+  const live = ps.find(s => s.live);
+  const cur = live ? ` · ▶ ${String(Math.floor(live.durationSec / 60)).padStart(2, '0')}:${String(live.durationSec % 60).padStart(2, '0')}` : '';
+  el.title = `Today: ${fmtMins(doneSec)} of your ${dailyTarget()} min target in ${ps.length} session(s); ${longN} of ${goals.sessions} reached ${fmtGoalShort()} (green). Breaks up to ${goals.gap ?? 5} min stay in the same session.`;
   el.innerHTML = `<div class="pg-top"><span><b>${fmtMins(doneSec)}</b> / ${dailyTarget()}m today${cur}</span></div>
     <div class="pg-bar"><i style="width:${pct}%"></i></div>
-    <div class="gb">${boxes || '<small>no sessions yet</small>'}</div>`;
+    <div class="gb">${boxes || '<small>no sessions yet</small>'}<small style="margin-left:4px">${longN}/${goals.sessions} ≥${fmtGoalShort()}</small></div>`;
 }
 
 // ── side menu ──
@@ -3726,7 +3736,7 @@ function toggleTimer() { timerRunning ? stopTimer() : startTimer(); }
 
 // Short breaks between songs or restarts should not split practice into many tiny sessions:
 // pressing Start within 3 minutes of stopping continues the same session (the break is not counted).
-const RESUME_WINDOW_MS = 3 * 60 * 1000;
+const RESUME_WINDOW_MS = 0;               // grouping into sessions happens when showing them (practiceSessions)
 let lastSession = null, resumeSession = null;     // { id, start, dur, date, endedAt }
 function startTimer(fromMusic) {
   if (!fromMusic) { playStartSound(); timerByMusic = false; }
@@ -3872,7 +3882,7 @@ function clearTestSessions() {
 function renderTimerScreen() {
   const viewDate      = viewDateStr();
   const isToday       = isViewingToday();
-  const viewSessions  = sessions.filter(s => s.date === viewDate);
+  const viewSessions  = practiceSessions(sessions.filter(s => s.date === viewDate), timerRunning && isViewingToday() ? Math.max(1, Math.floor(timerVirtualSec || 0)) : 0);
   const threshold     = goalThresholdSec();
   const total         = goals.sessions;
 
@@ -3908,7 +3918,7 @@ function renderTimerScreen() {
       const label = fmtDurShort(s.durationSec);
       html += `<div class="slot ${done ? 'done' : 'partial'}">
         <span class="slot-val">${label}</span>
-        <span class="slot-lbl">${done ? 'done' : 'short'}</span>
+        <span class="slot-lbl">${s.live ? 'now' : done ? 'done' : 'short'}</span>
       </div>`;
     } else {
       html += `<div class="slot"><span class="slot-lbl">${i + 1}</span></div>`;
@@ -3947,7 +3957,11 @@ function logDays() {
   };
   sessions.filter(s => s.id !== '__goals__').forEach(s => { const o = get(s.date); o.sessions.push(s); o.sessSec += s.durationSec || 0; span(o, s.start, s.durationSec || 0); });
   runs.filter(r => !r.test || testMode).forEach(r => { const o = get(r.date); o.songs[r.song] = (o.songs[r.song] || 0) + r.dur; o.songSec += r.dur; span(o, r.start, r.dur); });
-  Object.values(days).forEach(o => { o.other = Math.max(0, o.sessSec - o.songSec); o.total = o.songSec + o.other; });
+  Object.values(days).forEach(o => {
+    o.ps = practiceSessions(o.sessions);
+    const sessTime = o.ps.reduce((a, x) => a + x.durationSec, 0);     // first start to last stop, short breaks included
+    o.other = Math.max(0, sessTime - o.songSec); o.total = o.songSec + o.other;
+  });
   return days;
 }
 function songColorMap(days, keys) {
@@ -4019,18 +4033,21 @@ function renderHistory() {
   if (!o) detail = `<div class="lg-day-h">${formatDateLabel(logDay)}</div><div class="sheet-status">No practice on this day.</div>`;
   else {
     const t = ms => new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-    const thrS = goalThresholdSec(), doneN = o.sessions.filter(s => s.durationSec >= thrS).length;
+    const thrS = goalThresholdSec(), doneN = o.ps.filter(s => s.durationSec >= thrS).length;
     const rows = order.filter(s => o.songs[s]).map(s => [s, o.songs[s], map[s]]);
     if (o.other) rows.push(['Other practice', o.other, OTHER_COLOR]);
     detail = `<div class="lg-day-h">${formatDateLabel(logDay)}<span>${fmtMins(o.total)}</span></div>
       <div class="sheet-status">${o.first ? `${t(o.first)} – ${t(o.last)} · ` : ''}${o.total >= dailyTarget() * 60 ? `✓ ${dailyTarget()}m target reached` : `${fmtMins(Math.max(0, dailyTarget() * 60 - o.total))} short of the ${dailyTarget()}m target`} · ${doneN}/${goals.sessions} sessions of ${fmtGoalShort()}+</div>
       <div class="lg-rows">${rows.map(([s, sec, col]) => `<div class="lg-row"><b style="background:${col}"></b><span class="lg-name" dir="auto">${esc(s)}</span>
         <span class="lg-bar"><i style="width:${Math.round(sec / o.total * 100)}%;background:${col}"></i></span><span class="lg-min">${fmtMins(sec)}</span></div>`).join('')}</div>
-      ${o.sessions.length ? `<details class="lg-sess"><summary>${o.sessions.length} session${o.sessions.length === 1 ? '' : 's'}</summary>
-        ${o.sessions.slice().sort((a, b) => a.start.localeCompare(b.start)).map(s => `<div class="session-row">
-          <span class="session-time">${new Date(s.start).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>
-          <span class="session-dur">${fmtDur(s.durationSec)}${s.durationSec >= thrS ? ' ✓' : ''}${s.test ? ' · test' : ''}</span>
-          <button class="session-del" onclick="deleteSession('${s.id}')">×</button></div>`).join('')}</details>` : ''}`;
+      ${o.ps.length ? `<details class="lg-sess"><summary>${o.ps.length} session${o.ps.length === 1 ? '' : 's'} (breaks up to ${goals.gap ?? 5} min don't split a session)</summary>
+        ${o.ps.map(ps => `<div class="lg-ps"><div class="session-row">
+            <span class="session-time">${t(new Date(ps.start).getTime())} – ${t(ps.end)}</span>
+            <span class="session-dur">${fmtDur(ps.durationSec)}${ps.durationSec >= thrS ? ' ✓' : ''}</span></div>
+          ${ps.plays.sort((a, b) => a.start.localeCompare(b.start)).map(s => `<div class="session-row sub">
+            <span class="session-time">${new Date(s.start).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>
+            <span class="session-dur">${fmtDur(s.durationSec)} played${s.test ? ' · test' : ''}</span>
+            <button class="session-del" onclick="deleteSession('${s.id}')">×</button></div>`).join('')}</div>`).join('')}</details>` : ''}`;
   }
   box.innerHTML = `<div class="card">
       <div class="lg-head"><div class="label" style="margin:0">Minutes per day</div>
@@ -4114,9 +4131,29 @@ function buildDayMap(sess) {
 
 function goalMet(ds) {
   const t = goalThresholdSec();
-  return ds.filter(s => s.durationSec >= t).length >= goals.sessions;
+  return practiceSessions(ds).filter(s => s.durationSec >= t).length >= goals.sessions;
 }
 
+// A practice SESSION is everything you play from the first Start until you stop for longer than the
+// break limit (default 5 min): songs, metronome and timer plays in between all belong to it, and its
+// length is from the first start to the last stop, short breaks included. Each Start/Stop is stored as
+// one "play"; sessions are worked out from the plays whenever they are shown.
+function breakLimitSec() { return (goals.gap ?? 5) * 60; }
+function practiceSessions(plays, running) {
+  const list = plays.map(p => {
+    const a = new Date(p.start).getTime();
+    return { a, b: a + (p.durationSec || 0) * 1000, p };
+  }).filter(x => isFinite(x.a));
+  if (running) list.push({ a: Date.now() - running * 1000, b: Date.now(), p: null, live: true });
+  list.sort((x, y) => x.a - y.a);
+  const out = [];
+  for (const x of list) {
+    const cur = out[out.length - 1];
+    if (cur && x.a - cur.b <= breakLimitSec() * 1000) { cur.b = Math.max(cur.b, x.b); cur.plays.push(x.p); cur.live = cur.live || !!x.live; }
+    else out.push({ a: x.a, b: x.b, plays: [x.p], live: !!x.live });
+  }
+  return out.map(c => ({ start: new Date(c.a).toISOString(), end: c.b, durationSec: Math.round((c.b - c.a) / 1000), plays: c.plays.filter(Boolean), live: c.live }));
+}
 function goalThresholdSec() { return (goals.minutes||0)*60 + (goals.seconds||0); }
 
 function calcStreaks(dayMap) {
@@ -4292,6 +4329,7 @@ function saveGoals() {
   goals.sessions = parseInt(document.getElementById('goal-sessions').value) || 5;
   goals.minutes  = parseInt(document.getElementById('goal-minutes').value)  || 0;
   goals.seconds  = parseInt(document.getElementById('goal-seconds').value)  || 0;
+  const gp = parseInt(document.getElementById('goal-gap').value); goals.gap = isFinite(gp) ? Math.max(0, Math.min(60, gp)) : 5;
   goals.updatedAt = Date.now();
   localStorage.setItem('gp_goals', JSON.stringify(goals));
   renderTimerScreen(); renderPlayGoal();
