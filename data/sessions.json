@@ -509,5 +509,11 @@
     "sig": "4/4",
     "bars": 59,
     "coach": null
+  },
+  {
+    "id": "5bf139ba-bf3b-496c-bbdb-c2f178c28225",
+    "date": "2026-11-29",
+    "start": "2026-11-30T01:46:40.106Z",
+    "durationSec": 239
   }
 ]
