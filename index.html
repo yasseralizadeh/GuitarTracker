@@ -2363,7 +2363,7 @@ async function importSheet(file) {
     const isPdf = String.fromCharCode(...head) === '%PDF-' || file.type === 'application/pdf';
     if (isPdf) {
       const lib = await ensurePdfJs();
-      const pdf = await lib.getDocument({ data: await file.arrayBuffer(), verbosity: 0, cMapUrl: PDFJS_BASE + 'cmaps/', cMapPacked: true, standardFontDataUrl: PDFJS_BASE + 'standard_fonts/' }).promise;
+      const pdf = await lib.getDocument({ data: await file.arrayBuffer(), verbosity: 0, cMapUrl: (/^https?:/.test(location.protocol) ? location.origin + '/pdfjs/' : PDFJS_BASE) + 'cmaps/', cMapPacked: true, standardFontDataUrl: PDFJS_BASE + 'standard_fonts/' }).promise;
       const count = Math.min(pdf.numPages, 12);
       for (let i = 1; i <= count; i++) {
         status.textContent = `Rendering page ${i} of ${count}…`;
@@ -3637,7 +3637,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-11-29i';
+const APP_VERSION = '2026-11-29j';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
