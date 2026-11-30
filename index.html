@@ -140,6 +140,11 @@
   .lg-pill { background: none; border: 1px solid var(--border2); color: var(--muted2); border-radius: 12px; padding: 4px 10px; font-family: var(--font-mono); font-size: 10px; cursor: pointer; margin-left: 4px; }
   .lg-pill.active { background: var(--accent); border-color: var(--accent); color: #111; }
   .lg-chart { width: 100%; height: auto; display: block; }
+  .lg-target { stroke: var(--accent); stroke-width: 1.2; stroke-dasharray: 4 3; }
+  .lg-target-lbl { fill: var(--accent); font-size: 9px; font-family: var(--font-mono); paint-order: stroke; stroke: var(--bg2); stroke-width: 3px; }
+  .lg-tgt { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 12px; border-top: 1px solid var(--border); padding-top: 10px; }
+  .lg-tgt .input-label { margin-right: auto !important; }
+  .lg-tgt b { font-family: var(--font-mono); font-weight: 400; min-width: 54px; text-align: center; }
   .lg-hit { fill: transparent; cursor: pointer; }
   .lg-hit.sel { fill: var(--bg3); }
   .sg-lbl.sel { fill: var(--accent); }
@@ -489,6 +494,19 @@
   .pl-tapsound { background: var(--accent); color: #111; border: none; border-radius: 28px; padding: 18px 28px; font-family: var(--font-mono); font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
   .pl-count b { font-family: var(--font-display); font-size: 120px; line-height: 1; color: var(--accent); background: rgba(16,16,18,0.78); border-radius: 50%; width: 180px; height: 180px; display: flex; align-items: center; justify-content: center; }
   .pl-count small { position: absolute; margin-top: 150px; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+  .cal-modal { position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,0.55); display: none; align-items: center; justify-content: center; padding: 16px; }
+  .cal-modal.show { display: flex; }
+  .cm-box { background: var(--bg); border: 1px solid var(--border2); border-radius: 16px; padding: 20px; max-width: 420px; width: 100%; max-height: 90vh; overflow-y: auto; font-size: 14px; line-height: 1.55; color: var(--text); }
+  .cm-box p, .cm-box ol { margin: 0 0 10px; } .cm-box ol { padding-left: 20px; }
+  .cm-title { font-family: var(--font-display); font-size: 24px; margin-bottom: 10px; }
+  .cm-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  .cm-count { font-family: var(--font-display); font-size: 64px; text-align: center; color: var(--accent); margin: 10px 0; }
+  .cm-dots { display: flex; justify-content: center; gap: 5px; margin-bottom: 10px; }
+  .cm-dots i { width: 12px; height: 12px; border-radius: 50%; background: var(--bg3); border: 1px solid var(--border2); }
+  .cm-dots i.on { background: var(--accent); border-color: var(--accent); }
+  .mic-btn.setup { border-color: var(--accent); color: var(--accent); }
+  .mic-hint { position: fixed; z-index: 55; top: calc(env(safe-area-inset-top) + 58px); right: 70px; background: var(--accent); color: #111; font-size: 12px; padding: 8px 12px; border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,0.35); display: none; cursor: pointer; max-width: 220px; }
+  .mic-hint.show { display: block; }
   .drawer-scrim { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,0.45); display: none; }
   .drawer-scrim.show { display: block; }
   .drawer { position: fixed; z-index: 61; top: 0; bottom: 0; left: 0; width: min(380px, 88vw); background: var(--bg); border-right: 1px solid var(--border2); overflow-y: auto; padding: calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 20px); transform: translateX(-105%); transition: transform 0.22s ease; }
@@ -562,6 +580,8 @@
     </div>
     <input type="file" id="sheet-file" accept="application/pdf,image/*" style="display:none" onchange="importSheet(this.files[0]); this.value=''">
 
+    <div class="cal-modal" id="cal-modal"></div>
+    <div class="mic-hint" id="mic-hint" onclick="dismissMicHint()"><b>New:</b> tap the mic to have your timing scored ↗</div>
     <div class="drawer-scrim" id="drawer-scrim" onclick="closeDrawer()"></div>
     <aside class="drawer" id="drawer" aria-label="Options">
       <div class="dr-head"><span class="label" style="margin:0">Options</span><button class="pa-close" onclick="closeDrawer()" aria-label="Close">&times;</button></div>
@@ -602,7 +622,7 @@
           <div class="sheet-status" id="ls-summary"></div>
           <div class="sheet-status" id="ls-cal" style="margin-top:6px"></div>
           <div class="sheet-status" id="ls-status"></div>
-          <div class="sheet-btns" style="margin-top:8px"><button class="metro-tap" onclick="calibrateListen()">Calibrate</button></div>
+          <div class="sheet-btns" style="margin-top:8px"><button class="metro-tap" onclick="openCalModal()">Calibrate</button></div>
           <div class="metro-opt">
             <div>Mute the app's guitar while listening<small>Only the beat click plays, so the microphone hears just you. Headphones work best.</small></div>
             <label class="sw"><input type="checkbox" id="ls-mute" onchange="setListenOpt('muteGuitar', this.checked)"><span class="sw-track"></span><span class="sw-thumb"></span></label>
@@ -1206,6 +1226,7 @@ async function fetchSessions() {
       sessions: goalsEntry.sessions || 5,
       minutes:  goalsEntry.minutes ?? 10,
       seconds:  goalsEntry.seconds || 0,
+      daily:    goalsEntry.daily ?? goals.daily ?? 30,
       updatedAt: goalsEntry.updatedAt || 0
     };
     localStorage.setItem('gp_goals', JSON.stringify(goals));
@@ -2797,7 +2818,7 @@ let sheetStartBar = 0;
 // whether the player is ahead (rushing) or behind (dragging). Only timing is judged, not the chords.
 // Audio path: mic → 2× highpass 4 kHz (the strum attack; cuts the ringing chord and the click)
 //             → ScriptProcessor (works everywhere, no worklet module to load) → silent sink.
-let listen = { on: false, auto: true, latency: null, muteGuitar: true };
+let listen = { on: false, auto: false, latency: null, muteGuitar: true };
 let micStream = null, micNodes = [], micProc = null;
 let lsDet = null, lsEvents = [], lsBars = new Map(), lsRecent = [], lsLastOnset = -1, lsExtra = 0, lsCal = null;
 let lsPlainBar = 0, lsLevelVal = 0, lsUiTimer = null;
@@ -2809,6 +2830,7 @@ function listenLoad() {
     if (typeof s.latency === 'number') listen.latency = s.latency;
     if (typeof s.muteGuitar === 'boolean') listen.muteGuitar = s.muteGuitar;
     if (typeof s.auto === 'boolean') listen.auto = s.auto;
+    if (listen.latency === null) listen.auto = false;
   } catch {}
   document.getElementById('ls-mute').checked = listen.muteGuitar;
   renderListen();
@@ -2996,7 +3018,8 @@ function renderListen() {
   document.getElementById('ls-on').checked = listen.auto;
   document.querySelectorAll('.mic-btn:not(.full-btn)').forEach(b => {
     b.classList.toggle('on', listen.auto); b.classList.toggle('live', listen.on);
-    b.title = listen.auto ? 'Listening while playing is on (tap to turn off)' : 'Listen to my playing and score my timing';
+    b.title = listen.auto ? 'Timing coach on: the mic listens while you play (tap to turn off)' : listen.latency === null ? 'Timing coach: tap to set up the microphone' : 'Timing coach off (tap to turn on)';
+    b.classList.toggle('setup', listen.latency === null);
   });
   document.querySelectorAll('.cal-btn').forEach(b => { b.style.display = listen.on ? '' : 'none'; b.textContent = listen.latency === null ? 'Calibrate (needed)' : 'Calibrate'; });
   document.getElementById('ls-body').style.display = '';
@@ -3008,8 +3031,49 @@ function renderListen() {
 }
 
 // ── microphone ──
-async function micButton() { setListenAuto(!listen.auto); }
+async function micButton() {
+  dismissMicHint();
+  if (!listen.auto && listen.latency === null) { openCalModal(); return; }
+  setListenAuto(!listen.auto);
+}
+function openCalModal() {
+  if (metroRunning && strum.on) stopMusic(true);
+  const m = document.getElementById('cal-modal');
+  m.innerHTML = `<div class="cm-box">
+    <div class="cm-title">Timing coach</div>
+    <p>The microphone listens while you play and scores every bar: are you on the beat, ahead or behind?</p>
+    <p><b>First, a one-time calibration for this device.</b> Every phone, tablet and laptop (and every headset) adds its own small sound delay. Calibrating measures it so the scores are fair.</p>
+    <ol><li>Hold your guitar and sit where you normally practise.</li><li>Tap <b>Calibrate</b> and allow the microphone.</li><li>You'll hear 16 clicks. <b>Strum once on each click.</b> It takes about 10 seconds.</li></ol>
+    <div class="cm-btns"><button class="metro-tap" onclick="closeCalModal()">Not now</button><button class="pl-start" onclick="runCalModal()">Calibrate</button></div>
+  </div>`;
+  m.classList.add('show');
+}
+function closeCalModal() { document.getElementById('cal-modal').classList.remove('show'); }
+async function runCalModal() {
+  const m = document.getElementById('cal-modal');
+  m.innerHTML = `<div class="cm-box"><div class="cm-title">Strum on each click</div>
+    <div class="cm-count" id="cm-count">Get ready…</div><div class="cm-dots" id="cm-dots">${'<i></i>'.repeat(16)}</div>
+    <p class="sheet-status" id="cm-heard">Listening…</p></div>`;
+  const res = await calibrateListen((i, n, heard) => {
+    const c = document.getElementById('cm-count'); if (c) c.textContent = `${i} / ${n}`;
+    const d = document.querySelectorAll('#cm-dots i'); if (d[i - 1]) d[i - 1].classList.add('on');
+    const h = document.getElementById('cm-heard'); if (h) h.textContent = `Heard ${heard} strum${heard === 1 ? '' : 's'}`;
+  });
+  if (res && res.ok) {
+    listen.auto = true; listenSave(); renderListen();
+    m.innerHTML = `<div class="cm-box"><div class="cm-title">Ready ✓</div>
+      <p>This device's sound delay is <b>${res.ms} ms</b> (from ${res.heard} strums). It's saved, so you won't need to do this again here, unless you switch to Bluetooth headphones.</p>
+      <p>The microphone button is now on. Press <b>Start</b> and play: each bar gets a score, and the needle shows if you're ahead or behind.</p>
+      <div class="cm-btns"><button class="pl-start" onclick="closeCalModal()">Let's play</button></div></div>`;
+  } else {
+    const why = res && res.error === 'mic' ? 'The microphone could not start. Allow microphone access for this site (in the browser or device settings) and try again.'
+      : `I only heard ${res ? res.heard : 0} of 13 strums. Play a little louder, move closer to the device, and strum right on each click.`;
+    m.innerHTML = `<div class="cm-box"><div class="cm-title">Let's try again</div><p>${why}</p>
+      <div class="cm-btns"><button class="metro-tap" onclick="closeCalModal()">Not now</button><button class="pl-start" onclick="runCalModal()">Try again</button></div></div>`;
+  }
+}
 async function setListenAuto(on) {
+  if (on && listen.latency === null) { document.getElementById('ls-on').checked = false; closeDrawer(); openCalModal(); return; }
   listen.auto = on; listenSave();
   if (on && listen.latency === null) showToast('Listening on. Calibrate once in the menu (☰) for accurate timing.');
   else showToast(on ? 'Listening while playing: on' : 'Listening while playing: off');
@@ -3069,13 +3133,18 @@ function stopMic() {
 }
 
 // ── calibration: strum once on each of 16 clicks; the median delay is the device's round trip ──
-async function calibrateListen() {
-  if (!micProc) { await toggleListen(true); if (!micProc) return; }
+async function calibrateListen(onTick) {
+  unlockAudio();
+  const hadMic = !!micProc;
+  if (!micProc) { await toggleListen(true); if (!micProc) return { ok: false, error: 'mic' }; }
   if (metroRunning) stopMetronome();
   const ctx = getAudio(), n = 16, gap = 0.6;
   const st = document.getElementById('ls-status');
   const t0 = ctx.currentTime + 0.6, clicks = [];
-  for (let i = 0; i < n; i++) { const t = t0 + i * gap; clicks.push(t); metroClick(t, 0, i % 4 === 0 ? 1 : 0.7, true); }
+  for (let i = 0; i < n; i++) {
+    const t = t0 + i * gap; clicks.push(t); metroClick(t, 0, i % 4 === 0 ? 1 : 0.7, true);
+    if (onTick) setTimeout(() => onTick(i + 1, n, lsCal ? lsCal.onsets.length : 0), Math.max(0, (t - ctx.currentTime) * 1000));
+  }
   lsCal = { onsets: [] };
   st.textContent = 'Calibrating: strum once on every click (16 clicks)…';
   await new Promise(r => setTimeout(r, (0.6 + n * gap + 0.6) * 1000));
@@ -3085,12 +3154,17 @@ async function calibrateListen() {
     if (o !== undefined) offs.push(o - c);
   });
   lsCal = null;
-  if (offs.length < 6) { st.textContent = `Heard only ${offs.length} of 13 strums. Play a bit louder or move closer to the phone, then calibrate again.`; return; }
+  if (!hadMic && !(metroRunning && strum.on)) toggleListen(false);      // the mic only stays on while playing
+  if (offs.length < 6) {
+    st.textContent = `Heard only ${offs.length} of 13 strums. Play a bit louder or move closer to the device, then calibrate again.`;
+    return { ok: false, heard: offs.length };
+  }
   offs.sort((a, b) => a - b);
   listen.latency = offs[Math.floor(offs.length / 2)];
   const spread = Math.round((offs[Math.floor(offs.length * 0.75)] - offs[Math.floor(offs.length * 0.25)]) * 1000);
   listenSave(); renderListen();
   st.textContent = `Calibrated from ${offs.length} strums: ${Math.round(listen.latency * 1000)} ms device delay (spread ${spread} ms).`;
+  return { ok: true, ms: Math.round(listen.latency * 1000), heard: offs.length };
 }
 function setListenOpt(key, val) { listen[key] = val; listenSave(); }
 
@@ -3292,7 +3366,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-11-29b';
+const APP_VERSION = '2026-11-29c';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
@@ -3478,6 +3552,7 @@ function playLoad() {
   document.getElementById('pl-aswritten').checked = playOpts.asWritten;
   const v = document.getElementById('app-version'); if (v) v.textContent = 'App version ' + APP_VERSION;
   applyPlayOpts();
+  setTimeout(showMicHint, 1200);
 }
 function setPlayOpt(k, v) { playOpts[k] = v; localStorage.setItem('gp_play', JSON.stringify(playOpts)); applyPlayOpts(); }
 function applyPlayOpts() {
@@ -3517,6 +3592,12 @@ function renderPlayGoal() {
 }
 
 // ── side menu ──
+function showMicHint() {
+  let seen = false; try { seen = localStorage.getItem('gp_mic_hint') === '1'; } catch {}
+  if (seen || listen.latency !== null) return;
+  document.getElementById('mic-hint').classList.add('show');
+}
+function dismissMicHint() { document.getElementById('mic-hint').classList.remove('show'); try { localStorage.setItem('gp_mic_hint', '1'); } catch {} }
 function openDrawer() { document.getElementById('drawer').classList.add('show'); document.getElementById('drawer-scrim').classList.add('show'); }
 function closeDrawer() { document.getElementById('drawer').classList.remove('show'); document.getElementById('drawer-scrim').classList.remove('show'); }
 
@@ -3834,6 +3915,14 @@ function renderTimerScreen() {
 
 // ── RENDER HISTORY ──
 // ── LOG: practice minutes per day, stacked by song ──
+function dailyTarget() { return goals.daily ?? 30; }
+function setDailyTarget(m) {
+  goals.daily = Math.max(5, Math.min(240, Math.round(m / 5) * 5));
+  goals.updatedAt = Date.now();
+  localStorage.setItem('gp_goals', JSON.stringify(goals));
+  if (!testMode) apiSave('update_goals', { goals });
+  renderHistory();
+}
 const SONG_COLORS = ['#c8b97a', '#6fa2db', '#7cc39a', '#d98b6a', '#b48ad8', '#5fb8b8', '#e07a9a', '#9bb35a', '#d6a35a', '#8f9be0'];
 const OTHER_COLOR = '#7a7a82';
 let logRange = 14, logDay = null;
@@ -3880,14 +3969,14 @@ function renderHistory() {
   if (!logDay || !days[logDay] && logDay !== todayStr()) logDay = keys.slice().reverse().find(k => days[k]) || todayStr();
   const { map, order } = songColorMap(days, keys);
   const vals = keys.map(k => days[k] ? days[k].total : 0);
-  const maxMin = Math.max(10, ...vals.map(v => v / 60));
+  const target = dailyTarget();
+  const maxMin = Math.max(10, target * 1.15, ...vals.map(v => v / 60));
   const step = maxMin > 120 ? 60 : maxMin > 60 ? 30 : maxMin > 30 ? 15 : maxMin > 15 ? 10 : 5;
   const top = Math.ceil(maxMin / step) * step;
   const W = 360, H = 190, L = 30, R = 6, T = 8, B = 22, cw = (W - L - R) / keys.length, bw = Math.max(3, cw * 0.72);
   const y = m => T + (1 - m / top) * (H - T - B);
   let svg = '';
   for (let v = 0; v <= top; v += step) svg += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="sg-grid"/><text x="${L - 4}" y="${y(v) + 3}" class="sg-lbl" text-anchor="end">${v}</text>`;
-  const thr = goalThresholdSec() / 60;
   keys.forEach((k, i) => {
     const o = days[k], x = L + i * cw + (cw - bw) / 2;
     const sel = k === logDay;
@@ -3909,8 +3998,10 @@ function renderHistory() {
       svg += `<text x="${L + i * cw + cw / 2}" y="${H - 7}" class="sg-lbl ${sel ? 'sel' : ''}" text-anchor="middle">${lbl}</text>`;
     }
   });
+  svg += `<line x1="${L}" x2="${W - R}" y1="${y(target)}" y2="${y(target)}" class="lg-target"/><text x="${L + 3}" y="${y(target) - 4}" class="lg-target-lbl">${target}m target</text>`;
   const rangeTot = keys.reduce((a, k) => a + (days[k] ? days[k].total : 0), 0);
   const activeDays = keys.filter(k => days[k] && days[k].total > 0).length;
+  const hitDays = keys.filter(k => days[k] && days[k].total >= target * 60).length;
   const legend = order.map(s => `<span><b style="background:${map[s]}"></b><bdi>${esc(s)}</bdi></span>`).join('') +
     (keys.some(k => days[k] && days[k].other) ? `<span><b style="background:${OTHER_COLOR}"></b>Other practice</span>` : '');
 
@@ -3924,7 +4015,7 @@ function renderHistory() {
     const rows = order.filter(s => o.songs[s]).map(s => [s, o.songs[s], map[s]]);
     if (o.other) rows.push(['Other practice', o.other, OTHER_COLOR]);
     detail = `<div class="lg-day-h">${formatDateLabel(logDay)}<span>${fmtMins(o.total)}</span></div>
-      <div class="sheet-status">${o.first ? `${t(o.first)} – ${t(o.last)} · ` : ''}goal ${doneN}/${goals.sessions} sessions of ${fmtGoalShort()}+</div>
+      <div class="sheet-status">${o.first ? `${t(o.first)} – ${t(o.last)} · ` : ''}${o.total >= dailyTarget() * 60 ? `✓ ${dailyTarget()}m target reached` : `${fmtMins(Math.max(0, dailyTarget() * 60 - o.total))} short of the ${dailyTarget()}m target`} · ${doneN}/${goals.sessions} sessions of ${fmtGoalShort()}+</div>
       <div class="lg-rows">${rows.map(([s, sec, col]) => `<div class="lg-row"><b style="background:${col}"></b><span class="lg-name" dir="auto">${esc(s)}</span>
         <span class="lg-bar"><i style="width:${Math.round(sec / o.total * 100)}%;background:${col}"></i></span><span class="lg-min">${fmtMins(sec)}</span></div>`).join('')}</div>
       ${o.sessions.length ? `<details class="lg-sess"><summary>${o.sessions.length} session${o.sessions.length === 1 ? '' : 's'}</summary>
@@ -3935,10 +4026,12 @@ function renderHistory() {
   }
   box.innerHTML = `<div class="card">
       <div class="lg-head"><div class="label" style="margin:0">Minutes per day</div>
-        <div class="window-pills">${[[14, '2W'], [30, '1M'], [90, '3M']].map(([n, l]) => `<button class="lg-pill ${logRange === n ? 'active' : ''}" onclick="setLogRange(${n})">${l}</button>`).join('')}</div></div>
-      <div class="sheet-status" style="margin-bottom:6px">${fmtMins(rangeTot)} in ${activeDays} day${activeDays === 1 ? '' : 's'} · tap a day</div>
+        <div class="window-pills">${[[7, '1W'], [14, '2W'], [30, '1M'], [90, '3M']].map(([n, l]) => `<button class="lg-pill ${logRange === n ? 'active' : ''}" onclick="setLogRange(${n})">${l}</button>`).join('')}</div></div>
+      <div class="sheet-status" style="margin-bottom:6px">${fmtMins(rangeTot)} in ${activeDays} day${activeDays === 1 ? '' : 's'} · target reached on ${hitDays} · tap a day</div>
       <svg class="lg-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Practice minutes per day by song">${svg}</svg>
       <div class="ls-key lg-legend">${legend}</div>
+      <div class="lg-tgt"><span class="input-label" style="margin:0">Daily target</span>
+        <button class="sig-step" onclick="setDailyTarget(dailyTarget() - 5)">&minus;</button><b>${target} min</b><button class="sig-step" onclick="setDailyTarget(dailyTarget() + 5)">+</button></div>
     </div>
     <div class="card">${detail}</div>`;
 }
