@@ -599,7 +599,7 @@
       </div>
       <div class="strum-chords" id="strum-chordstrip"></div>
     </div>
-    <input type="file" id="sheet-file" accept="application/pdf,image/*" style="display:none" onchange="importSheet(this.files[0]); this.value=''">
+    <input type="file" id="sheet-file" accept="application/pdf,.pdf,image/*,*/*" style="display:none" onchange="importSheet(this.files[0]); this.value=''">
 
     <div class="cal-modal" id="cal-modal"></div>
     <div class="mic-hint" id="mic-hint" onclick="dismissMicHint()"><b>New:</b> tap the mic to have your timing scored ↗</div>
@@ -2352,13 +2352,16 @@ async function importSheet(file) {
     if (metroRunning) stopMusic(true);
     saveTabState();
     prevTabForImport = activeTab;
-    const nm = file.name.replace(/\.[a-z0-9]+$/i, '').replace(/_+/g, ' ').trim() || 'Song';
+    const nm = file.name.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\.[a-z0-9]+$/i, '').replace(/_+/g, ' ').trim() || 'Song';
     activeTab = 't' + Date.now();
     tabs.push({ id: activeTab, name: nm, readV2: true });
     sheetName = nm; document.getElementById('sheet-name').value = nm;
     renderTabs();
     const blobs = [];
-    if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
+    // decide by the file's content, not its name: names with Persian text can carry invisible characters after ".pdf"
+    const head = new Uint8Array(await file.slice(0, 5).arrayBuffer());
+    const isPdf = String.fromCharCode(...head) === '%PDF-' || file.type === 'application/pdf';
+    if (isPdf) {
       const lib = await ensurePdfJs();
       const pdf = await lib.getDocument({ data: await file.arrayBuffer(), verbosity: 0 }).promise;
       const count = Math.min(pdf.numPages, 12);
@@ -3402,7 +3405,8 @@ function runsMergeRemote(remote) {
 }
 
 function songName() {
-  if (sheetPages.length && sheetName) return sheetName;
+  // versions of one sheet ("Song (29 Nov)", "Song (21 Nov)") log as the same song
+  if (sheetPages.length && sheetName) return sheetName.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\s*[(（][^)）]*[)）]\s*/g, ' ').replace(/\s+/g, ' ').trim() || sheetName;
   const ch = strumChordList();
   if (ch.length) return 'Chords: ' + ch.slice(0, 4).join(' ') + (ch.length > 4 ? ' …' : '');
   return 'Strum pattern ' + strumString(strum.cells).replace(/ /g, '');
@@ -3613,7 +3617,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-11-29f';
+const APP_VERSION = '2026-11-29g';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
