@@ -1,0 +1,810 @@
+# Guitar Practice Tracker — Full AI Rebuild Prompt
+
+Use this prompt to ask another AI to build this entire application from scratch.
+
+---
+
+## THE PROMPT
+
+Build me a **Guitar Practice Tracker** — a Progressive Web App (PWA) that runs entirely in the browser, deployable for free on Netlify (static hosting), with data stored as a JSON file in a GitHub repository. The app has no framework — pure HTML, CSS, and vanilla JavaScript in a single `index.html` file.
+
+---
+
+## REPOSITORY STRUCTURE
+
+```
+guitar-practice/
+├── index.html                  ← entire app (single file)
+├── manifest.json               ← PWA manifest
+├── sw.js                       ← service worker (offline support)
+├── netlify.toml                ← Netlify config
+├── data/
+│   └── sessions.json           ← practice database (starts as [])
+└── netlify/
+    └── functions/
+        └── save-session.js     ← Netlify serverless function (Node.js)
+```
+
+---
+
+## DATA ARCHITECTURE
+
+### sessions.json
+A flat JSON array of session objects. Every practice session is one row:
+```json
+[
+  {
+    "id": "uuid-v4",
+    "date": "2026-03-29",
+    "start": "2026-03-29T14:32:00.000Z",
+    "durationSec": 643,
+    "test": true
+  }
+]
+```
+- `test: true` marks sessions created in test mode (never synced to GitHub)
+- Goals are stored as a special entry with `"id": "__goals__"` containing `sessions`, `minutes`, `seconds` fields
+
+### netlify/functions/save-session.js
+A Netlify serverless function acting as a secure proxy between the browser and GitHub API. It holds the GitHub Personal Access Token in an environment variable so it never appears in client code.
+
+It accepts POST requests with a JSON body containing an `action` field:
+- `action: "save"` — appends or updates a session object
+- `action: "delete"` — removes a session by id
+- `action: "update_goals"` — upserts the `__goals__` entry
+
+It reads the current `sessions.json` from GitHub using the Contents API, modifies it, then commits it back. The endpoint is `/.netlify/functions/save-session`.
+
+Environment variables required in Netlify dashboard:
+- `GITHUB_TOKEN` — fine-grained PAT with Contents: read+write on the repo
+- `GITHUB_REPO` — e.g. `username/guitar-practice`
+
+### Reading data (no auth required)
+Sessions are read directly from the public GitHub raw URL:
+```
+https://raw.githubusercontent.com/{GITHUB_REPO}/main/data/sessions.json
+```
+
+---
+
+## APP STATE (JavaScript globals)
+
+```javascript
+let sessions   = [];                          // all session objects (filtered: no __goals__)
+let goals      = { sessions:5, minutes:10, seconds:0 }; // daily goal config
+let cfg        = { netlify:'', repo:'' };     // stored in localStorage as 'gp_cfg'
+let testMode   = false;
+let testSpeed  = 60;                          // multiplier: real seconds × speed = virtual seconds
+let nickname   = '';                          // stored in localStorage as 'gp_nickname'
+let reminder   = { enabled:false, intervalMin:5 };  // stored as 'gp_reminder'
+let chartWindow = 7;                          // current analytics window: 7, 30, or 365
+
+// Timer state
+let timerInterval   = null;
+let timerStart      = null;   // Date.now() when timer started
+let timerRunning    = false;
+let timerVirtualSec = 0;      // elapsed virtual seconds (real × testSpeed in test mode)
+let lastReminderAt  = 0;      // virtual seconds when last reminder fired
+
+// Audio
+let audioCtx = null;          // Web Audio API context (lazy init)
+```
+
+---
+
+## DESIGN SYSTEM
+
+### Fonts
+- Display/titles: `Fraunces` (Google Fonts) — italic, weight 300 and 700
+- Body/UI: `DM Mono` (Google Fonts) — monospace, weight 300/400/500
+
+### Color tokens (CSS variables)
+
+**Night mode (default):**
+```css
+--bg: #0d0d0f;       /* page background */
+--bg2: #141417;      /* card background */
+--bg3: #1c1c21;      /* input/slot background */
+--border: rgba(255,255,255,0.07);
+--border2: rgba(255,255,255,0.13);
+--text: #e8e6e0;
+--muted: #6b6a66;
+--muted2: #9a9892;
+--accent: #c8b97a;   /* gold — active states, timer running */
+--green: #5a9e6f;    /* goal met */
+--green-dim: rgba(90,158,111,0.15);
+--red: #c45c5c;      /* stop button, delete */
+--red-dim: rgba(196,92,92,0.12);
+--amber: #c8913a;    /* partial/warning */
+--amber-dim: rgba(200,145,58,0.12);
+--test: #7a6fc8;     /* purple — test mode accent */
+--test-dim: rgba(122,111,200,0.15);
+```
+
+**Day mode** (applied via `body.day-mode`):
+```css
+--bg: #f5f3ee;   --bg2: #eceae4;  --bg3: #e2e0d8;
+--border: rgba(0,0,0,0.07);  --border2: rgba(0,0,0,0.13);
+--text: #1a1a18; --muted: #8a8880; --muted2: #6a6866;
+--accent: #8a6f2e; --green: #2e7a4a; --green-dim: rgba(46,122,74,0.12);
+--red: #a03030;  --red-dim: rgba(160,48,48,0.10);
+--amber: #a06820; --amber-dim: rgba(160,104,32,0.12);
+--test: #5a4fb0; --test-dim: rgba(90,79,176,0.12);
+```
+
+---
+
+## SCREENS & NAVIGATION
+
+The app has **4 main screens** plus a **5th nav button for theme toggle**. Navigation is a fixed bottom bar (`<nav>`). Active tab highlighted in `--accent`. The nav renders in `order: 2` and main content in `order: 1` so the nav stays at the bottom on all screen heights.
+
+Screen IDs: `screen-timer`, `screen-history`, `screen-analytics`, `screen-settings`
+
+Nav buttons (in order): Timer, Log, Stats, Settings, Day/Night toggle
+
+---
+
+## SCREEN 1 — TIMER
+
+### Layout (top to bottom):
+1. **Greeting title** — `Hi [Nickname]` in Fraunces italic if nickname set, otherwise `Practice`
+2. **Greeting subtitle** — `Let's play some guitar` (hidden if no nickname)
+3. **Date navigator bar** — always visible, contains:
+   - Label "Date"
+   - `<input type="date" id="view-date">` — drives the slots display below
+   - "Today" button — jumps date back to today
+   - "+ Full day" inject button — **only visible in test mode**
+4. **Read-only badge** — small text like "viewing saturday — read only" when viewing a non-today date in normal mode
+5. **Timer display** — large monospace `00:00` (MM:SS), turns `--accent` color when running, turns `--test` color in test mode
+6. **Speed badge** — shows `60× speed` text in `--test` color, only visible in test mode
+7. **Status text** — `ready to play` / `in session` / `test session running`
+8. **Timer button** — 80×80px circular button:
+   - Start state: gold border, play triangle icon in `--accent`
+   - Stop state: red border, square stop icon in `--red`
+   - Running: animated pulse ring around it
+   - In test mode start state: purple border and icon
+   - **Locked state** (viewing non-today date in normal mode): greyed out, cursor not-allowed, no pulse, `onclick` shows toast "Switch to today to start a session"
+9. **Session slots card** — shows sessions for the currently viewed date:
+   - Grid of N slots (N = goal sessions count, or actual count if more)
+   - Each slot shows duration (e.g. `3m`) and `done` or `short` label
+   - Done slots = green, partial slots = amber, empty slots = grey
+   - Goal progress bar at bottom (green fill, 0–100%)
+   - Card label shows: `[DateLabel] — goal: N × Xm Ys`
+
+### Timer lock logic:
+```javascript
+const shouldLock = !isViewingToday() && !timerRunning && !testMode;
+```
+In test mode, the button is always active regardless of which date is viewed.
+
+### Date helper functions needed:
+```javascript
+function todayStr()       // returns 'YYYY-MM-DD' for today (local)
+function dateStr(d)       // returns 'YYYY-MM-DD' for a Date object (local)
+function viewDateStr()    // returns value of #view-date input
+function isViewingToday() // viewDateStr() === todayStr()
+function onViewDateChange() // called on date input change → rerenders timer screen
+function jumpToToday()    // sets date to today → rerenders
+```
+
+---
+
+## METRONOME
+
+A card on the Practice screen, below the session slots. Independent of test mode and the practice timer unless "Sync" is on.
+
+**Controls**
+- Start/Stop button in the card header. Row of beat dots that flash in time (beat 1 largest and green, group starts medium, others small; dots shrink when the numerator is above 12).
+- Tempo: a large typed number input (20-400, integer, select-on-focus, Enter confirms, bad input reverts) flanked by exactly two buttons, "-5" and "+5". Caption "BPM · <note> notes". Below it a slider (30-240) bound to the same value. Tempo changes apply from the next beat while running.
+- Time signature n/d: numerator is a number input (1-32) with -/+ steppers; denominator is a pill row (2, 4, 8, 16); preset pills 4/4, 3/4, 2/4, 5/4, 6/8, 7/8, 9/8, 12/8. A hint line reads "N clicks per bar, each click is a <half|quarter|eighth|16th> note · grouped 3+3 (auto)". Any combination is allowed (e.g. 15/16).
+- Semantics: one click per beat, n clicks per bar, each click is a 1/d note; BPM = clicks per minute.
+- Accent grouping: text field ("auto" placeholder). Accepts e.g. "2+2+3"; must sum to the numerator, otherwise red border and a toast "Grouping must add up to N, e.g. ...", old value kept. Empty = auto. Changing the signature clears the custom grouping.
+- Auto grouping: denominators 2 and 4 have no sub-groups (downbeat only). Denominators 8 and 16 group in 3s: n%3==0 gives all 3s, n%3==2 gives 3s then a 2, n%3==1 gives 3s then 2+2 (7/8 = 3+2+2, 15/16 = 3+3+3+3+3, 5/8 = 3+2).
+- Volume slider (5-100), Tap tempo button (average of the last 6 taps, reset after a 2s gap), toggle "Accents", toggle "Sync with practice timer" (starts/stops with the session timer).
+
+**Sound** (Web Audio, triangle oscillator, ~60 ms click)
+- Three accent levels: beat 1 = G6 1568 Hz (peak gain 0.9), group start = E6 1318.5 Hz (0.75), other = C6 1046.5 Hz (0.6); all scaled by volume/100. With Accents off every click uses the "other" sound.
+- Scheduler: setInterval 25 ms, schedules clicks on the audio clock 0.12 s ahead (1.5 s ahead when document.hidden, because background timers are throttled). Always resume the AudioContext on the first user gesture. Visual flash is delayed to match the audible click.
+
+**Persistence:** localStorage `gp_metro` = {bpm, beats (numerator), denom, group, accent, sync, volume}. Older saves without `denom` default to 4. Invalid values are clamped or reset on load.
+
+**CSS note:** the metronome pills share the `.wpill` class with the chart-window pills, so the chart handler must be scoped to `.window-pills .wpill`.
+
+## STRUMMING
+
+A second card under the metronome. It reuses the metronome engine, tempo, volume and time signature. The metronome's own Start button plays plain clicks; the Strumming card's Start button plays the strum pattern (starting one stops the other).
+
+**Pattern model.** One bar = a row of 1-32 "cells" (default 8). Each cell is Down, Up or Rest, and Down/Up can be an accent (bold arrow). Stored in PLAY order as a string like `D - D U - U D U` (`!` after a token = accent, e.g. `D!`). Timing: a bar lasts `numerator` metronome clicks, so one cell lasts (60 / bpm) * numerator / cells seconds. In 4/4 with 8 cells each cell is an eighth note; BPM is quarter notes per minute.
+
+**Editor.** Row of cells drawn as SVG arrows (down arrow, up arrow, small dot for rest; accent = much thicker stroke and brighter). Beat cells (where cell*numerator % cells == 0) get a darker background and a beat number label under them, off-beats show "&" when there are exactly 2 cells per beat. A "tap a cell to paint it with" brush row: Down, Up, Rest, Bold (toggle accent, arrows only). Cells-per-bar stepper and number input (padding with rests / truncating). A hint line says how many cells per beat (amber warning if not a whole number). Presets: Folk (D - D U - U D U), Down-up 8ths, Quarter downs, Pop (D - D U D U D U), Accent 1 (D! - D U - U D U).
+
+**Time signature drives the strum.**
+- When the numerator changes (from the metronome card's selector or presets), the strum keeps the same number of cells per beat: 4/4 with 8 cells becomes 3/4 with 6, 2/4 with 4, or 5/4 with 10.
+- The new pattern is the old one cut short or repeated. The pattern last used at each length is remembered in `gp_strum.byLen`, so going back (3/4 to 4/4) restores it exactly.
+- Changing only the denominator leaves the cells alone.
+- A sheet import sets the time signature without this adjustment (it supplies its own pattern) and clears the remembered lengths.
+
+**Chord list display.** With 8 or fewer chords they show as pills. With more, a single "N chords ▾ show / ▴ hide" toggle reveals them; the state is saved as `gp_strum.chordsOpen`. Only the pills follow the right-to-left setting, not the toggle text. The list is hidden entirely while a loaded sheet is being followed.
+
+**Chords.** Text field, e.g. `G D Em Em`, one chord per bar, looping. Chords show as pills under the lane, the current bar's pill is highlighted, and a large "current chord + bar x / n" readout is shown while playing. No chords set means the strum plays as a muted noise "chk".
+
+**Right-to-left option.** One toggle (default on). It draws the cell row and chord strip right to left, like a Persian sheet, and makes sheet import read the strip right to left. Stored cells are always in play order.
+
+**Visual follow-along.** The current cell lights up (accent colour fill) in time with the sound, plus the beat dot in the metronome card and the chord pill.
+
+**Strum sound** (Web Audio, no samples, Karplus-Strong plucked strings).
+- **Chord to notes:** use real guitar fingerings, standard tuning E2 A2 D3 G3 B3 E4. A table of open shapes (C x32010, D xx0232, E 022100, Em 022000, G 320003, A x02220, Am x02210, F 133211, Bm x24432, F#m 244222, Bb x13331 and their 7 / m7 / maj7 / sus / 5 variants) covers common chords.
+- **Other chords:** major, m, 7, m7, maj7 and 5 chords use a movable barre shape, either the E shape on the 6th string or the A shape on the 5th, whichever has the lower fret. Anything else (dim, aug, 6, 9…) gets an interval-built 6-note voicing. Slash bass is ignored.
+- **String sound:** each string is a Karplus-Strong buffer. Smoothed noise of one period (sampleRate / f) is fed back through a two-tap average with decay 0.9985 (low), 0.9975 (mid) or 0.996 (high), runs 2.4 s, is normalised and cached per MIDI note.
+- **Strum:** down strokes play every fretted string low to high, 11 ms apart; up strokes play the top 4, high to low, 8 ms apart. All strings go through one lowpass: 3600 Hz on a down, 4200 Hz on an up, 5200 Hz on an accent. Gain per string is about 0.55 × volume / sqrt(strings). Accent is about 1.6x louder; up strokes are 0.78x.
+- **Damping:** a new strum damps the strings still ringing (setTargetAtTime to silence over about 30 ms), like the strumming hand does. Rest cells let them ring.
+- **Pick noise:** a quiet band-passed noise burst adds the pick scratch. With no chords set the noise alone is played as a muted "chk".
+
+**Beat click toggle.** When on, a quiet metronome tick (50 percent of its normal level, same accent pitches as the metronome) plays on every cell that falls exactly on a beat.
+
+**Sheet import (PDF or image), fully automatic.**
+- Button "Import PDF / image" (accepts application/pdf and image/*). PDFs are rendered in the browser with pdf.js 3.11.174 from cdnjs, loaded only when needed. Load BOTH `pdf.min.js` and `pdf.worker.min.js` as normal script tags: when `window.pdfjsWorker` exists, pdf.js runs the worker code on the page and never creates a Web Worker or blob: URL. This is required because previews and locked-down viewers block workers and blob scripts ("Setting up fake worker failed"). Pass `verbosity: 0` to getDocument.
+- Up to 12 pages, each rendered to a JPEG about 2200 px wide (images are downscaled to at most 2200 px). Pages are kept as JPEG data: URLs, never blob: URLs, which locked-down viewers block. They are stored in IndexedDB (`gp_sheet_db`, store `kv`, key `pages`); older saves with Blobs are converted on load; the bar list is stored under key `bars`.
+- After rendering, the app analyses every page (about 1 second for 3 pages):
+  - **Strum pattern strip:** a row of equal cells where every other cell is lightly shaded (grey 226-248, low colour spread). Find shaded blobs of similar size on one row, spaced about two cell widths apart (take the topmost such row). Check for one unshaded cell beyond each end by looking for the box border. Then crop and run the arrow reader (below) with that cell count. Time signature is guessed from the cell count: even n gives (n/2)/4 (8 cells = 4/4), odd n gives n/8. It is applied to the metronome.
+  - **Chord names:** dark-red pixels (r >= 90, r-g >= 45, r-b >= 40, g < 170) are grouped into connected components, then into words (vertically overlapping, horizontal gap under 0.45 of the height). A word counts only if it starts with a capital-height letter and has a bar line (a dark vertical line covering 90 percent of a band 1.2 label-heights above and below) within 1.3 heights to its left or right. This drops the chord-diagram names, the red fingering letters and the footer legend.
+  - **Letter recognition:** each letter is recognised separately. The root is matched against A-G, the rest against m 7 # b s u a d i 6 9 5 2 4 + M 1 3 /. Templates are rendered on a canvas in "Barlow Condensed" 700 (the font the chord-sheet tool uses; load it from Google Fonts) plus Arial Narrow and Arial as fallbacks. Matching uses a 24x24 area-averaged grid (soft IoU), aspect ratio, height and baseline position relative to the root capital, and the count of enclosed holes (B=2, A/D=1, C/E/F/G=0; this is font independent). An accidental (# or b) right after the root is attached to it. The remaining suffix string is snapped to the nearest known suffix by edit distance ('', m, 7, m7, maj7, M7, sus2, sus4, sus, dim, dim7, aug, 6, m6, 9, m9, add9, 5, 7sus4, m7b5, 11, 13, +). Also discard labels whose height is far from the median.
+  - **Bars:** for each row of labels, find the bar lines across the full page width. The segments between them are the bars, read right to left when the RTL toggle is on. A bar takes the chord written inside it. A bar with no chord keeps the previous chord. A bar with no chord that is mostly grey-filled is skipped, because grey bars mean "leave empty, the next line starts on the next row". Each bar stores its page and a rectangle (fractions of the page) for highlighting. Repeat marks (x2, x3) are ignored.
+- The result fills the Chords field (one chord per bar), the strum cells (reversed into play order when RTL) and the time signature. The status line shows e.g. "Read 74 bars · strum ↓ · ↓ ↑ · ↑ ↓ ↑ · 4/4". Changing the RTL toggle re-runs the analysis.
+- Fallback: "Select strum strip" lets the user drag a box around the arrow row on the sheet (pointer events; touch-action none only while drawing). Fields Cells and Time sig plus a "Read pattern" button then appear.
+- **Arrow reader** (used by both paths): dark ink only (threshold = darkest pixel + 45 percent of the way to 235). Ink columns are grouped into glyphs. With more glyphs than cells, use the N most evenly spaced. A glyph shorter than 45 percent of the tallest is a rest dot. Arrow direction = whether the top or bottom 30 percent of rows holds more ink. Bold (accent) = shaft thickness at least 1.35x the median and at least 1 px more. Missing cells are rests.
+
+**Follow-along.**
+- While strumming with a sheet loaded (and the chord count equal to the bar count), the current bar gets a gold translucent box on the sheet. The sheet viewer smooth-scrolls (both axes) to centre it at every bar change.
+- Tap a bar on the sheet to start from it (or jump to it while playing). Stopping resets to bar 1.
+- When a sheet is loaded the chord pill row is hidden (the sheet shows the chords). The readout shows the current chord, "next X" and "bar n / total".
+- **Play along** (accent-coloured button, shown once a sheet is loaded) opens a full-screen view (fixed, z-index 900). Top: close ×, −5 / BPM / +5, Start/Stop. Then the chord readout, the zoom pills (1×-4×, default 2×) and the sheet filling the remaining height. The strum cell row is at the bottom. Implemented by moving the existing readout, zoom pills, sheet viewer and lane elements into the overlay and back on close (placeholders keep their original positions). Toasts use z-index 1000 so they show above it.
+
+## STRUMMING CARD LAYOUT (sheet-first)
+
+- **Header:** "Strumming" with "Full screen" (shown once a sheet is loaded) and Start/Stop.
+- **Stage:** the sheet viewer, 72vh tall, opening at 1× zoom. Two overlays float over it on dark, semi-transparent blurred panels:
+  - Top left: the current chord with "next X" and "bar n / total". Top right: a compact timing-coach meter, shown only while the coach is on.
+  - Bottom: the strum-pattern row, with the playing cell lit in gold.
+  - The page list gets about 64 px top and 96 px bottom padding so no bar is stuck under an overlay. Following a bar centres it in the uncovered part of the viewer.
+  - Without a sheet, the same readout and row show as normal blocks.
+- **Under the stage:** a single "Zoom N×" button that cycles 1-4×, or "Import PDF / image" when no sheet is loaded.
+- **Options drawer:** everything else sits in a collapsed `<details>` "Options": sheet import/select strip/remove and the manual read fields, the timing coach switch, map, calibration and mute option, and the pattern editor (brush, cells per bar, presets, chords field, RTL and beat-click toggles).
+- **Full screen:** moves the whole stage plus the zoom button into a fixed overlay.
+  - Phones: one top row with close, −5 / BPM / +5, zoom and Start.
+  - 900 px and wider: the sheet fills the left side and the controls sit in a 190 px column on the right. The strum row is centred at up to 640 px wide.
+- **Strip finder:** tries several grey ranges for the shaded cells ([226-248, spread 14], [232-251, 16], [218-242, 16], [236-253, 18]), because renderers shade slightly differently.
+
+## TIMING COACH (microphone)
+
+A section in the Strumming card, under the chord strip, with a switch "Timing coach". It listens to the player through the microphone and judges **timing only** (not which chord is played) against the strums the app expects. It works with the strum pattern, or with the plain metronome (then every click is an expected strum).
+
+**Audio input.**
+- `getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}})`.
+- Chain: mic → two 4 kHz high-pass biquads (24 dB/oct) → ScriptProcessor(512, 1, 1) → zero-gain node → destination (needed so it runs). ScriptProcessor is used deliberately: AudioWorklet needs a module URL, which locked-down viewers block.
+- Block time = `event.playbackTime` (else a sample counter from the first callback). A constant offset doesn't matter because calibration removes it.
+- Why 4 kHz: the pick attack of every strum is bright and short, while the ringing chord, room noise and the metronome click (1.0-1.6 kHz) mostly fall below it. This was tuned on strums built from real acoustic guitar recordings: 90% of strums detected, 1 false hit in 183, median timing error 0.6 ms, no false hits from the click.
+
+**Onset detector.**
+- Mean-square energy in hops of about 3 ms (sr × 0.003). Keep a history of hop energies.
+- A strum is when the mean of the last 2 hops exceeds 1.7× the mean of the 16 hops before them, and exceeds 3× a quiet-room floor (floor follows quiet levels quickly, louder levels very slowly).
+- Then step back to the first hop of the rise that is at least 1.5× the earlier mean; that hop's start time is the onset. Refractory period 70 ms.
+
+**Matching.**
+- The scheduler records every expected strum: strum mode records cells that are Down or Up; plain mode records every click, with a bar counter.
+- Each onset, minus the calibrated latency, is matched to the nearest expected strum within ±min(160 ms, half a cell). The offset is stored (keep the closest if several onsets match).
+- An expected strum is finalised once `t + latency + window + 150 ms` has passed; then it goes into its bar's stats (n, hits, sum of offsets, number within ±30 ms).
+- Bar colour: fewer than half heard = "not heard" (grey); mean offset within ±30 ms = on time (green); otherwise ahead (blue, early) or behind (amber, late); beyond ±80 ms = way off (red).
+
+**Display.**
+- A live meter: a horizontal track from "ahead" to "behind" with a centre line. The needle shows the average of the last 6 offsets (full scale ±120 ms), coloured as above.
+- Text under it: "On time" / "N ms ahead: slow down" / "N ms behind: catch up" (or "Listening…" after 2.5 s without strums). A thin microphone-level bar sits below.
+- A colour key, then the **timing map**: one small numbered square per finished bar (tooltip "Bar 12: 45 ms behind · heard 5/6").
+- On the sheet, a coloured strip under each finished bar (only while following a sheet). All of these are cleared on Start.
+- On Stop, a summary: "Last run: 78% of strums on time (±30 ms) · 22 ms behind (dragging) on average · heard 70 of 74 strums."
+- In Play along, the live meter (with the text and level bar) moves into the full-screen view under the chord readout.
+
+**Scores (added later).**
+- **Per strum:** 100 within ±20 ms, falling linearly to 0 at ±150 ms; a strum that wasn't heard scores 0.
+- **Bar and song:** the bar score is the average over its expected strums; the song score is the average of the bar scores so far.
+- **Live readout:** the coach overlay shows "Bar NN  Song NN", coloured green (85+), amber (60+) or red.
+- **On the sheet:** each finished bar gets a small coloured pill at the bottom centre of the bar with its score, plus "early" / "late" / "missed" on wider screens.
+- **On Stop:** a toast shows "Score NN/100 · drift", and the summary line starts with the score.
+- **Mic button:** a round microphone button in the card header and in the full-screen controls turns the coach on and off (red when on). If not calibrated, a toast asks to calibrate. In full screen a "Calibrate" button appears while the mic is on.
+- **Header:** the full-screen button is a round expand icon so the header fits on phones.
+
+**Calibration** (button "Calibrate"; required once per device or headphones, since Bluetooth adds a lot).
+- Stops the metronome and plays 16 clicks 0.6 s apart. The user strums once on each click.
+- For clicks 4-16, take the first onset in [click − 100 ms, click + 450 ms].
+- The median offset is the device's round-trip delay. It needs at least 6 strums, otherwise "Heard only N of 13 strums…".
+- Saved in `gp_listen.latency` and shown as "Calibrated: N ms device delay is subtracted." Before calibrating, a warning says results will be off.
+
+**Option.** "Mute the app's guitar while listening" (default on, `gp_listen.muteGuitar`): the app still schedules and expects strums, but plays only the beat click, so the microphone hears only the player. Headphones are best.
+
+**Errors.** If the microphone can't start (denied, or blocked inside a preview), turn the switch back off and explain: open the app from its own address and allow the microphone.
+
+## iPhone / iPad audio
+
+- **Silent switch:** iOS mutes Web Audio when the ring/silent switch is on, because it counts as "ambient" sound. Set `navigator.audioSession.type = 'playback'` (iOS 16.4+) before creating the AudioContext and on every tap. On older iOS, start a looping silent `<audio>` element (a 0.5 s silent WAV as a data: URL, playsinline) inside a tap instead.
+- **Unlock and resume:** on every touchend / pointerup / click / keydown (capture phase), call `resume()` when the context isn't 'running' (iOS uses 'interrupted' after calls, Siri or locking) and play a one-sample buffer. Also resume on visibilitychange.
+- **Microphone:** switch to `'play-and-record'` before getUserMedia and back to `'playback'` when the mic stops.
+
+## SONG PRACTICE LOG (Stats tab → "Songs")
+
+- **What gets saved:** every strumming run of at least 10 seconds is saved as `{id:"run_<ms>", kind:"run", date, start (ISO), dur (s), song, bpm, sig, bars, coach}`.
+  - `coach` is filled only if the mic was on, and is otherwise null: `{score 0-100, absMs (average absolute offset of heard strums), meanMs (signed: negative = rushing), heard, total}`.
+  - To compute absMs, each coach bar also sums `abs` (absolute offsets).
+- **Mid-run BPM changes:** the run is split once the tempo has been stable for 1 second, so each part is filed under its own BPM. The coach figures for each part are the difference of the cumulative totals between its start and end.
+- **Song name:** the imported file's name (extension removed, underscores turned into spaces), saved in IndexedDB key `name`. It can be edited in Options → "Song name". With no sheet, the name is "Chords: G D Em Em …" or "Strum pattern …".
+- **Storage and sync:** runs are stored in localStorage `gp_runs` and synced through the existing save-session function (action "save") into `data/sessions.json`.
+  - fetchSessions keeps entries with `kind:"run"` out of the practice sessions and merges them into the runs by id.
+  - Test-mode runs are marked `test` and never synced.
+- **Songs card**, at the bottom of the Stats tab: one row per song (most recent first) showing runs, total time, days practised, top BPM and the highest BPM averaging ±30 ms or better. Tapping a row expands it:
+  - **Tempo-over-time chart (SVG):** one dot per run at (day, BPM), coloured by avgOff (green ≤30 ms, amber ≤60, red >60, grey = no mic), plus a line through each day's top BPM.
+  - **By tempo:** BPM, runs, time, average off (weighted by strums heard), score, and drift ("rushes N" / "drags N" / "centred") with the last run's value.
+  - **By day:** date, runs, time, BPMs used, and the best average off.
+
+## PLAY SCREEN (current main layout; it replaces the Strumming card and full-screen view)
+
+- **Opening:** the app opens on **Play**, a fixed full-screen page with the bottom nav hidden. It reopens the last active sheet.
+- **Top bar:** ☰ menu, sheet **tabs** (scrollable chips with ×, plus "+ Sheet"), a zoom button cycling 1-4× (shown only with a sheet), the mic button and one **Start/Stop**.
+- **Stage:**
+  - The sheet fills the rest of the screen, with floating panels: chord readout top-left, timing-coach meter top-right while listening.
+  - At the bottom: an info row with the goal boxes (today's sessions: done green, short amber, running session pulsing, "done/goal", live session time "06:12 / 10m") on the left and the tempo (−5 / BPM · n/d / +5) on the right. Under it, the strum-pattern row.
+  - Each of goal, tempo and pattern can be switched off in the menu (`gp_play` {showGoal, showTempo, showLane, countIn}). On screens 900 px and wider the bottom block is centred, max 760 px.
+- **Empty state** (no tabs): "Open a chord sheet" with an Import button, plus a note that Start also works without a sheet and a link to the Metronome page.
+- **Side menu** (left drawer, max 380 px, with a scrim):
+  - Tempo (−5 / BPM input / +5), time signature (numerator stepper and a /2 /4 /8 /16 select), count-in (Off / 1 bar / 2 bars, default 1 bar).
+  - Timing coach: "Listen while playing" (`gp_listen.auto`, default on), the bar map, summary, Calibrate, and the mute option.
+  - On-screen toggles.
+  - This sheet: song name, open another sheet, select strum strip, close this sheet, status.
+  - Strum pattern editor.
+  - Go to: Practice timer, Metronome, Log, Stats, Settings, Day/night.
+- **Tabs:**
+  - IndexedDB `tabs` = [{id, name, cells, chords, beats, denom, bpm, byLen}] and `active` = id. Each tab's pages and bars are stored under `sheet:<id>` = {pages: [data URLs], bars}.
+  - Importing always opens a new tab named after the file. Switching saves the current tab's pattern, chords, time signature and BPM, then restores the other tab's.
+  - Switching while playing stops the music but keeps the practice session running.
+  - Closing asks for confirmation and keeps that song's practice history.
+  - The old single-sheet keys (`pages`/`bars`/`name`) are migrated into one tab once.
+- **One Start:**
+  - It unlocks audio inside the tap, then turns the mic on if "Listen while playing" is on, highlights the start bar, and plays the count-in. The count-in is countIn × numerator clicks with a big countdown number timed to the clicks; strums are not expected or scored during it.
+  - Then the strumming starts, and a practice session starts too if none is running (`startTimer(true)`, silent, flagged as started by music).
+  - Stop ends the strumming, turns the mic off and stops and saves that session (the toast includes the bar score).
+  - Manually stopping the Practice timer also stops music it started.
+  - If the audio clock has not moved 0.7 s after Start, a toast says the browser is blocking sound.
+- **Mic button:** toggles "Listen while playing" (gold when on, pulsing while actually recording). There is no separate mic step.
+- **Metronome page:** the metronome card on its own page (nav "Metro"). Its Start also starts a practice session and Stop saves it. The old "sync with timer" option is removed.
+- **Nav:** Play, Timer, Metro, Log, Stats, Settings. The Day/night toggle moved to Settings → Appearance, which also shows the app version.
+- **Sessions:** saved sessions also go to localStorage `gp_sessions_local` and are merged by id with the GitHub data, so they survive a reload even if sync failed or GitHub's raw file is still cached.
+- **Updates:** register the service worker with `updateViaCache: "none"` and call `update()` on every load. Reload once on `controllerchange` (unless music or the timer is running). netlify.toml sends `Cache-Control: no-cache` for /sw.js.
+
+- **iPhone/iPad audio with the microphone:**
+  - Never switch `navigator.audioSession.type` while the AudioContext is running. Doing so on iPad froze the audio clock: "4 get ready" showed and then nothing happened.
+  - Use 'auto' when the microphone is wanted (Play screen with "Listen while playing" on, or a mic stream open) and 'playback' otherwise. Set it only inside a tap, in unlockAudio.
+- **Start waits for real audio:** it calls `audioReady()`, which resumes the context and requires `currentTime` to advance within about 1.5 s. If that fails, it shows a full-stage "Tap to start the sound" button; that tap resumes audio and begins.
+- **Next-page preview:** while the current bar is on the last row of a page, a strip above the bottom controls shows the first row of the next page (or page 1 when the song loops). It's cropped from the page image to that row's bar rectangles, labelled "Next · page N · chord", with the first bar outlined by a dashed line.
+
+## CROSS-DEVICE PRACTICE LOG (current sync design; replaces the raw.githubusercontent read)
+
+- **Reading and writing:** every device reads and writes the log only through the Netlify function at the same address the app is opened from (`location.origin`), so a new device needs no setup. The Settings fields for site URL and repo are optional, under "Advanced".
+- **Function** (`netlify/functions/save-session.js`):
+  - **GET** returns `data/sessions.json` through the GitHub contents API (works with private repos, no CDN caching).
+  - **POST** actions: `save`, `save_many` (several entries in one commit), `delete`, `update_goals`.
+  - **Conflicts:** on 409/422 (two devices saving at once) it re-reads and retries up to 4 times.
+  - **Commits** say "practice log: <action> [skip netlify]", so saving doesn't trigger a site deploy.
+  - **Env vars:** GITHUB_TOKEN (Contents: read and write), GITHUB_REPO, optional GITHUB_BRANCH.
+- **Offline-first client:**
+  - Sessions go to `gp_sessions_local` and runs to `gp_runs`, each with a `synced` flag. Deletions that couldn't reach GitHub go to `gp_deleted`.
+  - `syncPending()` sends everything unsynced in one `save_many` and retries pending deletions. It runs after loading the log, after each save, when the app returns to the foreground (if more than 60 s since the last sync), and every 5 minutes.
+  - When the log comes fresh from the function, synced local entries missing from GitHub were deleted on another device and are dropped. Entries GitHub has are marked synced.
+- **Status line:** shown in Settings ("Practice log on GitHub", with a Sync now button) and at the bottom of the side menu. It reads "Synced with GitHub at 8:41 PM · everything is up to date", "· N waiting", or a warning with the function's error text.
+- **IDs:** use `crypto.randomUUID()` when available, otherwise a timestamp plus random string (older Safari and non-https pages lack randomUUID).
+- **Page turns:** while on the last row of a page, scroll so that row and the next page's first row are both in view, centred. If they don't fit, put the current bar at the top of the view. The next-row preview strip was removed.
+- **Page width:** 1× zoom is fit-to-width but at most 960 px wide (centred), so on a laptop a row and the next page's first row fit on screen.
+
+## PLAYING EACH BAR AS WRITTEN (strums per bar + tablature)
+
+- **Reading.** After the bars of a page are found, `readBarDetails` reads every bar:
+  - **Strum strip:** the band from 1.65 to 0.55 label-heights above the chord label row. Ink is luminance < 130 and not red; each glyph's cell comes from its x position: n cells across the bar, counted from the right when RTL. A glyph shorter than 0.3 label heights is a rest dot. Arrow direction = whether the top or bottom 30% holds more ink. Bold = middle thickness at least 1.6× the page median and at least 1.5 px more. Empty cells are rests. Stored as `bar.cells`, a pattern string.
+  - **Tab staff:** six evenly spaced horizontal lines (≥45% of the bar width darker than 205) between the label row and the next row. Digits are black components (luminance < 100, not red) sitting on the lines, grouped into numbers. They're recognised with digit templates rendered in the chord font (grid shape, aspect, holes).
+  - **Notes:** string = nearest line (top = high e), MIDI = [64, 59, 55, 50, 45, 40][string] + fret, cell = from x the same way as strums. Stored as `bar.notes` [{slot, s, f, midi}]. The bar's highlight box is extended down over its tab staff.
+- **Playback.** With "Play each bar as written" on (side menu → Playback, default on):
+  - Each bar uses its own cells and plays its tab notes as single plucked nylon strings (Karplus-Strong, same body EQ). Notes on one cell are 8 ms apart. Both count as expected strums for the timing coach.
+  - The strum row at the bottom shows the current bar: tab cells show the fret with the string letter, e.g. "3B".
+  - Off = the single pattern for every bar.
+- **Older sheets:** sheets imported before this are re-read once automatically when opened (`tab.readV2`).
+- **Practice sessions:** Start within 3 minutes of a Stop (same day) continues the same session. The timer resumes from the earlier time, the break isn't counted, and the session is saved again under the same id, so short restarts add up toward the daily goal's minimum session length.
+- **Song names:** renaming a sheet renames its runs. Stats → Songs → a song → "Rename / merge" renames all runs of that song; giving the name of another song merges the two histories. Changed runs are marked unsynced and synced again.
+- **Sync status line:** also shown at the top of the Log page and in the Stats → Songs card (tap to sync).
+
+- **Tab bars are fingerpicked:** a bar with tab notes plays only its melody notes, with no strums in that bar (single plucked strings at 0.6 × volume).
+- **Shared daily goal:** the goal syncs as the `__goals__` entry with `updatedAt`; the newest edit wins. If GitHub has no goal yet (or an older one), the device pushes its own on load.
+- **Goal overlay:** shows "done/goal ≥10m". Short sessions are shown as amber outlines, not filled boxes, so they don't look like progress.
+
+## LOG PAGE (replaces the per-session list)
+
+- **Per-day totals:**
+  - **Song minutes:** the sum of that day's song runs, grouped by song.
+  - **"Other practice":** the day's session time not covered by runs, i.e. session seconds minus run seconds, never below 0 (timer or metronome time).
+  - **Time span:** first start to last end across sessions and runs.
+- **Card 1, "Minutes per day":**
+  - Range pills 2W / 1M / 3M (default 2W), with a total line: "1h 56m in 6 days · tap a day".
+  - An SVG stacked bar chart, one bar per day, stacked by song. Colours come from a 10-colour palette assigned by total time in the range; "Other practice" is grey.
+  - Gridlines every 5/10/15/30/60 minutes depending on the scale. X labels show weekday letter plus day for 2W, and m/d labels for longer ranges.
+  - Tapping a day's column selects it (shaded, label in accent). A legend follows, with song names wrapped in `<bdi>` for Persian.
+- **Card 2, the selected day** (default: the most recent day with practice):
+  - Date label, total minutes, time span, and goal "n/5 sessions of 10m+".
+  - One row per song with a swatch, name (`dir=auto`), a share bar and minutes.
+  - A collapsible "N sessions" list (time, duration, ✓ if it met the goal, delete ×).
+- **Export:** CSV export is unchanged.
+- **Bottom nav:** six buttons share the width equally (flex: 1, small side padding).
+
+- **Daily target line:** the Log chart has a dashed accent line at the daily target (default 30 min, `goals.daily`, synced with the goal). Under the legend sit "Daily target −/+" controls in 5-minute steps (5-240). The summary line says on how many days the target was reached, and the day card shows "✓ 30m target reached" or "N min short of the 30m target". The ranges are 1W / 2W / 1M / 3M.
+- **First-time timing coach:**
+  - Listening needs a calibration, so `listen.auto` stays false until the device has a latency.
+  - The mic button is always in the top bar (accent-outlined while not set up). A one-time "New: tap the mic…" hint appears beside it (`gp_mic_hint`).
+  - Tapping the mic (or turning on "Listen while playing", or any Calibrate button) when not calibrated opens a modal that explains what the coach does and why a per-device calibration is needed, with 3 steps.
+  - **Calibrate:** shows a live "n / 16" count with 16 dots and "Heard N strums".
+  - **On success:** shows the delay in ms, turns listening on, and says to press Start.
+  - **On failure:** explains why (mic blocked, or too few strums heard) and offers Try again.
+  - The mic is switched off again after calibrating unless music is playing.
+
+- **Goal box on the Play screen (current):**
+  - The headline is today's minutes against the daily target: "19m / 30m today", plus "· ▶ 00:42" while a session runs. A continued session isn't counted twice.
+  - A green progress bar shows the share of the target.
+  - Below it, one solid box per session today: green if it reached the minimum session length, gold if shorter, pulsing while running.
+  - The tooltip explains the colours and the "n of 5 sessions ≥10m" count.
+- **Tab bars:** they play their strums as written (e.g. ↓ · ↓ ·) and the tab notes in their own cells. The earlier "melody only" rule was reverted.
+
+## WHAT A PRACTICE SESSION IS (current definition)
+
+- **Plays vs sessions:** each Start/Stop (on a sheet, the metronome or the timer) is stored as one "play" with its start and duration. Sessions are derived from plays at display time by `practiceSessions(plays, runningSec)`: sort by start, and keep adding plays to the current session while the gap between the last stop and the next start is at most `goals.gap` minutes (default 5, set in Settings → Daily goal and synced with the goal).
+- **Session length:** from the first start to the last stop, so short breaks count.
+- **Where sessions are used:**
+  - The daily session goal ("n sessions of at least X minutes"), streaks and goal-met days.
+  - The Timer screen slots, which include the running play.
+  - The Play screen goal box: minutes today = the sum of session lengths; one box per session; "n/5 ≥10m".
+  - The Log day total ("Other practice" = session time minus song-run time). The Log's session list shows each session's time span and length, with its individual plays indented beneath (each deletable).
+- **No resume:** pressing Start no longer continues the previous play (resume window 0); grouping replaces it.
+
+## SCREEN 2 — LOG (HISTORY)
+
+### Layout:
+- **Header row**: `History` title (Fraunces italic) + `Export CSV` button (top right, pill style with download icon)
+- **Sessions grouped by date**, newest first
+- Each date group has:
+  - Date header row: label ("Today", "Yesterday", or formatted date) + pills
+  - `GOAL MET` green pill if goal was met that day
+  - Session count pill e.g. `3/5` in amber if not met
+  - `TEST` purple pill if any session in that day is a test session
+  - Individual session rows: time on left, formatted duration center, × delete button right
+
+### Duration formatting:
+- `fmtDur(sec)` → `"3m 54s"` (always shows both)
+- `fmtDurShort(sec)` → `"3m"` or `"54s"` (used in slots)
+
+### CSV Export (`exportCSV()`):
+```
+Columns: Date, Start time, Duration (min), Duration (sec), Goal met, Type
+```
+- Sorted chronologically
+- `Goal met` = whether that entire day met the goal (Yes/No)
+- `Type` = `real` or `test`
+- UTF-8 BOM prepended so Excel opens correctly
+- Filename: `{nickname}_practice_{YYYY-MM-DD}.csv`
+- Use Blob + `URL.createObjectURL` + append hidden `<a>` to body + click + `setTimeout(cleanup, 1000)` — do NOT use `data:` URI (causes `atob` errors in Chrome)
+
+---
+
+## SCREEN 3 — ANALYTICS (STATS)
+
+### Layout (top to bottom):
+
+#### 1. Bar chart card (at the very top)
+Header row with label + window pill buttons: `7d`, `30d`, `1y`
+
+The chart is an SVG rendered via JavaScript (not CSS flexbox bars — percentage heights don't work in flex). Key implementation details:
+- SVG total height: 120px
+- PAD_TOP = 14px (for count labels above bars)
+- PAD_BOT = 18px (for day labels below)
+- BAR_AREA = 88px
+- Bar heights calculated as `Math.max(4, Math.round((count/max) * BAR_AREA))` pixels
+- Zero-count bars render as 0px (invisible)
+- Count label above each bar (hidden if 0)
+- Day labels: day names for 7d, date every 5 days for 30d, month name every 30 days for 1y
+- Bars colored `--green` if that day met goal, `--muted` if sessions but no goal, `--border2` (dim) if zero
+- Average line: dashed horizontal line at average session count, colored `--accent`
+- Below chart: average stats row showing avg sessions/day and avg min/day
+
+**Switching windows rerenders both the chart AND the 4 stat cards below.**
+
+#### 2. Four stat cards (2×2 grid)
+All four update when the window pill changes:
+- **Current streak** — always all-time (not windowed)
+- **Goal hit rate** — `goalDays / activeDays * 100%`, subtext shows `X/Y days`; label shows e.g. `Goal rate (30d)`
+- **Total hours** — sum of durationSec in window / 3600; label shows e.g. `Hours (7d)`
+- **Best streak** — longest consecutive goal-met days within the selected window; label shows e.g. `Best streak (1y)`
+
+#### 3. Calendar heatmap
+91-day grid (13 columns × 7 rows), always shows past 91 days regardless of window:
+- Green cell = goal met that day
+- Amber-dim cell with amber border = sessions but goal not met
+- Grey cell = no sessions
+- Today's cell has `--accent` border
+
+---
+
+## SCREEN 4 — SETTINGS
+
+Sections in order:
+
+### Profile
+- Nickname text input → saves to `localStorage('gp_nickname')` on every keystroke
+- Updates greeting on Timer screen immediately
+
+### Daily goal
+- Sessions/day (number input, 1–20)
+- Minutes/session (number input, 0–120)
+- Extra seconds/session (number input, 0–59)
+- Live preview: `Goal: 5 sessions per day, each at least 10m`
+- Save button → saves to `localStorage('gp_goals')` and optionally syncs to GitHub
+
+### GitHub connection
+- Netlify site URL input
+- GitHub repo (user/repo) input
+- Save button → saves to `localStorage('gp_cfg')` and re-fetches sessions
+
+### Practice reminder
+Toggle + interval input:
+- Toggle enables/disables mid-session reminder
+- Interval in minutes (default: 5)
+- Saves instantly to `localStorage('gp_reminder')`
+
+### Developer (Test mode)
+Toggle row to enable/disable test mode, reveals:
+- Speed multiplier input (default 60)
+  - Live preview text: `1 real second = 1 minute of practice`
+- "Clear all test sessions" button
+
+### Data
+- "Clear all local data" button (confirms first)
+
+---
+
+## TEST MODE
+
+Test mode is a developer feature for rapidly testing analytics without waiting real time.
+
+### What it does:
+1. **Purple banner** at top of screen: `⚡ test mode — timer runs at 60× speed · sessions not synced`
+2. **Timer speed** — timer runs at `testSpeed` × real time (60× = 1 real second counts as 1 virtual minute)
+3. **Date injection** — "+ Full day" button appears in the date navigator:
+   - Reads the currently selected date from `#view-date`
+   - Creates N sessions (N = goal sessions count) spaced 30 minutes apart starting at 9am local time
+   - Each session duration = `goalThresholdSec()` (exactly meets the goal)
+   - Start times use local time: `new Date(y, mo-1, dy, 9, i*30, 0).toISOString()`
+   - All injected sessions have `test: true`
+   - Toast: `Injected N sessions on YYYY-MM-DD — goal met`
+4. **No sync** — test sessions are never sent to GitHub API
+5. **Play button active on any date** — when test mode is on, viewing past/future dates doesn't lock the button
+6. **Timer records on viewed date** — when in test mode and timer is stopped, session.date = `viewDateStr()` not `todayStr()`
+7. **History shows "TEST" pill** on days with test sessions
+8. **"Clear test sessions"** button removes all sessions where `s.test === true`
+
+### Goal threshold:
+```javascript
+function goalThresholdSec() {
+  return (goals.minutes || 0) * 60 + (goals.seconds || 0);
+}
+```
+
+---
+
+## SOUNDS (Web Audio API)
+
+All sounds are synthesized — no audio files needed. AudioContext is created lazily on first user interaction. **CRITICAL: Always resume the AudioContext before playing** — Chrome suspends it when tab loses focus:
+
+```javascript
+let audioCtx = null;
+
+function getAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  return audioCtx;
+}
+```
+
+### Start sound (play button):
+Rising guitar pluck — three triangle-wave notes (E2→B2→E3), staggered at 0ms, 120ms, 220ms, with slight pitch bend. Volume envelope: fast attack (10ms), slow decay (300ms+).
+
+### Stop sound (stop button):
+Resolved G major arpeggio descending (G4→D4→G3) using sine waves, staggered at 0ms, 80ms, 180ms. Softer, slower feel.
+
+### Reminder sound (interval bell):
+Two soft sine-wave bell tones — major third (C5→E5), staggered at 0ms and 180ms. Gentler than start/stop sounds. **Must be `async` function that `await ctx.resume()`** before scheduling notes.
+
+### Reminder trigger logic (inside tickTimer):
+```javascript
+if (reminder.enabled && reminder.intervalMin > 0) {
+  const intervalSec = reminder.intervalMin * 60;
+  const due = Math.floor(vs / intervalSec);
+  if (due > 0 && due > lastReminderAt / intervalSec) {
+    lastReminderAt = due * intervalSec;
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    playReminderSound();
+    vibratePhone();
+  }
+}
+```
+
+### Vibration:
+```javascript
+function vibratePhone() {
+  try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch {}
+}
+```
+
+---
+
+## THEME TOGGLE
+
+Fifth nav button (after Settings). Shows sun icon labeled "Day" in night mode; moon icon labeled "Night" in day mode — the label/icon always indicates what you'll switch TO.
+
+- Persisted in `localStorage('gp_theme')` as `'day'` or `'night'`
+- Toggling adds/removes `body.day-mode` class
+- Updates `<meta name="theme-color">` to `#f5f3ee` (day) or `#0d0d0f` (night)
+
+---
+
+## KEY BUSINESS LOGIC
+
+### Goal met for a day:
+```javascript
+function goalMet(daySessions) {
+  const minSec = goalThresholdSec();
+  return daySessions.filter(s => s.durationSec >= minSec).length >= goals.sessions;
+}
+```
+
+### Current streak:
+Walk backwards from today. Count consecutive days where `dayMap[ds].met === true`. Stop at first gap. Today counts even if goal not yet met for the day (it's in progress).
+
+### Date string (LOCAL time, not UTC):
+```javascript
+function dateStr(d) {
+  return d.getFullYear() + '-' +
+    String(d.getMonth()+1).padStart(2,'0') + '-' +
+    String(d.getDate()).padStart(2,'0');
+}
+```
+NEVER use `new Date('YYYY-MM-DD')` for display — it parses as UTC midnight and shifts the date in timezones west of UTC. Always use `new Date(y, mo-1, dy)` with split parts.
+
+### Date label formatting:
+```javascript
+function formatDateLabel(str) {
+  const [y, mo, dy] = str.split('-').map(Number);
+  const d = new Date(y, mo-1, dy);  // local time construction
+  if (str === todayStr()) return 'Today';
+  if (str === yesterdayStr()) return 'Yesterday';
+  return d.toLocaleDateString([], { weekday:'short', month:'short', day:'numeric' });
+}
+```
+
+### Fetching sessions on load:
+```javascript
+const url = `https://raw.githubusercontent.com/${cfg.repo}/main/data/sessions.json?t=${Date.now()}`;
+// Cache-busting via ?t= timestamp
+// Filter: sessions = data.filter(s => s.id !== '__goals__' && !s.test)
+// Preserve local test sessions: merge remote real + local test
+```
+
+---
+
+## PWA REQUIREMENTS
+
+### manifest.json:
+```json
+{
+  "name": "Guitar Practice Tracker",
+  "short_name": "Practice",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0d0d0f",
+  "theme_color": "#0d0d0f",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
+```
+
+### sw.js (service worker):
+- Cache strategy: network-only (empty-JSON fallback) for API/sessions.json, network-first with cache fallback for HTML pages, cache-first for other static assets
+- Cache name: `guitar-practice-v2` (bump it whenever the strategy changes)
+- Pre-cache: `/`, `/index.html`, `/manifest.json`
+- On API failure: return empty `{}` JSON so app doesn't crash offline
+
+### netlify.toml:
+```toml
+[build]
+  publish = "."
+  functions = "netlify/functions"
+
+[[headers]]
+  for = "/data/sessions.json"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache"
+```
+
+---
+
+## LOCALSTORAGE KEYS
+
+| Key | Value | Description |
+|-----|-------|-------------|
+| `gp_goals` | `{"sessions":5,"minutes":10,"seconds":0}` | Daily goal config |
+| `gp_cfg` | `{"netlify":"https://...","repo":"user/repo"}` | Connection config |
+| `gp_theme` | `"day"` or `"night"` | Theme preference |
+| `gp_test` | `{"enabled":true,"speed":60}` | Test mode config |
+| `gp_reminder` | `{"enabled":true,"intervalMin":5}` | Reminder config |
+| `gp_nickname` | `"Jimi"` | User's display name |
+| `gp_runs` | `[{"id":"run_…","kind":"run","date":"2026-11-26","dur":312,"song":"…","bpm":90,"coach":{…}}]` | Song practice runs (also synced to sessions.json) |
+| `gp_listen` | `{"latency":0.105,"muteGuitar":true}` | Timing coach: calibrated device delay (seconds) and mute option |
+| `gp_strum` | `{"cells":"D - D U - U D U","chords":"G D Em Em","rtl":true,"click":true,"brush":"D"}` | Strum pattern, chords and options (the imported sheet pages and bar list live in IndexedDB `gp_sheet_db`) |
+| `gp_metro` | `{"bpm":100,"beats":4,"denom":4,"group":"","accent":true,"sync":false,"volume":60}` | Metronome settings |
+
+---
+
+## EDGE CASES TO HANDLE
+
+1. **No config yet** — app works fully offline/locally; syncing is optional
+2. **GitHub API failure** — show toast "Saved locally — sync failed", session still added to local array
+3. **Timer too short** — if `dur < 3` seconds virtual time, show "Too short — keep going!" and don't save
+4. **AudioContext suspended** — always call `audioCtx.resume()` before scheduling Web Audio nodes; `playReminderSound` must be `async` and `await ctx.resume()`
+5. **CSV download blocked** — use Blob + hidden `<a>` appended to `document.body`, not `data:` URI (causes `atob` errors in Chrome)
+6. **Date timezone shift** — never use `new Date('YYYY-MM-DD')` (UTC parse); always construct with `new Date(y, mo-1, dy)` for display
+7. **Slots grid overflow** — if user records more sessions than goal count, show all of them: `slotCount = Math.max(goals.sessions, todaySessions.length)`
+8. **Bar chart heights** — use pixel heights in SVG, NOT `height: X%` on flex children (percentage heights don't work in flexbox)
+9. **Test sessions not synced** — check `if (testMode) return` before any `apiSave()` call; also skip in `deleteSession` if `s.test === true`
+10. **Injected sessions land on viewed date** — use `viewDateStr()` not `todayStr()` for both inject and timer stop in test mode
+
+---
+
+## DEPLOYMENT STEPS (for the README)
+
+1. Create a **public** GitHub repo named `guitar-practice`
+2. Push all files, creating `data/sessions.json` as `[]`
+3. Go to github.com/settings/tokens → Fine-grained token → Contents: Read+Write on this repo
+4. Deploy to Netlify: connect GitHub repo, auto-detects `netlify.toml`
+5. In Netlify → Site config → Environment variables, add:
+   - `GITHUB_TOKEN` = the token from step 3
+   - `GITHUB_REPO` = `username/guitar-practice`
+6. Trigger a redeploy so function picks up env vars
+7. Open app → Settings → paste Netlify URL + repo name → Save config
+8. On iPhone: Safari → Share → Add to Home Screen
+9. On Android: Chrome menu → Add to Home Screen / Install App
+
+---
+
+## WHAT NOT TO DO
+
+- Do NOT use any JS framework (no React, Vue, Svelte)
+- Do NOT use percentage heights on flex children for bar charts — use SVG with explicit px heights
+- Do NOT use `data:` URI for CSV downloads — use Blob + body-appended anchor
+- Do NOT use `new Date('YYYY-MM-DD')` for display — it shifts dates in non-UTC timezones
+- Do NOT sync test sessions to GitHub
+- Do NOT call `audioCtx.start()` without first resuming the context
+- Do NOT put the GitHub token in any client-side code — it must stay in Netlify env vars only
+
+## 2026-11-29f — result card, read-only lane, chord check, accuracy by tempo
+- **Result card (#pl-result):** when a run with the microphone ends, a card on the Play screen shows Timing (0–100), Chords %, strums heard, BPM, drift (rushing/dragging) and which wrong chords were heard. It stays until the next Start or the × button (the live score hides when the mic stops, so this is the persistent copy).
+- **Stage lane is display-only** (`div.s-cell.ro`, no click). The pattern is edited only in the menu's Strum pattern section: brush pills + its own lane `#strum-edit-lane` (`renderEditLane`, called from `renderStrum`). Sheet bars keep their own strums.
+- **Chord check (rough):** the mic graph has two channels into one ScriptProcessor(512, 2, 1) via a ChannelMerger: ch0 = 2×4 kHz high-pass for onsets, ch1 = raw signal into a 2 s ring buffer (`micRing`, `ringPush`, `ringSlice`, same clock as the onset times). Each matched strum whose event carries a chord (`lsExpect(t, bar, cell, chord)`, strum cells only) queues a check; `chordWork()` takes 8192 samples starting 30 ms after the onset, Hann + radix-2 FFT (`fftInPlace`), picks spectral peaks 70–2400 Hz, discounts peaks at 2×/4× (×0.7) and 3×/5× (×0.25) of a stronger lower peak (overtones), folds them into a 12-bin chroma (`chromaOf`). `judgeChord` compares the expected chord's template (its pitch classes from `chordNotes`, root weighted 1.3) with 24 major/minor triads; OK when expected ≥ best other − 0.04, otherwise `heard` = best other. Only runs when the app guitar is muted (`chordCheckOn`). Finalize waits 0.45 s instead of 0.15 s so the check lands first. Bars track `chk`, `chOk`, `wrong{}`; badge shows e.g. "Em?" with a pink outline when <50% of a bar's strums matched; `chordPct()` (≥3 checks) appears in the live score ("Bar · Timing · Chords"), the toast and the card; runs store `coach.chordPct` and `coach.chordN`.
+- Offline test: strums built from real guitar note recordings (Em, Am, G, D, C, E, Dm, A; down and up) → right chord accepted 16/16, wrong chord accepted 0/112.
+- **Stats → Songs:** "By tempo" has Timing and Chords columns; new "Accuracy by tempo" chart (`accuracyChart`): x = BPM, y = 0–100, blue line = average timing score, orange line = chord accuracy %.

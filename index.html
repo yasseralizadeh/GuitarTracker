@@ -342,6 +342,16 @@
   .sheet-mark { position: absolute; transform: translate(-50%, -115%); padding: 1px 6px; border-radius: 9px; color: #111; font-family: var(--font-mono); font-size: 11px; line-height: 16px; white-space: nowrap; pointer-events: none; box-shadow: 0 1px 4px rgba(0,0,0,0.3); z-index: 2; }
   .sheet-mark b { font-weight: 700; } .sheet-mark i { font-style: normal; font-size: 9px; margin-left: 4px; opacity: 0.85; }
   .sheet-mark.miss { color: #fff; }
+  .acc-line { fill: none; stroke-width: 2; } .acc-line.tm { stroke: #4aa3df; } .acc-line.ch { stroke: #e0a03a; }
+  .acc-dot.tm { fill: #4aa3df; } .acc-dot.ch { fill: #e0a03a; }
+  .sheet-mark.chordbad { outline: 2px solid #e0457b; }
+  .pl-result { display: none; margin: 4px auto 0; max-width: 520px; background: rgba(20,20,20,0.88); border: 1px solid var(--border2); border-radius: 10px; padding: 6px 22px 7px; font-size: 11px; color: var(--muted2); text-align: center; position: relative; pointer-events: auto; }
+  .pl-result.show { display: block; }
+  .pl-result .r-nums { display: flex; justify-content: center; gap: 16px; flex-wrap: wrap; }
+  .pl-result .r-nums b { font-family: var(--font-mono); font-size: 18px; margin-left: 4px; color: var(--text); }
+  .pl-result b.good { color: var(--green); } .pl-result b.ok { color: var(--amber); } .pl-result b.low { color: var(--red); }
+  .pl-result .r-x { position: absolute; top: 2px; right: 6px; background: none; border: 0; color: var(--muted); font-size: 14px; cursor: pointer; }
+  .s-cell.ro { cursor: default; }
   .ls-score { display: flex; justify-content: center; gap: 14px; font-size: 11px; color: var(--muted2); letter-spacing: 0.04em; margin-top: 4px; }
   .ls-score:empty { display: none; }
   .ls-score b { font-family: var(--font-mono); font-size: 15px; margin-left: 4px; }
@@ -572,6 +582,7 @@
           <div class="ls-score"></div>
           <div class="ls-level" title="Microphone level"><i></i></div>
         </div>
+        <div class="pl-result" id="pl-result"></div>
       </div>
       <div class="sheet-scroll" id="sheet-scroll" style="display:none"><div id="sheet-pages"></div></div>
       <div class="pl-count" id="pl-count"></div>
@@ -681,8 +692,10 @@
 
       <div class="dr-sec">
         <div class="dr-title">Strum pattern</div>
-      <div class="input-label">Tap a cell to paint it with</div>
+      <div class="input-label">Pick a brush, then tap cells below to edit the pattern</div>
       <div class="metro-pills strum-brush" id="strum-brush"></div>
+      <div class="strum-lane edit" id="strum-edit-lane" style="margin:8px 0 4px"></div>
+      <div class="sheet-status">Bars read from the sheet keep their own strums; this pattern is used where the sheet has none.</div>
 
       <div class="metro-row">
         <span class="input-label">Cells per bar</span>
@@ -1964,7 +1977,7 @@ function strumTick(t) {
   const silent = listen.on && listen.muteGuitar;
   if (c.k !== '-') {
     if (!silent) strumSound(t, c.k, c.a, chord);
-    lsExpect(t, bar, cell);
+    lsExpect(t, bar, cell, chord && chordPcs(chord) ? chord : null);
   }
   if (notes.length) {
     if (!silent) notes.forEach((x, i) => pluckNote(t + i * 0.008, x.midi, c.a));
@@ -2016,12 +2029,24 @@ function renderLane(bar) {
     const face = ns.length && c.k === '-'
       ? `<span class="s-note">${ns.map(x => `${x.f}<small>${TAB_NAMES[x.s]}</small>`).join(' ')}</span>`
       : strumSvg(c.k) + (ns.length ? `<span class="s-note sm">${ns.map(x => x.f).join(' ')}</span>` : '');
-    return `<button class="s-cell ${beat ? 'beat' : ''} ${c.a ? 'acc' : ''}" data-i="${i}" onclick="${plan ? '' : `strumPaint(${i})`}" aria-label="cell ${i + 1}">` +
-           face + `<span class="s-lbl">${lbl}</span></button>`;
+    return `<div class="s-cell ro ${beat ? 'beat' : ''} ${c.a ? 'acc' : ''}" data-i="${i}">` +
+           face + `<span class="s-lbl">${lbl}</span></div>`;
+  }).join('');
+}
+// the only place the pattern is edited: its own lane in the menu (the Play screen lane just shows it)
+function renderEditLane() {
+  const lane = document.getElementById('strum-edit-lane'); if (!lane) return;
+  const per = strum.cells.length, n = metro.beats;
+  lane.className = 'strum-lane edit' + (strum.rtl ? ' rtl' : '');
+  lane.innerHTML = strum.cells.map((c, i) => {
+    const beat = (i * n) % per === 0;
+    const lbl = beat ? (i * n / per) % n + 1 : (per === 2 * n ? '&' : '');
+    return `<button class="s-cell ${beat ? 'beat' : ''} ${c.a ? 'acc' : ''}" onclick="strumPaint(${i})" aria-label="cell ${i + 1}">${strumSvg(c.k)}<span class="s-lbl">${lbl}</span></button>`;
   }).join('');
 }
 function renderStrum() {
   renderLane(metroRunning && strum.on ? Math.floor(Math.max(0, strumStep - 1) / strum.cells.length) : -1);
+  renderEditLane();
   const per = strum.cells.length, n = metro.beats;
 
   const chords = strumChordList();
@@ -2893,9 +2918,131 @@ function detectorFeed(det, x, t0) {
 // ── expected strums, recorded by the scheduler ──
 function lsCellSeconds() { return strum.on ? strumStepSeconds() : 60 / metro.bpm; }
 function lsWindow() { return Math.min(0.16, lsCellSeconds() * 0.5); }
-function lsExpect(t, bar, cell) {
+// ── CHORD CHECK (rough): does a strum sound like the chord on the sheet? ──
+// Right after each strum the microphone audio (unfiltered) is turned into a 12-note "chroma" profile
+// and compared with simple chord templates. It only needs to tell chords apart roughly (Em vs Am),
+// so it uses 24 major/minor triads plus the expected chord itself.
+function fftInPlace(re, im) {
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++) { let bit = n >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit; if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+  for (let len = 2; len <= n; len <<= 1) {
+    const ang = -2 * Math.PI / len, wr = Math.cos(ang), wi = Math.sin(ang), half = len >> 1;
+    for (let i = 0; i < n; i += len) {
+      let cr = 1, ci = 0;
+      for (let k = 0; k < half; k++) {
+        const a = i + k, b = a + half, xr = re[b] * cr - im[b] * ci, xi = re[b] * ci + im[b] * cr;
+        re[b] = re[a] - xr; im[b] = im[a] - xi; re[a] += xr; im[a] += xi;
+        const t = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = t;
+      }
+    }
+  }
+}
+function chromaOf(x, sr) {
+  const N = 8192, re = new Float32Array(N), im = new Float32Array(N), L = Math.min(N, x.length);
+  for (let i = 0; i < L; i++) re[i] = x[i] * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / (L - 1)));
+  fftInPlace(re, im);
+  const k0 = Math.ceil(70 * N / sr), k1 = Math.min(N / 2 - 2, Math.floor(2400 * N / sr));
+  const mag = new Float32Array(k1 + 2);
+  for (let k = k0 - 1; k <= k1 + 1; k++) mag[k] = Math.hypot(re[k], im[k]);
+  // spectral peaks (with sub-bin frequency), strongest first
+  let peaks = [];
+  let mx = 0; for (let k = k0; k <= k1; k++) mx = Math.max(mx, mag[k]);
+  for (let k = k0; k <= k1; k++) {
+    const a = mag[k - 1], b = mag[k], c = mag[k + 1];
+    if (b > a && b >= c && b > mx * 0.02) {
+      const d = 0.5 * (a - c) / (a - 2 * b + c || 1);
+      peaks.push({ f: (k + d) * sr / N, m: b });
+    }
+  }
+  // overtones of a lower string make a note's octave-and-a-fifth (3×) and double octave (4×) look present:
+  // a peak that sits at 2×, 3× or 4× a stronger lower peak counts much less
+  const near = (f, g) => Math.abs(f / g - 1) < 0.015;
+  const c = new Float32Array(12);
+  for (const p of peaks) {
+    let w = 1;
+    for (const q of peaks) {
+      if (q === p || q.f >= p.f || q.m < p.m * 0.5) continue;
+      if (near(p.f, q.f * 3) || near(p.f, q.f * 5)) { w = 0.25; break; }
+      if (near(p.f, q.f * 2) || near(p.f, q.f * 4)) w = Math.min(w, 0.7);
+    }
+    const midi = 69 + 12 * Math.log2(p.f / 440);
+    if (Math.abs(midi - Math.round(midi)) > 0.35) continue;
+    c[((Math.round(midi) % 12) + 12) % 12] += Math.sqrt(p.m) * w;
+  }
+  const s = Math.hypot(...c) || 1;
+  return c.map(v => v / s);
+}
+const PC = n => ((n % 12) + 12) % 12;
+function chordPcs(name) { const v = chordNotes(name); return v ? [...new Set(v.map(PC))] : null; }
+function templateOf(pcs, root) {
+  const t = new Float32Array(12);
+  pcs.forEach(p => t[p] = 1);
+  if (root !== undefined) t[root] = 1.3;
+  const s = Math.hypot(...t) || 1;
+  return t.map(v => v / s);
+}
+const NOTE_NAMES_SHARP = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+let chordCands = null;
+function chordCandidates() {
+  if (chordCands) return chordCands;
+  chordCands = [];
+  for (let r = 0; r < 12; r++) {
+    for (const [q, iv] of [['', 4], ['m', 3]]) { const pcs = [r, PC(r + iv), PC(r + 7)]; chordCands.push({ name: NOTE_NAMES_SHARP[r] + q, pcs, key: pcs.slice().sort((a, b) => a - b).join(','), t: templateOf(pcs, r) }); }
+  }
+  return chordCands;
+}
+const dot12 = (a, b) => { let s = 0; for (let i = 0; i < 12; i++) s += a[i] * b[i]; return s; };
+// → { ok, heard } — ok when the expected chord fits about as well as the best-fitting other chord
+function judgeChord(chroma, expected) {
+  const pcs = chordPcs(expected);
+  if (!pcs) return null;
+  const rootPc = PC(chordNotes(expected)[0]);
+  const exp = dot12(chroma, templateOf(pcs, rootPc));
+  let best = -1, bestName = '';
+  const expSet = pcs.slice().sort((a, b) => a - b).join(',');
+  for (const c of chordCandidates()) {
+    const sc = dot12(chroma, c.t);
+    const same = c.key === expSet;
+    if (!same && sc > best) { best = sc; bestName = c.name; }
+  }
+  return { ok: exp >= best - 0.04, heard: exp >= best - 0.04 ? expected : bestName, margin: +(exp - best).toFixed(3) };
+}
+
+// raw microphone ring buffer: the last 2 seconds, with the audio-clock time just after its newest sample
+let micRing = null, chordQueue = [];
+function ringPush(x, t0) {
+  const r = micRing, L = r.buf.length;
+  for (let i = 0; i < x.length; i++) r.buf[(r.n + i) % L] = x[i];
+  r.n += x.length; r.t0 = t0 + x.length / r.sr;
+}
+function ringSlice(tStart, len) {
+  const r = micRing; if (!r) return null;
+  const start = r.n - Math.round((r.t0 - tStart) * r.sr);
+  if (start < r.n - r.buf.length || start + len > r.n) return null;
+  const out = new Float32Array(len);
+  for (let i = 0; i < len; i++) out[i] = r.buf[(start + i) % r.buf.length];
+  return out;
+}
+const CHORD_N = 8192;
+// the chord check only makes sense when the app is not playing the chord itself
+function chordCheckOn() { return listen.on && listen.muteGuitar && !!micRing; }
+function chordWork() {
+  if (!chordQueue.length || !micRing) return;
+  const keep = [];
+  for (const q of chordQueue) {
+    const x = ringSlice(q.t + 0.03, CHORD_N);
+    if (!x) { if (micRing.t0 - q.t < 1) keep.push(q); continue; }
+    let e2 = 0; for (let i = 0; i < x.length; i++) e2 += x[i] * x[i];
+    if (Math.sqrt(e2 / x.length) < 0.002) continue;            // too quiet to judge
+    const j = judgeChord(chromaOf(x, micRing.sr), q.e.chord);
+    if (j) { q.e.chOk = j.ok; q.e.heard = j.heard; }
+  }
+  chordQueue = keep;
+}
+
+function lsExpect(t, bar, cell, chord) {
   if (!listen.on || !micProc) return;
-  lsEvents.push({ t, bar, cell, off: null });
+  lsEvents.push({ t, bar, cell, off: null, chord: chord || null, chOk: null, heard: null });
 }
 function lsReset() {
   lsEvents = []; lsBars = new Map(); lsRecent = []; lsExtra = 0; lsPlainBar = 0; lsLastOnset = -1;
@@ -2915,7 +3062,10 @@ function lsOnset(tRaw) {
   for (const e of lsEvents) { const d = Math.abs(t - e.t); if (d < w && d < bd) { bd = d; best = e; } }
   if (!best) { lsExtra++; return; }
   const off = t - best.t;
-  if (best.off === null || Math.abs(off) < Math.abs(best.off)) best.off = off;
+  if (best.off === null || Math.abs(off) < Math.abs(best.off)) {
+    best.off = off;
+    if (best.chord && chordCheckOn()) { chordQueue = chordQueue.filter(q => q.e !== best); chordQueue.push({ t: tRaw, e: best }); }
+  }
   lsRecent.push(off); if (lsRecent.length > 6) lsRecent.shift();
   lsLastOnset = tRaw;
 }
@@ -2937,10 +3087,12 @@ let lsLastBar = null;
 function lsFinalize(now) {
   const lat = listen.latency || 0, w = lsWindow();
   const touched = new Set();
-  while (lsEvents.length && lsEvents[0].t + lat + w + 0.15 < now) {
+  const slack = chordCheckOn() ? 0.45 : 0.15;
+  while (lsEvents.length && lsEvents[0].t + lat + w + slack < now) {
     const e = lsEvents.shift();
     let b = lsBars.get(e.bar);
-    if (!b) { b = { bar: e.bar, n: 0, hits: 0, sum: 0, good: 0, pts: 0 }; lsBars.set(e.bar, b); }
+    if (!b) { b = { bar: e.bar, n: 0, hits: 0, sum: 0, good: 0, pts: 0, chk: 0, chOk: 0, wrong: {} }; lsBars.set(e.bar, b); }
+    if (e.chOk !== null) { b.chk++; if (e.chOk) b.chOk++; else b.wrong[e.heard] = (b.wrong[e.heard] || 0) + 1; }
     b.n++;
     b.pts += strumScore(e.off);
     if (e.off !== null) { b.hits++; b.sum += e.off; b.abs = (b.abs || 0) + Math.abs(e.off); if (Math.abs(e.off) <= LS_GOOD) b.good++; }
@@ -2956,7 +3108,9 @@ function renderScore() {
   document.querySelectorAll('.ls-score').forEach(el => {
     if (!listen.on || song === null || !lsLastBar) { el.innerHTML = ''; return; }
     const bs = barScore(lsLastBar);
-    el.innerHTML = `<span>Bar <b class="${scoreClass(bs)}">${bs}</b></span><span>Song <b class="${scoreClass(song)}">${song}</b></span>`;
+    const cp = chordPct();
+    el.innerHTML = `<span>Bar <b class="${scoreClass(bs)}">${bs}</b></span><span>Timing <b class="${scoreClass(song)}">${song}</b></span>` +
+      (cp === null ? '' : `<span>Chords <b class="${scoreClass(cp)}">${cp}%</b></span>`);
   });
 }
 
@@ -2988,8 +3142,13 @@ function renderBarMark(b) {
       let mk = div.querySelector(`.sheet-mark[data-bar="${b.bar % sheetBars.length}"]`);
       if (!mk) { mk = document.createElement('div'); mk.dataset.bar = b.bar % sheetBars.length; div.appendChild(mk); }
       const cls = barClass(b), m = b.hits ? Math.round(b.sum / b.hits * 1000) : 0;
-      const hint = cls === 'miss' ? 'missed' : cls === 'good' ? '' : (m < 0 ? 'early' : 'late');
-      mk.className = 'sheet-mark ' + cls;
+      let hint = cls === 'miss' ? 'missed' : cls === 'good' ? '' : (m < 0 ? 'early' : 'late');
+      const chordBad = b.chk && b.chOk / b.chk < 0.5;
+      if (chordBad) {
+        const heard = Object.entries(b.wrong || {}).sort((a, c) => c[1] - a[1])[0];
+        hint = (hint ? hint + ' · ' : '') + (heard ? heard[0] + '?' : 'chord?');
+      }
+      mk.className = 'sheet-mark ' + cls + (chordBad ? ' chordbad' : '');
       mk.innerHTML = `<b>${barScore(b)}</b>${hint ? `<i>${hint}</i>` : ''}`;
       mk.title = barLabel(b);
       mk.style.cssText = `left:${(sb.x0 + sb.x1) / 2 * 100}%;top:${sb.y1 * 100}%`;
@@ -3005,12 +3164,40 @@ function lsSummary() {
   const drift = Math.abs(m) <= LS_GOOD * 1000 ? 'right on the beat overall' : `${Math.abs(m)} ms ${m < 0 ? 'ahead (rushing)' : 'behind (dragging)'} on average`;
   return `Last run: score ${songScore()}/100 · ${Math.round(good / n * 100)}% of strums on time (±${LS_GOOD * 1000} ms) · ${drift} · heard ${hits} of ${n} strums.`;
 }
+function chordPct() {
+  let k = 0, ok = 0; lsBars.forEach(b => { k += b.chk || 0; ok += b.chOk || 0; });
+  return k >= 3 ? Math.round(ok / k * 100) : null;
+}
 function lsFinish() {
+  chordWork();
   lsFinalize(Infinity);
   const s = lsSummary();
   lastScoreMsg = '';
-  if (s) { document.getElementById('ls-summary').textContent = s; lastScoreMsg = `Score ${songScore()}/100 · ${s.split(' · ').slice(2, 3).join('')}`; showToast(lastScoreMsg); }
+  if (s) {
+    const cp = chordPct();
+    document.getElementById('ls-summary').textContent = s + (cp === null ? '' : ` Chords matched the sheet ${cp}% of the time.`);
+    lastScoreMsg = `Timing ${songScore()}/100${cp === null ? '' : ` · chords ${cp}%`} · ${s.split(' · ').slice(2, 3).join('')}`;
+    showToast(lastScoreMsg);
+    showResult();
+  }
 }
+// the last run's result stays on the Play screen until the next Start
+function showResult() {
+  const el = document.getElementById('pl-result'); if (!el) return;
+  const t = coachTotals(), song = songScore(), cp = chordPct();
+  if (song === null) { el.className = 'pl-result'; return; }
+  const m = t.hits ? Math.round(t.sum / t.hits * 1000) : 0;
+  const drift = Math.abs(m) <= LS_GOOD * 1000 ? 'right on the beat' : `${Math.abs(m)} ms ${m < 0 ? 'ahead (rushing)' : 'behind (dragging)'}`;
+  const wrong = {}; lsBars.forEach(b => Object.entries(b.wrong || {}).forEach(([k, v]) => wrong[k] = (wrong[k] || 0) + v));
+  const top = Object.entries(wrong).sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0]).join(', ');
+  el.innerHTML = `<button class="r-x" onclick="hideResult()" aria-label="Close">×</button>
+    <div class="r-nums"><span>Timing <b class="${scoreClass(song)}">${song}</b></span>` +
+    (cp === null ? '' : `<span>Chords <b class="${scoreClass(cp)}">${cp}%</b></span>`) +
+    `<span>Heard <b>${t.hits}/${t.n}</b></span></div>
+    <div>Last run at ${metro.bpm} BPM · ${drift}${top ? ` · wrong chords sounded like ${top}` : ''}${cp === null && !listen.muteGuitar ? ' · the chord check needs “mute the app guitar” on' : ''}</div>`;
+  el.className = 'pl-result show';
+}
+function hideResult() { const el = document.getElementById('pl-result'); if (el) el.className = 'pl-result'; }
 
 // ── live meter ──
 function renderListenMeter() {
@@ -3123,18 +3310,25 @@ async function startMic() {
   const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 4000;
   const lp1 = ctx.createBiquadFilter(); lp1.type = 'highpass'; lp1.frequency.value = 4000;   // 2 stages: 24 dB/octave
   const lp2 = ctx.createGain();
-  const proc = ctx.createScriptProcessor(512, 1, 1);
+  // channel 0: high-passed copy for finding strums; channel 1: the plain signal for hearing which chord it was
+  const merge = ctx.createChannelMerger(2);
+  const proc = ctx.createScriptProcessor(512, 2, 1);
   const sink = ctx.createGain(); sink.gain.value = 0;
-  src.connect(hp); hp.connect(lp1); lp1.connect(lp2); lp2.connect(proc); proc.connect(sink); sink.connect(ctx.destination);
-  micNodes = [src, hp, lp1, lp2, proc, sink];
+  src.connect(hp); hp.connect(lp1); lp1.connect(lp2); lp2.connect(merge, 0, 0); src.connect(merge, 0, 1);
+  merge.connect(proc); proc.connect(sink); sink.connect(ctx.destination);
+  micNodes = [src, hp, lp1, lp2, merge, proc, sink];
   lsDet = makeDetector(ctx.sampleRate);
+  micRing = { buf: new Float32Array(ctx.sampleRate * 2), n: 0, t0: 0, sr: ctx.sampleRate };
   let base = null, count = 0;
   proc.onaudioprocess = e => {
     const x = e.inputBuffer.getChannelData(0);
+    const raw = e.inputBuffer.numberOfChannels > 1 ? e.inputBuffer.getChannelData(1) : null;
     if (base === null) base = ctx.currentTime;
     const t0 = (typeof e.playbackTime === 'number' && e.playbackTime > 0) ? e.playbackTime : base + count / ctx.sampleRate;
     count += x.length;
+    if (raw) ringPush(raw, t0);
     detectorFeed(lsDet, x, t0).forEach(lsOnset);
+    chordWork();
     lsLevelVal = lsDet.peak;
     lsFinalize(ctx.currentTime);
   };
@@ -3144,7 +3338,7 @@ async function startMic() {
 function stopMic() {
   if (micProc) micProc.onaudioprocess = null;
   micNodes.forEach(n => { try { n.disconnect(); } catch {} });
-  micNodes = []; micProc = null;
+  micNodes = []; micProc = null; micRing = null; chordQueue = [];
   if (micStream) micStream.getTracks().forEach(t => t.stop());
   micStream = null;
   clearInterval(lsUiTimer); lsUiTimer = null;
@@ -3241,8 +3435,8 @@ function setSheetName(v) {
 }
 
 function coachTotals() {
-  const t = { n: 0, hits: 0, sum: 0, abs: 0, pts: 0 };
-  lsBars.forEach(b => { t.n += b.n; t.hits += b.hits; t.sum += b.sum; t.abs += b.abs || 0; t.pts += b.pts || 0; });
+  const t = { n: 0, hits: 0, sum: 0, abs: 0, pts: 0, chk: 0, chOk: 0 };
+  lsBars.forEach(b => { t.n += b.n; t.hits += b.hits; t.sum += b.sum; t.abs += b.abs || 0; t.pts += b.pts || 0; t.chk += b.chk || 0; t.chOk += b.chOk || 0; });
   return t;
 }
 function runBegin() {
@@ -3265,6 +3459,8 @@ function runEnd() {
       absMs: hits ? Math.round((c1.abs - seg.c0.abs) / hits * 1000) : null,
       meanMs: hits ? Math.round((c1.sum - seg.c0.sum) / hits * 1000) : null,
       heard: hits, total: n };
+    const chk = c1.chk - (seg.c0.chk || 0);
+    if (coach && chk >= 3) { coach.chordPct = Math.round((c1.chOk - (seg.c0.chOk || 0)) / chk * 100); coach.chordN = chk; }
   }
   const d = new Date(seg.t0);
   const run = { id: 'run_' + seg.t0, kind: 'run', date: testMode ? viewDateStr() : dateStr(d), start: d.toISOString(),
@@ -3332,9 +3528,12 @@ function songDetail(g) {
     const mean = w ? Math.round(t.reduce((a, r) => a + r.coach.meanMs * r.coach.heard, 0) / w) : null;
     const score = t.length ? Math.round(t.reduce((a, r) => a + r.coach.score, 0) / t.length) : null;
     const last = t.length ? t[t.length - 1].coach.absMs : null;
+    const cr = rs.filter(r => r.coach && typeof r.coach.chordPct === 'number');
+    const cw = cr.reduce((a, r) => a + (r.coach.chordN || 1), 0);
+    const chordP = cw ? Math.round(cr.reduce((a, r) => a + r.coach.chordPct * (r.coach.chordN || 1), 0) / cw) : null;
     const drift = mean === null ? '' : Math.abs(mean) <= 10 ? 'centred' : mean < 0 ? `rushes ${-mean}` : `drags ${mean}`;
     return `<tr><td><b>${bpm}</b></td><td>${rs.length}</td><td>${fmtMin(rs.reduce((a, r) => a + r.dur, 0))}</td>
-      <td class="acc ${accClass(abs)}">${abs === null ? '—' : '±' + abs}</td><td>${score === null ? '—' : score}</td>
+      <td class="acc ${accClass(abs)}">${abs === null ? '—' : '±' + abs}</td><td>${score === null ? '—' : score}</td><td>${chordP === null ? '—' : chordP + '%'}</td>
       <td class="muted">${drift}${last !== null && t.length > 1 ? ` · last ±${last}` : ''}</td></tr>`;
   }).join('');
   // per day
@@ -3349,12 +3548,42 @@ function songDetail(g) {
   }).join('');
   return `<div class="song-body">
     ${songChart(g.rs)}
+    ${accuracyChart(g.rs)}
     <div class="input-label" style="margin-top:12px">By tempo</div>
-    <table class="song-table"><thead><tr><th>BPM</th><th>Runs</th><th>Time</th><th>Avg off</th><th>Score</th><th></th></tr></thead><tbody>${bpmRows}</tbody></table>
+    <table class="song-table"><thead><tr><th>BPM</th><th>Runs</th><th>Time</th><th>Avg off</th><th>Timing</th><th>Chords</th><th></th></tr></thead><tbody>${bpmRows}</tbody></table>
     <div class="input-label" style="margin-top:12px">By day</div>
     <table class="song-table"><thead><tr><th>Day</th><th>Runs</th><th>Time</th><th>BPM</th><th>Best</th></tr></thead><tbody>${dayRows}</tbody></table>
-    <div class="sheet-status" style="margin-top:8px">Avg off = average distance from the beat in milliseconds (lower is better; ±30 ms or less counts as on time). Runs without the microphone show —.</div>
+    <div class="sheet-status" style="margin-top:8px">Avg off = average distance from the beat in milliseconds (lower is better; ±30 ms or less counts as on time). Timing = 0–100 score. Chords = share of strums that sounded like the chord on the sheet (needs the microphone with the app guitar muted). Runs without the microphone show —.</div>
   </div>`;
+}
+
+// how well the song is played at each tempo: timing score and chord accuracy (both 0–100), one point per BPM
+function accuracyChart(rs) {
+  const by = new Map();
+  rs.filter(r => r.coach).forEach(r => { if (!by.has(r.bpm)) by.set(r.bpm, []); by.get(r.bpm).push(r); });
+  const pts = [...by.entries()].sort((a, b) => a[0] - b[0]).map(([bpm, g]) => {
+    const tm = Math.round(g.reduce((a, r) => a + r.coach.score, 0) / g.length);
+    const c = g.filter(r => typeof r.coach.chordPct === 'number');
+    const ch = c.length ? Math.round(c.reduce((a, r) => a + r.coach.chordPct, 0) / c.length) : null;
+    return { bpm, tm, ch, n: g.length };
+  });
+  if (!pts.length) return '<div class="sheet-status" style="margin-top:10px">Accuracy by tempo appears after a run with the microphone on.</div>';
+  const W = 320, H = 150, L = 30, R = 10, T = 10, B = 24;
+  let lo = pts[0].bpm, hi = pts[pts.length - 1].bpm;
+  if (hi - lo < 20) { const m = (hi + lo) / 2; lo = m - 10; hi = m + 10; }
+  lo = Math.floor((lo - 5) / 5) * 5; hi = Math.ceil((hi + 5) / 5) * 5;
+  const x = b => L + (b - lo) / (hi - lo) * (W - L - R), y = v => T + (1 - v / 100) * (H - T - B);
+  const grid = [0, 50, 100].map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="sg-grid"/><text x="${L - 5}" y="${y(v) + 3}" class="sg-lbl" text-anchor="end">${v}</text>`).join('');
+  const xl = [...new Set([lo, Math.round((lo + hi) / 2 / 5) * 5, hi])].map(b => `<text x="${x(b)}" y="${H - 6}" class="sg-lbl" text-anchor="middle">${b}</text>`).join('');
+  const series = (key, cls) => {
+    const p = pts.filter(q => q[key] !== null);
+    const line = p.length > 1 ? `<polyline class="acc-line ${cls}" points="${p.map(q => `${x(q.bpm)},${y(q[key])}`).join(' ')}"/>` : '';
+    return line + p.map(q => `<circle cx="${x(q.bpm)}" cy="${y(q[key])}" r="3.5" class="acc-dot ${cls}"><title>${q.bpm} BPM · ${key === 'tm' ? 'timing ' + q[key] : 'chords ' + q[key] + '%'} · ${q.n} run${q.n > 1 ? 's' : ''}</title></circle>`).join('');
+  };
+  return `<div class="input-label" style="margin-top:12px">Accuracy by tempo</div>
+    <svg class="song-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Timing and chord accuracy by tempo">${grid}${series('tm', 'tm')}${series('ch', 'ch')}${xl}
+      <text x="${W - R}" y="${H - 6}" class="sg-lbl" text-anchor="end" dy="-12">BPM</text></svg>
+    <div class="ls-key" style="margin-top:4px"><span><b style="background:#4aa3df"></b>Timing score</span><span><b style="background:#e0a03a"></b>Chord accuracy %</span></div>`;
 }
 
 // tempo over time: one dot per run at its BPM, coloured by timing (grey = no microphone)
@@ -3384,7 +3613,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-11-29e';
+const APP_VERSION = '2026-11-29f';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
@@ -3485,7 +3714,7 @@ async function playToggle() {
   playBegin();
 }
 function playBegin() {
-  hideTapToStart();
+  hideTapToStart(); hideResult();
   strum.on = true;
   countTotal = countLeft = Math.max(0, playOpts.countIn) * metro.beats;
   if (sheetFollowOk()) sheetFollow(sheetStartBar);
