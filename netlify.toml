@@ -1,6 +1,9 @@
 [build]
   publish = "."
   functions = "netlify/functions"
+  # Skip the deploy when only the practice log changed. Compared with the last deployed commit, so an app
+  # update is never lost when a log save lands right after it (that is what "[skip netlify]" used to cause).
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- . ':(exclude)data'"
 
 [[headers]]
   for = "/data/sessions.json"

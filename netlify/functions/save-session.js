@@ -87,8 +87,9 @@ exports.handler = async (event) => {
       method: "PUT",
       headers: gh,
       body: JSON.stringify({
-        // "[skip netlify]" stops every saved session from triggering a new site deploy
-        message: `practice log: ${body.action} [skip netlify]`,
+        // no "[skip netlify]": netlify.toml's ignore rule skips data-only commits instead (a skip tag on the newest
+        // commit could swallow an app update pushed seconds before it)
+        message: `practice log: ${body.action}`,
         content: Buffer.from(JSON.stringify(next, null, 2)).toString("base64"),
         branch: BRANCH,
         ...(cur.sha ? { sha: cur.sha } : {}),
