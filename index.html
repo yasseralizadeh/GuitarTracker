@@ -420,6 +420,16 @@
   .pl-result b.good { color: var(--green); } .pl-result b.ok { color: var(--amber); } .pl-result b.low { color: var(--red); }
   .pl-result .r-x { position: absolute; top: 2px; right: 6px; background: none; border: 0; color: var(--muted); font-size: 14px; cursor: pointer; }
   .s-cell.ro { cursor: default; }
+  .loop-btn { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; border-radius: 20px; border: 1px solid var(--border2); background: transparent; color: var(--muted2); font-family: var(--font-mono); font-size: 12px; cursor: pointer; white-space: nowrap; }
+  .loop-btn i { display: none; font-style: normal; margin-left: 2px; padding: 0 2px; font-size: 14px; }
+  .loop-btn.set { color: #111; background: #6cb4e8; border-color: #6cb4e8; }
+  .loop-btn.set i { display: inline; }
+  .loop-btn.picking { color: #6cb4e8; border-color: #6cb4e8; animation: loopPulse 1.2s ease-in-out infinite; }
+  @keyframes loopPulse { 50% { opacity: .55; } }
+  .sheet-loop { position: absolute; background: rgba(108,180,232,0.16); border: 2px solid rgba(108,180,232,0.75); border-radius: 4px; pointer-events: none; }
+  .sheet-loop.pick { border-style: dashed; }
+  .loop-hint { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); z-index: 6; background: #1d3a50; color: #d8ecfa; border: 1px solid #6cb4e8; border-radius: 10px; padding: 7px 12px; font-size: 12px; pointer-events: none; display: none; white-space: nowrap; }
+  .loop-hint.show { display: block; }
   .ls-score { display: flex; justify-content: center; gap: 14px; font-size: 11px; color: var(--muted2); letter-spacing: 0.04em; margin-top: 4px; }
   .ls-score:empty { display: none; }
   .ls-score b { font-family: var(--font-mono); font-size: 15px; margin-left: 4px; }
@@ -808,6 +818,7 @@
       <button class="pl-icon" onclick="openDrawer()" aria-label="Menu"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
       <div class="pl-tabs" id="pl-tabs"></div>
       <div class="metro-pills" id="sheet-zoom" style="display:none"></div>
+      <button class="loop-btn" id="pl-loop" onclick="loopButton()" title="Practice only some bars"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M17 2l3 3-3 3M3 11V9a4 4 0 0 1 4-4h13M7 22l-3-3 3-3M21 13v2a4 4 0 0 1-4 4H4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="pl-loop-lbl">Bars</span><i id="pl-loop-x" onclick="event.stopPropagation();clearLoop()">×</i></button>
       <button class="mic-btn" id="pl-mic" onclick="micButton()" aria-label="Listen while playing"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
       <button class="pl-start" id="pl-start" onclick="playToggle()">Start</button>
     </div>
@@ -828,6 +839,7 @@
           <div class="ls-level" title="Microphone level"><i></i></div>
         </div>
         <div class="pl-result" id="pl-result"></div>
+        <div class="loop-hint" id="loop-hint"></div>
       </div>
       <div class="sheet-scroll" id="sheet-scroll" style="display:none"><div id="sheet-pages"></div></div>
       <div class="pl-count" id="pl-count"></div>
@@ -1809,6 +1821,7 @@ function startMetronome() {
   const ctx = getAudio();           // must run inside a user gesture the first time
   metroRunning = true;
   metroBeatIdx = 0;
+  if (loopRange && sheetFollowOk() && (sheetStartBar < loopRange.a || sheetStartBar > loopRange.b)) sheetStartBar = loopRange.a;
   strumStep = (strum.on && sheetFollowOk()) ? sheetStartBar * strum.cells.length : 0;
   metroNextTime = ctx.currentTime + 0.08;
   lsReset();
@@ -2121,6 +2134,7 @@ function strumSound(t, dir, accent, chord) {
 
 // called by the metronome scheduler once per cell
 function strumTick(t) {
+  loopWrap();
   const per = strum.cells.length, n = metro.beats;
   const cell = strumStep % per;
   const bar = Math.floor(strumStep / per);
@@ -2136,7 +2150,7 @@ function strumTick(t) {
   }
   if (notes.length) {
     if (!silent) notes.forEach((x, i) => pluckNote(t + i * 0.008, x.midi, c.a));
-    if (c.k === '-') lsExpect(t, bar, cell);
+    if (c.k === '-') lsExpect(t, bar, cell, null, notes.map(x => x.midi));
   }
   const onBeat = (cell * n) % per === 0;
   const beatIdx = onBeat ? (cell * n / per) % n : -1;
@@ -2446,6 +2460,7 @@ function renderSheet() {
   });
   drawSel();
   restoreMarks();
+  renderLoop();
   if (has && !document.getElementById('sheet-cells').value) document.getElementById('sheet-cells').value = strum.cells.length;
   if (has && !document.getElementById('sheet-sig').value) document.getElementById('sheet-sig').value = `${metro.beats}/${metro.denom}`;
 }
@@ -3029,12 +3044,66 @@ function rowOf(i) {
   return sheetBars.map((x, k) => k).filter(k => sheetBars[k].page === b.page && Math.abs(sheetBars[k].y0 - b.y0) < h * 0.3);
 }
 // tap a bar on the sheet to play from there
+// ── practice only a range of bars: pick the first and last bar; playback loops over them ──
+let loopRange = null, loopPick = null;      // loopRange {a, b}: bar indexes; loopPick: null | 'first' | {a}
+let loopStore = {};
+try { loopStore = JSON.parse(localStorage.getItem('gp_loops') || '{}'); } catch {}
+function loopSave() { if (activeTab) { if (loopRange) loopStore[activeTab] = loopRange; else delete loopStore[activeTab]; localStorage.setItem('gp_loops', JSON.stringify(loopStore)); } }
+function loopLoad() { const r = activeTab && loopStore[activeTab]; loopRange = r && r.b < sheetBars.length ? { a: r.a, b: r.b } : null; loopPick = null; renderLoop(); }
+function loopButton() {
+  if (!sheetFollowOk()) { showToast('Open a sheet first'); return; }
+  if (metroRunning) { showToast('Stop first, then pick the bars'); return; }
+  loopPick = loopPick ? null : 'first';
+  renderLoop();
+}
+function clearLoop() { loopRange = null; loopPick = null; loopSave(); renderLoop(); showToast('Playing the whole song again'); }
+function loopLabel(r) { return r.a === r.b ? `Bar ${r.a + 1}` : `Bars ${r.a + 1}–${r.b + 1}`; }
+function renderLoop() {
+  const btn = document.getElementById('pl-loop'); if (!btn) return;
+  btn.classList.toggle('set', !!loopRange && !loopPick);
+  btn.classList.toggle('picking', !!loopPick);
+  btn.style.display = sheetFollowOk() ? '' : 'none';
+  document.getElementById('pl-loop-lbl').textContent = loopPick ? 'Pick bars…' : loopRange ? loopLabel(loopRange) : 'Bars';
+  const hint = document.getElementById('loop-hint');
+  hint.textContent = loopPick === 'first' ? 'Tap the first bar to practice (tap it twice for its whole line)' : loopPick ? `From bar ${loopPick.a + 1}: now tap the last bar` : '';
+  hint.classList.toggle('show', !!loopPick);
+  document.querySelectorAll('.sheet-loop').forEach(e => e.remove());
+  const r = loopPick && loopPick.a !== undefined ? { a: loopPick.a, b: loopPick.a } : loopRange;
+  if (!r || !sheetFollowOk()) return;
+  for (let i = r.a; i <= r.b; i++) {
+    const b = sheetBars[i]; if (!b) continue;
+    const div = document.querySelector(`.sheet-page[data-p="${b.page}"]`); if (!div) continue;
+    const el = document.createElement('div');
+    el.className = 'sheet-loop' + (loopPick ? ' pick' : '');
+    el.style.cssText = `left:${b.x0 * 100}%;top:${b.y0 * 100}%;width:${(b.x1 - b.x0) * 100}%;height:${(b.y1 - b.y0) * 100}%`;
+    div.appendChild(el);
+  }
+}
+function loopTap(i) {
+  if (loopPick === 'first') { loopPick = { a: i }; renderLoop(); return; }
+  let a = loopPick.a, b = i;
+  if (a === b) { const row = rowOf(i); a = Math.min(...row); b = Math.max(...row); }   // same bar twice → its whole line
+  if (b < a) [a, b] = [b, a];
+  loopRange = { a, b }; loopPick = null; loopSave();
+  strumStep = a * strum.cells.length; sheetStartBar = a; sheetFollow(a);
+  renderLoop();
+  showToast(`${loopLabel(loopRange)} on repeat. Press Start. Tap × on the blue button for the whole song.`);
+}
+// keep playback inside the range: after its last bar, go back to its first
+function loopWrap() {
+  if (!loopRange || !sheetFollowOk()) return;
+  const per = strum.cells.length, bar = Math.floor(strumStep / per);
+  if (bar > loopRange.b || bar < loopRange.a) strumStep = loopRange.a * per;
+}
+
 function sheetTapBar(e, page, img) {
   if (sheetSelecting || !sheetFollowOk()) return;
   const rect = img.getBoundingClientRect();
   const fx = (e.clientX - rect.left) / rect.width, fy = (e.clientY - rect.top) / rect.height;
   const i = sheetBars.findIndex(b => b.page === page && fx >= b.x0 && fx <= b.x1 && fy >= b.y0 && fy <= b.y1);
   if (i < 0) return;
+  if (loopPick) { loopTap(i); return; }
+  if (loopRange && (i < loopRange.a || i > loopRange.b)) { loopRange = null; loopSave(); renderLoop(); showToast('Range cleared: playing the whole song'); }
   strumStep = i * strum.cells.length;
   sheetFollow(i);
   if (!metroRunning) showToast(`Starts from bar ${i + 1} (${sheetBars[i].chord})`);
@@ -3220,15 +3289,35 @@ function chordWork() {
     if (!x) { if (micRing.t0 - q.t < 1) keep.push(q); continue; }
     let e2 = 0; for (let i = 0; i < x.length; i++) e2 += x[i] * x[i];
     if (Math.sqrt(e2 / x.length) < 0.002) continue;            // too quiet to judge
-    const j = judgeChord(chromaOf(x, micRing.sr), q.e.chord);
+    let j;
+    if (q.e.notes) {
+      // single notes: compare with what was ringing just before, so the new note stands out
+      const pre = ringSlice(q.t - 0.01 - 4096 / micRing.sr, 4096);
+      j = judgeNotes(chromaOf(x, micRing.sr), pre ? chromaOf(pre, micRing.sr) : null, q.e.notes);
+    } else j = judgeChord(chromaOf(x, micRing.sr), q.e.chord);
     if (j) { q.e.chOk = j.ok; q.e.heard = j.heard; }
   }
   chordQueue = keep;
 }
 
-function lsExpect(t, bar, cell, chord) {
+// single notes (tablature): the note just played should be the strongest new pitch class
+const NOTE_NM = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+function judgeNotes(post, pre, midis) {
+  const pcs = [...new Set(midis.map(m => ((m % 12) + 12) % 12))];
+  const mx = a => Math.max(...a);
+  const repeat = pre && pcs.some(pc => pre[pc] >= 0.7 * mx(pre));
+  const d = Array.from(post, (v, i) => repeat || !pre ? v : Math.max(0, v - 0.6 * pre[i]));
+  const top = mx(d);
+  if (!(top > 0)) return null;
+  const sc = Math.max(...pcs.map(pc => d[pc]));
+  const best = d.indexOf(top);
+  const ok = sc >= 0.85 * top;
+  return { ok, heard: ok ? null : NOTE_NM[best] };
+}
+
+function lsExpect(t, bar, cell, chord, notes) {
   if (!listen.on || !micProc) return;
-  lsEvents.push({ t, bar, cell, off: null, chord: chord || null, chOk: null, heard: null });
+  lsEvents.push({ t, bar, cell, off: null, chord: chord || null, notes: notes && notes.length ? notes : null, chOk: null, heard: null });
 }
 function lsReset() {
   lsEvents = []; lsBars = new Map(); lsRecent = []; lsExtra = 0; lsPlainBar = 0; lsLastOnset = -1; lastMarks = null;
@@ -3250,7 +3339,7 @@ function lsOnset(tRaw) {
   const off = t - best.t;
   if (best.off === null || Math.abs(off) < Math.abs(best.off)) {
     best.off = off;
-    if (best.chord && chordCheckOn()) { chordQueue = chordQueue.filter(q => q.e !== best); chordQueue.push({ t: tRaw, e: best }); }
+    if ((best.chord || best.notes) && chordCheckOn()) { chordQueue = chordQueue.filter(q => q.e !== best); chordQueue.push({ t: tRaw, e: best }); }
   }
   lsRecent.push(off); if (lsRecent.length > 6) lsRecent.shift();
   lsLastOnset = tRaw;
@@ -3296,7 +3385,7 @@ function renderScore() {
     const bs = barScore(lsLastBar);
     const cp = chordPct();
     el.innerHTML = `<span>Bar <b class="${scoreClass(bs)}">${bs}</b></span><span>Timing <b class="${scoreClass(song)}">${song}</b></span>` +
-      (cp === null ? '' : `<span>Chords <b class="${scoreClass(cp)}">${cp}%</b></span>`);
+      (cp === null ? '' : `<span>Pitch <b class="${scoreClass(cp)}">${cp}%</b></span>`);
   });
 }
 
@@ -3372,8 +3461,8 @@ function lsFinish() {
   lastScoreMsg = '';
   if (s) {
     const cp = chordPct();
-    document.getElementById('ls-summary').textContent = s + (cp === null ? '' : ` Chords matched the sheet ${cp}% of the time.`);
-    lastScoreMsg = `Timing ${songScore()}/100${cp === null ? '' : ` · chords ${cp}%`} · ${s.split(' · ').slice(2, 3).join('')}`;
+    document.getElementById('ls-summary').textContent = s + (cp === null ? '' : ` Chords and notes matched the sheet ${cp}% of the time.`);
+    lastScoreMsg = `Timing ${songScore()}/100${cp === null ? '' : ` · pitch ${cp}%`} · ${s.split(' · ').slice(2, 3).join('')}`;
     showToast(lastScoreMsg);
     showResult();
     setTimeout(renderPerf, 60);
@@ -3390,9 +3479,9 @@ function showResult() {
   const top = Object.entries(wrong).sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0]).join(', ');
   el.innerHTML = `<button class="r-x" onclick="hideResult()" aria-label="Close">×</button>
     <div class="r-nums"><span>Timing <b class="${scoreClass(song)}">${song}</b></span>` +
-    (cp === null ? '' : `<span>Chords <b class="${scoreClass(cp)}">${cp}%</b></span>`) +
+    (cp === null ? '' : `<span>Pitch <b class="${scoreClass(cp)}">${cp}%</b></span>`) +
     `<span>Heard <b>${t.hits}/${t.n}</b></span></div>
-    <div>Last run at ${metro.bpm} BPM · ${drift}${top ? ` · wrong chords sounded like ${top}` : ''}${cp === null && !listen.muteGuitar ? ' · the chord check needs “mute the app guitar” on' : ''}</div>`;
+    <div>Last run at ${metro.bpm} BPM · ${drift}${top ? ` · wrong chords/notes sounded like ${top}` : ''}${cp === null && !listen.muteGuitar ? ' · the pitch check needs “mute the app guitar” on' : ''}</div>`;
   el.className = 'pl-result show';
 }
 function hideResult() { const el = document.getElementById('pl-result'); if (el) el.className = 'pl-result'; }
@@ -3750,10 +3839,10 @@ function songDetail(g) {
     ${songChart(g.rs)}
     ${accuracyChart(g.rs)}
     <div class="input-label" style="margin-top:12px">By tempo</div>
-    <table class="song-table"><thead><tr><th>BPM</th><th>Runs</th><th>Time</th><th>Avg off</th><th>Timing</th><th>Chords</th><th></th></tr></thead><tbody>${bpmRows}</tbody></table>
+    <table class="song-table"><thead><tr><th>BPM</th><th>Runs</th><th>Time</th><th>Avg off</th><th>Timing</th><th>Pitch</th><th></th></tr></thead><tbody>${bpmRows}</tbody></table>
     <div class="input-label" style="margin-top:12px">By day</div>
     <table class="song-table"><thead><tr><th>Day</th><th>Runs</th><th>Time</th><th>BPM</th><th>Best</th></tr></thead><tbody>${dayRows}</tbody></table>
-    <div class="sheet-status" style="margin-top:8px">Avg off = average distance from the beat in milliseconds (lower is better; ±30 ms or less counts as on time). Timing = 0–100 score. Chords = share of strums that sounded like the chord on the sheet (needs the microphone with the app guitar muted). Runs without the microphone show —.</div>
+    <div class="sheet-status" style="margin-top:8px">Avg off = average distance from the beat in milliseconds (lower is better; ±30 ms or less counts as on time). Timing = 0–100 score. Pitch = share of strums and notes that sounded like the chord or note on the sheet (needs the microphone with the app guitar muted). Runs without the microphone show —.</div>
   </div>`;
 }
 
@@ -3777,7 +3866,7 @@ function renderPerf() {
     const tm = n ? Math.round(pts / n) : null, cp = chk >= 3 ? Math.round(chOk / chk * 100) : null;
     const mm = hits ? Math.round(sum / hits * 1000) : 0;
     h += `<div class="pf-sec"><div class="label">Last run · ${lm.bpm} BPM</div><div class="pf-nums">
-      <span>Timing<b class="${scoreClass(tm)}">${tm}</b></span>${cp === null ? '' : `<span>Chords<b class="${scoreClass(cp)}">${cp}%</b></span>`}
+      <span>Timing<b class="${scoreClass(tm)}">${tm}</b></span>${cp === null ? '' : `<span>Pitch<b class="${scoreClass(cp)}">${cp}%</b></span>`}
       <span>Drift<b>${Math.abs(mm) <= LS_GOOD * 1000 ? 'on beat' : (mm < 0 ? '−' : '+') + Math.abs(mm) + 'ms'}</b></span></div>`;
     const nb = sheetBars.length || 1;
     const per = new Map();     // sheet bar → worst pass
@@ -3787,7 +3876,8 @@ function renderPerf() {
       const b = x.b, m = b.hits ? Math.round(b.sum / b.hits * 1000) : null;
       const t = !b.hits ? 'not heard' : Math.abs(m) <= LS_GOOD * 1000 ? 'on time' : `${Math.abs(m)}ms ${m < 0 ? 'early' : 'late'}`;
       const heard = Object.entries(b.wrong || {}).sort((a, c) => c[1] - a[1])[0];
-      const ch = b.chk ? (x.cr < 0.6 ? ` · ${sheetBars[x.i] ? sheetBars[x.i].chord : 'chord'} sounded like ${heard ? heard[0] : '?'}` : ` · chord ok`) : '';
+      const sb = sheetBars[x.i], isTab = sb && sb.tabOnly;
+      const ch = b.chk ? (x.cr < 0.6 ? (isTab ? ` · wrong notes (heard ${heard ? heard[0] : '?'})` : ` · ${sb ? sb.chord : 'chord'} sounded like ${heard ? heard[0] : '?'}`) : (isTab ? ' · notes ok' : ' · chord ok')) : '';
       return `<button class="pf-spot" onclick="jumpToBar(${x.i})" title="Start from this bar"><i class="${scoreClass(x.sc)}">${x.sc}</i><span>Bar ${x.i + 1}${sheetBars[x.i] ? ' · ' + esc(sheetBars[x.i].chord) : ''}<br><small>${t}${ch}</small></span></button>`;
     }).join('') : '<div class="sheet-status" style="margin-top:8px">Every bar was on time.</div>';
     h += `<div class="sheet-status" style="margin-top:6px">The marks stay on the sheet until you press Start. Tap a bar here to start from it.</div></div>`;
@@ -3809,7 +3899,7 @@ function renderPerf() {
       const cp = cc.length ? Math.round(cc.reduce((a, r) => a + r.coach.chordPct, 0) / cc.length) : null;
       return `<tr><td><b>${bpm}</b></td><td>${g.length}</td><td>${fmtMin(g.reduce((a, r) => a + r.dur, 0))}</td><td>${tm === null ? '—' : tm}</td><td>${cp === null ? '—' : cp + '%'}</td></tr>`;
     }).join('');
-    h += `<div class="pf-sec"><div class="label">By tempo</div><table class="song-table"><thead><tr><th>BPM</th><th>Runs</th><th>Time</th><th>Timing</th><th>Chords</th></tr></thead><tbody>${rows}</tbody></table>
+    h += `<div class="pf-sec"><div class="label">By tempo</div><table class="song-table"><thead><tr><th>BPM</th><th>Runs</th><th>Time</th><th>Timing</th><th>Pitch</th></tr></thead><tbody>${rows}</tbody></table>
       ${accuracyChart(rs)}</div>`;
   } else h += `<div class="pf-sec sheet-status">No runs of this song saved yet. Runs of 10 seconds or more are logged.</div>`;
   box.innerHTML = h;
@@ -3841,7 +3931,7 @@ function accuracyChart(rs) {
   return `<div class="input-label" style="margin-top:12px">Accuracy by tempo</div>
     <svg class="song-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Timing and chord accuracy by tempo">${grid}${series('tm', 'tm')}${series('ch', 'ch')}${xl}
       <text x="${W - R}" y="${H - 6}" class="sg-lbl" text-anchor="end" dy="-12">BPM</text></svg>
-    <div class="ls-key" style="margin-top:4px"><span><b style="background:#4aa3df"></b>Timing score</span><span><b style="background:#e0a03a"></b>Chord accuracy %</span></div>`;
+    <div class="ls-key" style="margin-top:4px"><span><b style="background:#4aa3df"></b>Timing score</span><span><b style="background:#e0a03a"></b>Pitch accuracy % (chords + notes)</span></div>`;
 }
 
 // tempo over time: one dot per run at its BPM, coloured by timing (grey = no microphone)
@@ -3871,7 +3961,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-02a';
+const APP_VERSION = '2026-12-02b';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
@@ -3929,7 +4019,7 @@ async function openTab(id, initial) {
   if (t.bpm) setBpm(t.bpm);
   strumStep = 0; sheetStartBar = 0;
   setSheetPages(rec.pages || [], sheetBars.length ? `${sheetBars.length} bars. Press Start; tap any bar on the sheet to start from there.` : '');
-  strumSave(); renderStrum(); renderTabs(); renderPerf();
+  strumSave(); renderStrum(); renderTabs(); loopLoad(); renderPerf();
   // sheets imported before bars were read "as written": read them once more to pick up per-bar strums and tab
   if (sheetPages.length && !t.readV2) {
     t.readV2 = true; idbSet('tabs', tabs).catch(() => {});
