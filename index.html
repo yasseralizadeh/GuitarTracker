@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0d0d0f">
 <title>Guitar Practice</title>
-<link rel="manifest" href="/manifest.json">
+<link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Barlow+Condensed:wght@700&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,700;1,9..144,300&display=swap" rel="stylesheet">
 <style>
@@ -1061,17 +1061,21 @@
       <div class="input-hint" style="margin-bottom:10px">Every session and song run is saved to <code>data/sessions.json</code> in your GitHub repo, so your laptop, tablet and phone all show the same log. Practice offline and it syncs the next time you're online.</div>
       <div class="sync-status sheet-status" style="margin-bottom:10px"></div>
       <button class="btn btn-primary" onclick="syncNow()">Sync now</button>
-      <details style="margin-top:14px"><summary class="input-hint" style="cursor:pointer">Advanced: other address</summary>
+      <div class="input-group" style="margin-top:14px">
+        <label class="input-label">GitHub token (this device)</label>
+        <input type="password" id="cfg-token" placeholder="github_pat_…" autocomplete="off">
+        <div class="input-hint">Needed to save. A fine-grained token with <b>Contents: Read and write</b> on the GuitarTracker repo only. It stays on this device.</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-primary" onclick="saveConfig()">Save token</button>
+        <button class="btn" onclick="copySetupLink()">Copy setup link for another device</button>
+      </div>
+      <details style="margin-top:14px"><summary class="input-hint" style="cursor:pointer">Advanced</summary>
       <div class="input-group" style="margin-top:10px">
-        <label class="input-label">Netlify site URL (optional)</label>
-        <input type="text" id="cfg-netlify" placeholder="https://your-site.netlify.app">
+        <label class="input-label">GitHub repo</label>
+        <input type="text" id="cfg-repo" placeholder="yasseralizadeh/GuitarTracker">
       </div>
-      <div class="input-group">
-        <label class="input-label">GitHub repo (optional, public repos only)</label>
-        <input type="text" id="cfg-repo" placeholder="username/guitar-practice">
-      </div>
-      <div class="input-hint">Leave both empty: the app uses the address it is opened from.</div>
-      <button class="btn" onclick="saveConfig()">Save</button>
+      <div class="input-hint">The log is kept on the repo's <code>log</code> branch, so saving never rebuilds the app.</div>
       </details>
     </div>
 
@@ -1134,7 +1138,7 @@
 // ── STATE ──
 let sessions   = [];
 let goals      = { sessions: 5, minutes: 10, seconds: 0 };
-let cfg        = { netlify: '', repo: '' };
+let cfg        = { token: '', repo: '' };
 let testMode   = false;
 let testSpeed  = 60; // real-second multiplier
 
@@ -1238,7 +1242,7 @@ async function init() {
   setupPanels();
   if ('serviceWorker' in navigator) {
     // always check for a new version; when a new service worker takes over, reload once so it shows
-    navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
     let reloaded = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloaded && !metroRunning && !timerRunning) { reloaded = true; location.reload(); } });
   }
@@ -1302,8 +1306,11 @@ function loadConfig() {
   try {
     const c = localStorage.getItem('gp_cfg');
     if (c) cfg = JSON.parse(c);
-    document.getElementById('cfg-netlify').value = cfg.netlify || '';
-    document.getElementById('cfg-repo').value    = cfg.repo    || '';
+    // a setup link (…#gh=TOKEN) stores the token on this device and is then removed from the address bar
+    const m = /[#&]gh=([^&]+)/.exec(location.hash);
+    if (m) { cfg.token = decodeURIComponent(m[1]); localStorage.setItem('gp_cfg', JSON.stringify(cfg)); history.replaceState(null, '', location.pathname + location.search); setTimeout(() => showToast('This device can now save to GitHub'), 800); }
+    document.getElementById('cfg-token').value = cfg.token || '';
+    document.getElementById('cfg-repo').value  = cfg.repo  || '';
   } catch {}
 }
 
@@ -1318,14 +1325,8 @@ async function fetchSessions() {
   let data = null, fresh = false;
   const base = apiBase();
   if (base) {
-    try {
-      const r = await fetch(`${base}/.netlify/functions/save-session?t=${Date.now()}`, { cache: 'no-store' });
-      if (r.ok) { data = await r.json(); fresh = true; }
-      else { const j = await r.json().catch(() => ({})); syncState.error = j.error || `Could not load the log (${r.status})`; }
-    } catch { syncState.error = 'Offline: showing what is saved on this device'; }
-  }
-  if (!Array.isArray(data) && cfg.repo) {                 // fallback: read the public file directly
-    try { const r = await fetch(`https://raw.githubusercontent.com/${cfg.repo}/main/data/sessions.json?t=${Date.now()}`); if (r.ok) data = await r.json(); } catch {}
+    try { data = await ghLoadLog(); fresh = true; if (!cfg.token) syncState.error = 'Showing the GitHub log. Add your GitHub token in Settings to save from this device'; else if (!syncState.error.startsWith('GitHub token')) syncState.error = ''; syncState.last = Date.now(); }
+    catch (e) { syncState.error = e.status === 401 ? 'GitHub token not accepted: check it in Settings' : e.status === 403 ? 'GitHub is limiting requests; try again in a few minutes' : 'Offline: showing what is saved on this device'; }
   }
   if (!Array.isArray(data)) { mergeLocalSessions(); renderSync(); return; }
   const gone = new Set(deletedGet());
@@ -1393,10 +1394,11 @@ async function syncPending() {
 function renderSync() {
   const n = pendingEntries().length + deletedGet().length;
   const when = syncState.last ? new Date(syncState.last).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
-  const txt = !apiBase() ? 'Not syncing: open the app from its web address (e.g. guitartrack3r.netlify.app).'
+  const txt = !apiBase() ? 'Not syncing: no GitHub repo set.'
     : syncState.error ? `⚠ ${syncState.error}${n ? ` · ${n} waiting to sync` : ''}`
+    : !cfg.token ? `Showing the GitHub log (read-only here). Add your GitHub token below to save from this device${n ? ` · ${n} waiting` : ''}.`
     : syncState.last ? `Synced with GitHub at ${when}${n ? ` · ${n} waiting` : ' · everything is up to date'}` : 'Connecting to GitHub…';
-  document.querySelectorAll('.sync-status').forEach(e => { e.textContent = txt; e.classList.toggle('bad', !!syncState.error || !apiBase()); });
+  document.querySelectorAll('.sync-status').forEach(e => { e.textContent = txt; e.classList.toggle('bad', !!syncState.error || !apiBase() || !cfg.token); });
 }
 async function syncNow() { showToast('Syncing…'); await fetchSessions(); renderAll(); renderPlayGoal(); showToast(syncState.error ? 'Sync problem: ' + syncState.error : 'Log synced'); }
 
@@ -2535,7 +2537,7 @@ async function importSheet(file) {
     const isPdf = String.fromCharCode(...head) === '%PDF-' || file.type === 'application/pdf';
     if (isPdf) {
       const lib = await ensurePdfJs();
-      const pdf = await lib.getDocument({ data: await file.arrayBuffer(), verbosity: 0, cMapUrl: (/^https?:/.test(location.protocol) ? location.origin + '/pdfjs/' : PDFJS_BASE) + 'cmaps/', cMapPacked: true, standardFontDataUrl: PDFJS_BASE + 'standard_fonts/' }).promise;
+      const pdf = await lib.getDocument({ data: await file.arrayBuffer(), verbosity: 0, cMapUrl: /^https?:/.test(location.protocol) ? new URL('pdfjs/cmaps/', location.href).href : PDFJS_BASE + 'cmaps/', cMapPacked: true, standardFontDataUrl: PDFJS_BASE + 'standard_fonts/' }).promise;
       const count = Math.min(pdf.numPages, 12);
       for (let i = 1; i <= count; i++) {
         status.textContent = `Rendering page ${i} of ${count}…`;
@@ -3582,7 +3584,7 @@ async function toggleListen(on) {
     document.getElementById('ls-status').textContent = '';
     showToast(err && err.name === 'NotAllowedError' ? 'Microphone permission was denied' : 'Microphone not available here');
     document.getElementById('ls-cal').textContent = 'The microphone could not start (' + (err && err.message ? err.message : err) +
-      '). Open the app from its own address (guitartrack3r.netlify.app) and allow the microphone.';
+      '). Open the app from its web address (https://…) and allow the microphone.';
     document.getElementById('ls-body').style.display = '';
     return;
   }
@@ -3962,7 +3964,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-02c';
+const APP_VERSION = '2026-12-03a';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
@@ -4198,7 +4200,7 @@ function showMicHint() {
 function dismissMicHint() { document.getElementById('mic-hint').classList.remove('show'); try { localStorage.setItem('gp_mic_hint', '1'); } catch {} }
 function openDrawer() {
   const v = document.getElementById('dr-version'); if (v) v.textContent = 'App version ' + APP_VERSION;
-  const w = document.getElementById('dr-who'); if (w) w.textContent = (localStorage.getItem('gp_nickname') ? localStorage.getItem('gp_nickname') + ' · ' : '') + 'practice log saved to GitHub';
+  const w = document.getElementById('dr-who'); if (w) w.textContent = (localStorage.getItem('gp_nickname') ? localStorage.getItem('gp_nickname') + ' · ' : '') + `practice log in GitHub (${ghRepo()})` + (cfg.token ? '' : ' · read-only here: add a token in Settings');
   document.getElementById('drawer').classList.add('show'); document.getElementById('drawer-scrim').classList.add('show'); }
 function closeDrawer() { document.getElementById('drawer').classList.remove('show'); document.getElementById('drawer-scrim').classList.remove('show'); }
 
@@ -4994,11 +4996,17 @@ function saveGoals() {
 }
 
 function saveConfig() {
-  cfg.netlify = document.getElementById('cfg-netlify').value.trim().replace(/\/$/,'');
-  cfg.repo    = document.getElementById('cfg-repo').value.trim();
+  cfg.token = document.getElementById('cfg-token').value.trim();
+  cfg.repo  = document.getElementById('cfg-repo').value.trim();
   localStorage.setItem('gp_cfg', JSON.stringify(cfg));
-  showToast('Config saved — fetching data…');
-  fetchSessions().then(renderAll);
+  showToast('Saved — syncing…');
+  fetchSessions().then(() => { renderAll(); syncPending(); });
+}
+async function copySetupLink() {
+  if (!cfg.token) { showToast('Save your token on this device first'); return; }
+  const url = location.origin + location.pathname + '#gh=' + encodeURIComponent(cfg.token);
+  try { await navigator.clipboard.writeText(url); showToast('Copied. Open it once on the other device (it holds your token, so keep it private).'); }
+  catch { prompt('Open this once on the other device:', url); }
 }
 
 function confirmClear() {
@@ -5011,31 +5019,69 @@ function confirmClear() {
   }
 }
 
-// ── API ──
-// The app talks to its own Netlify function (same address it is opened from), so no setup is needed on
-// a new device. The function reads and writes data/sessions.json in the GitHub repo.
-function apiBase() {
-  if (cfg.netlify) return cfg.netlify.replace(/\/$/, '');
-  return /^https?:$/.test(location.protocol) && !/^(localhost|127\.|\[::1\])/.test(location.hostname) ? location.origin : '';
+// ── API: the practice log lives in the GitHub repo as data/sessions.json on the "log" branch ──
+// Reading works without a token (public repo); saving uses this device's token (Settings).
+// The branch is separate from "main" so saves never rebuild the app on GitHub Pages.
+const GH_DEFAULT_REPO = 'yasseralizadeh/GuitarTracker', GH_LOG_BRANCH = 'log', GH_FILE = 'data/sessions.json';
+const GH_MIGRATED = '2026-12-03T06:00:00Z';   // entries the old Netlify app saved on "main" after this still get picked up
+function ghRepo() { return (cfg.repo || GH_DEFAULT_REPO).trim(); }
+function apiBase() { return ghRepo(); }        // kept: "can this device sync at all"
+function ghHeaders(json) {
+  const h = { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
+  if (cfg.token) h.Authorization = 'Bearer ' + cfg.token;
+  if (json) h['Content-Type'] = 'application/json';
+  return h;
+}
+const b64ToText = b => new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g, '')), c => c.charCodeAt(0)));
+function textToB64(t) { const u = new TextEncoder().encode(t); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
+async function ghRead(branch) {
+  const r = await fetch(`https://api.github.com/repos/${ghRepo()}/contents/${GH_FILE}?ref=${branch}&t=${Date.now()}`, { headers: ghHeaders(), cache: 'no-store' });
+  if (r.status === 404) return { sha: undefined, list: [] };
+  if (!r.ok) { const j = await r.json().catch(() => ({})); throw Object.assign(new Error(j.message || 'GitHub ' + r.status), { status: r.status }); }
+  const d = await r.json();
+  let text = d.content ? b64ToText(d.content) : '';
+  if (!d.content && d.git_url) { const raw = await fetch(d.git_url, { headers: Object.assign(ghHeaders(), { Accept: 'application/vnd.github.raw' }) }); text = await raw.text(); }
+  let list = []; try { list = JSON.parse(text || '[]'); } catch {}
+  return { sha: d.sha, list: Array.isArray(list) ? list : [] };
+}
+async function ghLoadLog() {
+  const log = await ghRead(GH_LOG_BRANCH);
+  // during the move: anything the old Netlify app saved on main after the move date
+  try {
+    const old = await ghRead('main'), have = new Set(log.list.map(x => x.id));
+    old.list.forEach(x => { if (!have.has(x.id) && x.id !== '__goals__' && (x.start ? x.start >= GH_MIGRATED : (x.date || '') > GH_MIGRATED.slice(0, 10))) log.list.push(x); });
+  } catch {}
+  return log.list;
+}
+function ghApply(list, action, payload) {
+  const upsert = e => { list = list.filter(x => x.id !== e.id); list.push(e); };
+  if (action === 'save') upsert(payload.session);
+  else if (action === 'save_many') (payload.sessions || []).filter(e => e && e.id && e.date).forEach(upsert);
+  else if (action === 'delete') list = list.filter(x => x.id !== payload.id);
+  else if (action === 'update_goals') upsert(Object.assign({ id: '__goals__' }, payload.goals));
+  return list;
 }
 let syncState = { last: 0, error: '', busy: false };
 async function apiSave(action, payload) {
-  const base = apiBase();
-  if (!base || testMode) { if (!base) { syncState.error = 'Open the app from its web address to sync'; renderSync(); } return false; }
+  if (testMode) return false;
+  if (!cfg.token) { syncState.error = 'Saved on this device. Add your GitHub token in Settings to sync'; renderSync(); return false; }
   try {
-    const res = await fetch(`${base}/.netlify/functions/save-session`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action, ...payload })
-    });
-    if (!res.ok) {
-      const j = await res.json().catch(() => ({}));
-      syncState.error = j.error || `Sync failed (${res.status})`;
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const cur = await ghRead(GH_LOG_BRANCH);
+      const next = ghApply(cur.list.slice(), action, payload);
+      const put = await fetch(`https://api.github.com/repos/${ghRepo()}/contents/${GH_FILE}`, {
+        method: 'PUT', headers: ghHeaders(true),
+        body: JSON.stringify({ message: `practice log: ${action}`, content: textToB64(JSON.stringify(next, null, 2)), branch: GH_LOG_BRANCH, ...(cur.sha ? { sha: cur.sha } : {}) })
+      });
+      if (put.ok) { syncState.error = ''; syncState.last = Date.now(); renderSync(); return true; }
+      if (put.status === 409 || put.status === 422) { await new Promise(r => setTimeout(r, 250 + attempt * 400)); continue; }
+      const j = await put.json().catch(() => ({}));
+      syncState.error = put.status === 401 ? 'GitHub token not accepted: check it in Settings' : put.status === 403 || put.status === 404 ? 'This token can’t write to the repo: it needs Contents read/write on GuitarTracker' : (j.message || `Sync failed (${put.status})`);
       renderSync(); return false;
     }
-    syncState.error = ''; syncState.last = Date.now(); renderSync();
-    return true;
-  } catch {
-    syncState.error = 'Offline: saved on this device, will sync later';
+    syncState.error = 'GitHub was busy; will retry'; renderSync(); return false;
+  } catch (e) {
+    syncState.error = e.status === 401 ? 'GitHub token not accepted: check it in Settings' : 'Offline: saved on this device, will sync later';
     renderSync(); return false;
   }
 }
