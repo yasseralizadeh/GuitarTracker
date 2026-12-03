@@ -422,6 +422,7 @@
   .s-cell.ro { cursor: default; }
   .s-fing { font-family: var(--font-mono); font-style: italic; font-weight: 700; color: #7fb3ff; font-size: 12px; line-height: 1; }
   .s-fing.big { font-size: 26px; }
+  .s-pick { font-size: 15px; color: #7fb3ff; line-height: 1; font-weight: 700; }
   .s-dir { font-size: 11px; color: var(--muted2); line-height: 1; }
   .loop-btn { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; border-radius: 20px; border: 1px solid var(--border2); background: transparent; color: var(--muted2); font-family: var(--font-mono); font-size: 12px; cursor: pointer; white-space: nowrap; }
   .loop-btn i { display: none; font-style: normal; margin-left: 2px; padding: 0 2px; font-size: 14px; }
@@ -2212,13 +2213,18 @@ function renderLane(bar) {
   const cells = plan ? plan.cells : strum.cells, notes = plan ? plan.notes : [];
   const lane = document.getElementById('strum-lane');
   lane.className = 'strum-lane' + (strum.rtl ? ' rtl' : '');
+  // a melody (tab notes, no finger letters) is picked: show the pick direction, alternating down ⊓ / up V
+  // from the bar's first note, unless the sheet marks the stroke itself
+  let pickN = 0;
   lane.innerHTML = cells.map((c, i) => {
     const beat = (i * n) % per === 0;
     const lbl = beat ? (i * n / per) % n + 1 : (per === 2 * n ? '&' : '');
     const ns = notes.filter(x => x.slot === i);
     const fing = c.f ? `<span class="s-fing">${c.f}</span>` : '';
+    let pick = '';
+    if (ns.length && !c.f) { const down = c.k === 'D' || (c.k === '-' && pickN % 2 === 0); pick = `<span class="s-pick">${down ? '⊓' : 'V'}</span>`; pickN++; }
     const face = ns.length && (c.k === '-' || c.f)
-      ? `<span class="s-note">${ns.map(x => `${x.f}<small>${TAB_NAMES[x.s]}</small>`).join(' ')}</span>${fing}`
+      ? `<span class="s-note">${ns.map(x => `${x.f}<small>${TAB_NAMES[x.s]}</small>`).join(' ')}</span>${fing}${pick}`
       : c.f ? `<span class="s-fing big">${c.f}</span>${c.k !== '-' ? `<span class="s-dir">${c.k === 'D' ? '↓' : '↑'}</span>` : ''}`
       : strumSvg(c.k) + (ns.length ? `<span class="s-note sm">${ns.map(x => x.f).join(' ')}</span>` : '');
     return `<div class="s-cell ro ${beat ? 'beat' : ''} ${c.a ? 'acc' : ''}" data-i="${i}">` +
@@ -2237,7 +2243,7 @@ function renderEditLane() {
   }).join('');
 }
 function renderStrum() {
-  renderLane(metroRunning && strum.on ? Math.floor(Math.max(0, strumStep - 1) / strum.cells.length) : -1);
+  renderLane(metroRunning && strum.on ? Math.floor(Math.max(0, strumStep - 1) / strum.cells.length) : (sheetFollowOk() ? sheetStartBar : -1));
   renderEditLane();
   const per = strum.cells.length, n = metro.beats;
 
@@ -3146,7 +3152,7 @@ function loopTap(i) {
   if (a === b) { const row = rowOf(i); a = Math.min(...row); b = Math.max(...row); }   // same bar twice → its whole line
   if (b < a) [a, b] = [b, a];
   loopRange = { a, b }; loopPick = null; loopSave();
-  strumStep = a * strum.cells.length; sheetStartBar = a; sheetFollow(a);
+  strumStep = a * strum.cells.length; sheetStartBar = a; sheetFollow(a); renderLane(a);
   renderLoop();
   showToast(`${loopLabel(loopRange)} on repeat. Press Start. Tap × on the blue button for the whole song.`);
 }
@@ -3169,6 +3175,7 @@ function sheetTapBar(e, page, img) {
   sheetFollow(i);
   if (!metroRunning) showToast(`Starts from bar ${i + 1} (${sheetBars[i].chord})`);
   sheetStartBar = i;
+  if (!metroRunning) renderLane(i);
 }
 let sheetStartBar = 0;
 
@@ -3910,7 +3917,7 @@ function songDetail(g) {
 // ── right panel: how the open song is going ──
 function jumpToBar(i) {
   if (!sheetBars.length || metroRunning) return;
-  strumStep = i * strum.cells.length; sheetStartBar = i; sheetFollow(i);
+  strumStep = i * strum.cells.length; sheetStartBar = i; sheetFollow(i); renderLane(i);
   showToast(`Starts from bar ${i + 1}${sheetBars[i] ? ' (' + sheetBars[i].chord + ')' : ''}`);
 }
 function renderPerf() {
@@ -4022,7 +4029,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-03e';
+const APP_VERSION = '2026-12-03f';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];

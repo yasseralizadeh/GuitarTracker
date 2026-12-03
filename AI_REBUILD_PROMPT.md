@@ -851,3 +851,4 @@ const url = `https://raw.githubusercontent.com/${cfg.repo}/main/data/sessions.js
 - The Play-screen lane shows, per cell of the current bar, the tab note(s) with the finger letter, or the finger letter with a small stroke arrow, or the strum arrow.
 - 2026-12-03d: when the pattern box has finger letters, bars that only show stroke marks take the pattern's fingers (slot by slot), so they are fingerpicked and the lane shows p i m a while playing.
 - 2026-12-03e: the same fallback also runs at play time in `barPlan`, so sheets imported earlier get it without importing again.
+- 2026-12-03f: lane for melody (tab) cells shows fret + string and the pick direction, ⊓ down / V up, alternating from the bar's first note unless the sheet marks the stroke; no finger letters there. When stopped, the lane shows the bar playback starts from (`sheetStartBar`), refreshed when a bar is tapped or picked.
