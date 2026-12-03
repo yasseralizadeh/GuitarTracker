@@ -2597,6 +2597,7 @@ async function applySheetAnalysis(blobs) {
   if (bars.length) {
     strum.chords = bars.map(b => b.chord).join(' ');
     document.getElementById('strum-chords-in').value = strum.chords;
+    setTimeout(() => { loopRange = null; loopPick = null; renderLoop(); }, 0);
     parts.push(`${bars.length} bars`);
   } else parts.push('no chord names found');
   if (strip) {
@@ -3051,7 +3052,7 @@ try { loopStore = JSON.parse(localStorage.getItem('gp_loops') || '{}'); } catch 
 function loopSave() { if (activeTab) { if (loopRange) loopStore[activeTab] = loopRange; else delete loopStore[activeTab]; localStorage.setItem('gp_loops', JSON.stringify(loopStore)); } }
 function loopLoad() { const r = activeTab && loopStore[activeTab]; loopRange = r && r.b < sheetBars.length ? { a: r.a, b: r.b } : null; loopPick = null; renderLoop(); }
 function loopButton() {
-  if (!sheetFollowOk()) { showToast('Open a sheet first'); return; }
+  if (!sheetFollowOk()) { showToast(sheetPages.length ? 'The bars of this sheet were not read, so a range can’t be picked. Try “Read again” in the menu.' : 'Open a sheet first'); return; }
   if (metroRunning) { showToast('Stop first, then pick the bars'); return; }
   loopPick = loopPick ? null : 'first';
   renderLoop();
@@ -3062,7 +3063,7 @@ function renderLoop() {
   const btn = document.getElementById('pl-loop'); if (!btn) return;
   btn.classList.toggle('set', !!loopRange && !loopPick);
   btn.classList.toggle('picking', !!loopPick);
-  btn.style.display = sheetFollowOk() ? '' : 'none';
+  btn.style.display = sheetPages.length ? '' : 'none';
   document.getElementById('pl-loop-lbl').textContent = loopPick ? 'Pick bars…' : loopRange ? loopLabel(loopRange) : 'Bars';
   const hint = document.getElementById('loop-hint');
   hint.textContent = loopPick === 'first' ? 'Tap the first bar to practice (tap it twice for its whole line)' : loopPick ? `From bar ${loopPick.a + 1}: now tap the last bar` : '';
@@ -3961,7 +3962,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-02b';
+const APP_VERSION = '2026-12-02c';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
