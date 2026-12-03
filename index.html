@@ -420,6 +420,9 @@
   .pl-result b.good { color: var(--green); } .pl-result b.ok { color: var(--amber); } .pl-result b.low { color: var(--red); }
   .pl-result .r-x { position: absolute; top: 2px; right: 6px; background: none; border: 0; color: var(--muted); font-size: 14px; cursor: pointer; }
   .s-cell.ro { cursor: default; }
+  .s-fing { font-family: var(--font-mono); font-style: italic; font-weight: 700; color: #7fb3ff; font-size: 12px; line-height: 1; }
+  .s-fing.big { font-size: 26px; }
+  .s-dir { font-size: 11px; color: var(--muted2); line-height: 1; }
   .loop-btn { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; border-radius: 20px; border: 1px solid var(--border2); background: transparent; color: var(--muted2); font-family: var(--font-mono); font-size: 12px; cursor: pointer; white-space: nowrap; }
   .loop-btn i { display: none; font-style: normal; margin-left: 2px; padding: 0 2px; font-size: 14px; }
   .loop-btn.set { color: #111; background: #6cb4e8; border-color: #6cb4e8; }
@@ -1918,12 +1921,25 @@ let strumNoiseBuf = null;
 
 function strumParse(pat) {
   return String(pat).trim().split(/\s+/).filter(Boolean).slice(0, STRUM_MAX_CELLS).map(tok => {
-    const a = tok.endsWith('!');
-    const k = tok.replace('!', '').toUpperCase();
-    return { k: (k === 'D' || k === 'U') ? k : '-', a: a && (k === 'D' || k === 'U') };
+    const a = tok.includes('!');
+    let t = tok.replace('!', ''), f;
+    if (/^[pima]$/.test(t)) { f = t; t = '-'; }                    // a finger with no stroke mark
+    else if (t.length > 1 && /[pima]$/.test(t)) { f = t.slice(-1); t = t.slice(0, -1); }
+    const k = t.toUpperCase();
+    const c = { k: (k === 'D' || k === 'U') ? k : '-', a: a && (k === 'D' || k === 'U' || !!f) };
+    if (f) c.f = f;
+    return c;
   });
 }
-function strumString(cells) { return cells.map(c => c.k + (c.a ? '!' : '')).join(' '); }
+function strumString(cells) { return cells.map(c => c.k + (c.f || '') + (c.a ? '!' : '')).join(' '); }
+// fingerpicking: p = the chord's bass note, i / m / a = its notes on strings 3 / 2 / 1
+function fingerNote(chord, f) {
+  const v = chord && chordNotes(chord);
+  if (!v || !v.length) return null;
+  if (f === 'p') return v[0];
+  const k = { i: 3, m: 2, a: 1 }[f];
+  return v[Math.max(0, v.length - k)];
+}
 
 function strumLoad() {
   strum.cells = strumParse(STRUM_PRESETS[0].pat);
@@ -2146,13 +2162,16 @@ function strumTick(t) {
   const c = plan ? plan.cells[cell] : strum.cells[cell];
   const notes = plan ? plan.notes.filter(x => x.slot === cell) : [];
   const silent = listen.on && listen.muteGuitar;
-  if (c.k !== '-') {
+  if (c.k !== '-' && !c.f) {                       // a strum (a stroke mark with no finger letter)
     if (!silent) strumSound(t, c.k, c.a, chord);
     lsExpect(t, bar, cell, chord && chordPcs(chord) ? chord : null);
   }
-  if (notes.length) {
+  if (notes.length) {                               // tab notes are played exactly as written
     if (!silent) notes.forEach((x, i) => pluckNote(t + i * 0.008, x.midi, c.a));
-    if (c.k === '-') lsExpect(t, bar, cell, null, notes.map(x => x.midi));
+    if (c.k === '-' || c.f) lsExpect(t, bar, cell, null, notes.map(x => x.midi));
+  } else if (c.f) {                                 // a finger letter with no tab: that finger's string of the chord
+    const m = fingerNote(chord, c.f);
+    if (m !== null) { if (!silent) pluckNote(t, m, c.a); lsExpect(t, bar, cell, null, [m]); }
   }
   const onBeat = (cell * n) % per === 0;
   const beatIdx = onBeat ? (cell * n / per) % n : -1;
@@ -2197,8 +2216,10 @@ function renderLane(bar) {
     const beat = (i * n) % per === 0;
     const lbl = beat ? (i * n / per) % n + 1 : (per === 2 * n ? '&' : '');
     const ns = notes.filter(x => x.slot === i);
-    const face = ns.length && c.k === '-'
-      ? `<span class="s-note">${ns.map(x => `${x.f}<small>${TAB_NAMES[x.s]}</small>`).join(' ')}</span>`
+    const fing = c.f ? `<span class="s-fing">${c.f}</span>` : '';
+    const face = ns.length && (c.k === '-' || c.f)
+      ? `<span class="s-note">${ns.map(x => `${x.f}<small>${TAB_NAMES[x.s]}</small>`).join(' ')}</span>${fing}`
+      : c.f ? `<span class="s-fing big">${c.f}</span>${c.k !== '-' ? `<span class="s-dir">${c.k === 'D' ? '↓' : '↑'}</span>` : ''}`
       : strumSvg(c.k) + (ns.length ? `<span class="s-note sm">${ns.map(x => x.f).join(' ')}</span>` : '');
     return `<div class="s-cell ro ${beat ? 'beat' : ''} ${c.a ? 'acc' : ''}" data-i="${i}">` +
            face + `<span class="s-lbl">${lbl}</span></div>`;
@@ -2212,7 +2233,7 @@ function renderEditLane() {
   lane.innerHTML = strum.cells.map((c, i) => {
     const beat = (i * n) % per === 0;
     const lbl = beat ? (i * n / per) % n + 1 : (per === 2 * n ? '&' : '');
-    return `<button class="s-cell ${beat ? 'beat' : ''} ${c.a ? 'acc' : ''}" onclick="strumPaint(${i})" aria-label="cell ${i + 1}">${strumSvg(c.k)}<span class="s-lbl">${lbl}</span></button>`;
+    return `<button class="s-cell ${beat ? 'beat' : ''} ${c.a ? 'acc' : ''}" onclick="strumPaint(${i})" aria-label="cell ${i + 1}">${strumSvg(c.k)}${c.f ? `<span class="s-fing">${c.f}</span>` : ''}<span class="s-lbl">${lbl}</span></button>`;
   }).join('');
 }
 function renderStrum() {
@@ -2539,10 +2560,12 @@ async function importSheet(file) {
       const lib = await ensurePdfJs();
       const pdf = await lib.getDocument({ data: await file.arrayBuffer(), verbosity: 0, cMapUrl: /^https?:/.test(location.protocol) ? new URL('pdfjs/cmaps/', location.href).href : PDFJS_BASE + 'cmaps/', cMapPacked: true, standardFontDataUrl: PDFJS_BASE + 'standard_fonts/' }).promise;
       const count = Math.min(pdf.numPages, 12);
+      sheetTexts = [];
       for (let i = 1; i <= count; i++) {
         status.textContent = `Rendering page ${i} of ${count}…`;
         const page = await pdf.getPage(i);
         const base = page.getViewport({ scale: 1 });
+        try { sheetTexts.push(await pageTextItems(page, base)); } catch { sheetTexts.push([]); }
         const vp = page.getViewport({ scale: Math.min(3, 2200 / base.width) });
         const c = document.createElement('canvas');
         c.width = Math.round(vp.width); c.height = Math.round(vp.height);
@@ -2552,6 +2575,7 @@ async function importSheet(file) {
         blobs.push(canvasData(c, 0.9));
       }
     } else {
+      sheetTexts = null;
       const img = await blobToImage(file);
       const k = Math.min(1, 2200 / img.naturalWidth);
       const c = document.createElement('canvas');
@@ -2561,7 +2585,7 @@ async function importSheet(file) {
       ctx.drawImage(img, 0, 0, c.width, c.height);
       blobs.push(canvasData(c, 0.92));
     }
-    try { await idbSet('sheet:' + activeTab, { pages: blobs, bars: [] }); } catch {}
+    try { await idbSet('sheet:' + activeTab, { pages: blobs, bars: [], text: sheetTexts }); } catch {}
     sheetBars = [];
     setSheetPages(blobs, 'Reading the sheet…');
     await applySheetAnalysis(blobs);
@@ -2592,7 +2616,7 @@ async function blobToImage(src) {
 
 async function applySheetAnalysis(blobs) {
   const status = document.getElementById('sheet-status');
-  const { bars, strip } = await analyzeSheet(blobs, m => { status.textContent = m; });
+  const { bars, strip } = await analyzeSheet(blobs, m => { status.textContent = m; }, sheetTexts);
   sheetBars = bars;
   sheetStartBar = 0; strumStep = 0;
   const parts = [];
@@ -2610,10 +2634,10 @@ async function applySheetAnalysis(blobs) {
     strum.byLen = {};
     document.getElementById('sheet-cells').value = strip.n;
     document.getElementById('sheet-sig').value = sig.join('/');
-    parts.push('strum ' + strum.cells.map(c => ({ D: '↓', U: '↑', '-': '·' })[c.k] + (c.a ? '!' : '')).join(' '));
+    parts.push('strum ' + strum.cells.map(c => ({ D: '↓', U: '↑', '-': '·' })[c.k] + (c.f || '') + (c.a ? '!' : '')).join(' '));
     parts.push(sig.join('/'));
   } else parts.push('strum strip not found (use "Select strum strip")');
-  try { await idbSet('sheet:' + activeTab, { pages: sheetPages.map(p => p.src), bars }); } catch {}
+  try { await idbSet('sheet:' + activeTab, { pages: sheetPages.map(p => p.src), bars, text: sheetTexts }); } catch {}
   saveTabState();
   strumSave(); renderStrum(); renderSheet();
   status.textContent = 'Read ' + parts.join(' · ') + '. Press Start. Tap any bar on the sheet to start from there.';
@@ -2661,6 +2685,19 @@ const ROOT_GLYPHS = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
 const SUFFIX_GLYPHS = ['m', '7', '#', 'b', 's', 'u', 'a', 'd', 'ı', '6', '9', '5', '2', '4', '+', 'M', '1', '3', '/'];
 const NG_H = 24, NG_W = 24;                     // normalised glyph grid
 let glyphTemplates = null;
+let sheetTexts = null;                             // per page: the PDF's text items [{s, x, y, w, sz}] as page fractions (y = baseline)
+// small glyphs from the PDF's text layer, with positions as fractions of the page
+async function pageTextItems(page, base) {
+  const tc = await page.getTextContent();
+  const out = [];
+  for (const it of tc.items) {
+    const str = (it.str || '').trim();
+    if (!str || str.length > 3) continue;
+    const [vx, vy] = base.convertToViewportPoint(it.transform[4], it.transform[5]);
+    out.push({ s: str, x: vx / base.width, y: vy / base.height, w: (it.width || 0) / base.width, sz: Math.abs(it.transform[3]) / base.height });
+  }
+  return out;
+}
 let sheetBars = [];                              // [{ page, x0, y0, x1, y1, chord }] fractions of the page, in play order
 
 // resample a binary mask (w × h) to the fixed grid with area averaging
@@ -2972,7 +3009,7 @@ function findBars(id, labels, page, rtl, prevChord) {
   return bars;
 }
 
-async function analyzeSheet(blobs, status) {
+async function analyzeSheet(blobs, status, texts) {
   await buildChordTemplates();
   const bars = [];
   let strip = null;
@@ -2990,12 +3027,25 @@ async function analyzeSheet(blobs, status) {
       if (s) {
         const res = analyzeStrip(cropImageData(id, s.x0, s.y0, s.x1, s.y1), s.n);
         if (res) strip = { page: p, n: s.n, k: s.k, cells: res.cells, box: [s.x0 / c.width, s.y0 / c.height, s.x1 / c.width, s.y1 / c.height] };
+        // text layer: the pattern's own symbols and the finger letters under it
+        const T = texts && texts[p];
+        if (textModeFor(T)) {
+          const bh = (s.y1 - s.y0) / c.height;
+          const tc = cellsFromText(T, s.x0 / c.width, s.x1 / c.width, s.y0 / c.height - bh * 0.3, s.y1 / c.height + bh * 1.8, s.n, strum.rtl);
+          if (tc) {
+            const cells = strum.rtl ? tc.slice().reverse() : tc;           // applySheetAnalysis reverses RTL strips
+            strip = { page: p, n: s.n, k: s.k, cells, box: [s.x0 / c.width, s.y0 / c.height, s.x1 / c.width, s.y1 / c.height] };
+          }
+        }
       }
     }
     const pb = findBars(id, findChordLabels(id), p, strum.rtl, bars.length ? bars[bars.length - 1].chord : null);
     const nCells = strip ? strip.n : strum.cells.length;
+    const T = texts && texts[p];
+    let systems = null;
+    if (textModeFor(T)) { try { systems = readBarsFromText(id, pb, T, nCells, strum.rtl); } catch (e) { console.warn('text bars', e); pb.forEach(b => delete b._done); } }
     let tb = [];
-    try { tb = findTabOnlyBars(id, pb, p, strum.rtl, nCells); } catch (e) { console.warn('tab rows', e); }
+    try { tb = findTabOnlyBars(id, pb, p, strum.rtl, nCells, systems, textModeFor(T) ? T : null); } catch (e) { console.warn('tab rows', e); }
     pb.forEach(b => b.sy = b._yc);
     try { readBarDetails(id, pb, nCells, strum.rtl); }
     catch (e) { pb.forEach(b => { delete b._x0; delete b._x1; delete b._yc; delete b._h; }); }
@@ -3964,7 +4014,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-03a';
+const APP_VERSION = '2026-12-03b';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
@@ -4013,6 +4063,7 @@ async function openTab(id, initial) {
   try { rec = await idbGet('sheet:' + id); } catch {}
   rec = rec || { pages: [], bars: [] };
   sheetBars = rec.bars || [];
+  sheetTexts = rec.text || null;
   sheetName = t.name || '';
   document.getElementById('sheet-name').value = sheetName;
   if (t.cells) strum.cells = strumParse(t.cells);
@@ -4268,6 +4319,7 @@ function readBarDetails(id, pageBars, n, rtl) {
   const rowsY = [...new Set(pageBars.map(b => b._yc))].sort((a, b) => a - b);
   const arrows = [];
   for (const b of pageBars) {
+    if (b._done) continue;
     const h = b._h, yc = b._yc, X0 = b._x0 + 3, X1 = b._x1 - 3, BW = X1 - X0 + 1, cw = BW / n;
     const slotOf = cx => Math.max(0, Math.min(n - 1, Math.floor(rtl ? (X1 - cx) / cw : (cx - X0) / cw)));
     // 1. the bar's strum strip, just above its chord label
@@ -4310,19 +4362,109 @@ function readBarDetails(id, pageBars, n, rtl) {
     if (!staff) continue;
     b.y1 = Math.min(1, Math.max(b.y1, (staff.top + staff.sp * 5.6) / H));     // highlight covers the tab too
     const notes = readStaffNotes(id, X0, X1, staff, slotOf);
-    if (notes.length) b.notes = notes.sort((a, b2) => a.slot - b2.slot);
+    if (notes.length && !b._tabAbove) b.notes = notes.sort((a, b2) => a.slot - b2.slot);
   }
   // bold arrows = accents, judged against the page's typical arrow
   const th = arrows.map(a => a.thick).sort((a, b) => a - b), med = th.length ? th[th.length >> 1] : 0;
   pageBars.forEach(b => {
-    if (b.cells) b.cells = strumString(b.cells.map(c => ({ k: c.k, a: c.k !== '-' && c.thick >= med * 1.6 && c.thick - med >= 1.5 })));
-    delete b._x0; delete b._x1; delete b._yc; delete b._h;
+    if (b.cells && typeof b.cells !== 'string') b.cells = strumString(b.cells.map(c => ({ k: c.k, a: c.k !== '-' && c.thick >= med * 1.6 && c.thick - med >= 1.5 })));
+    delete b._x0; delete b._x1; delete b._yc; delete b._h; delete b._done; delete b._tabAbove;
   });
 }
 
+// ── reading bars from the PDF's text layer (sheets made by the chord-sheet tool) ──
+// Each bar's whole system (strokes, finger letters, tab, chord name, lyrics) is the vertical extent of its bar line.
+const TXT_STROKE = { 'V': 'U', '∨': 'U', '↑': 'U', '⊓': 'D', '∏': 'D', '↓': 'D', '·': '-', '•': '-' };
+function barSystem(id, b) {
+  const W = id.width, H = id.height, d = id.data;
+  const darkAt = (x, y) => { for (let dx = -3; dx <= 0; dx++) { const xx = x + dx; if (xx < 0) continue; const i = (y * W + xx) * 4; if (d[i] + d[i + 1] + d[i + 2] < 420) return true; } return false; };
+  const x = b._x0 - 1, yc = Math.round(b._yc);
+  let y0 = yc, y1 = yc, gap = 0;
+  for (let y = yc; y > 0 && gap <= 4; y--) { if (darkAt(x, y)) { y0 = y; gap = 0; } else gap++; }
+  gap = 0;
+  for (let y = yc; y < H - 1 && gap <= 4; y++) { if (darkAt(x, y)) { y1 = y; gap = 0; } else gap++; }
+  return { y0: Math.min(y0, yc - b._h * 1.8), y1: Math.max(y1, yc + b._h * 0.8) };
+}
+function findStaffIn(id, X0, X1, ya, yb) {
+  const W = id.width, d = id.data;
+  const lum = (x, y) => { const i = (y * W + x) * 4; return (d[i] + d[i + 1] + d[i + 2]) / 3; };
+  const ls = [];
+  for (let y = Math.max(0, Math.round(ya)); y <= Math.round(yb); y++) {
+    let k = 0, n = 0;
+    for (let x = X0 + 4; x < X1 - 4; x += 2) { n++; if (lum(x, y) < 215) k++; }
+    if (n && k >= n * 0.45) { if (ls.length && y - ls[ls.length - 1].y1 <= 1) ls[ls.length - 1].y1 = y; else ls.push({ y0: y, y1: y }); }
+  }
+  const L = ls.map(l => (l.y0 + l.y1) / 2);
+  for (let i = 0; i + 6 <= L.length; i++) {
+    const g = L.slice(i, i + 6), sp = (g[5] - g[0]) / 5;
+    if (sp >= 4 && g.every((v, j) => Math.abs(v - (g[0] + j * sp)) < sp * 0.2)) return { top: g[0], sp };
+  }
+  return null;
+}
+// cells (strokes, fingers, accents) and tab notes of one bar from the text items inside its box
+function cellsFromText(T, fx0, fx1, fy0, fy1, n, rtl) {
+  const cw = (fx1 - fx0) / n;
+  const slotOf = cx => Math.max(0, Math.min(n - 1, Math.floor(rtl ? (fx1 - cx) / cw : (cx - fx0) / cw)));
+  const inBox = t => { const cx = t.x + t.w / 2, cy = t.y - t.sz * 0.35; return cx > fx0 && cx < fx1 && cy > fy0 && cy < fy1; };
+  const cells = Array.from({ length: n }, () => ({ k: '-', a: false }));
+  const seen = {};
+  let any = 0;
+  for (const t of T) {
+    if (!inBox(t)) continue;
+    const slot = slotOf(t.x + t.w / 2);
+    if (t.s in TXT_STROKE) {
+      any++;
+      const key = slot + t.s; seen[key] = (seen[key] || 0) + 1;
+      cells[slot].k = TXT_STROKE[t.s];
+      if (seen[key] > 1) cells[slot].a = true;            // drawn twice = bold = accent
+    } else if (/^[pima]$/.test(t.s)) { any++; cells[slot].f = t.s; }
+  }
+  return any ? cells : null;
+}
+function notesFromText(T, fx0, fx1, staff, H, W, n, rtl) {
+  const cw = (fx1 - fx0) / n;
+  const slotOf = cx => Math.max(0, Math.min(n - 1, Math.floor(rtl ? (fx1 - cx) / cw : (cx - fx0) / cw)));
+  const notes = [];
+  for (const t of T) {
+    if (!/^\d{1,2}$/.test(t.s)) continue;
+    const cx = t.x + t.w / 2, cy = (t.y - t.sz * 0.36) * H;
+    if (cx <= fx0 || cx >= fx1) continue;
+    const s = Math.round((cy - staff.top) / staff.sp);
+    if (s < 0 || s > 5 || Math.abs(cy - (staff.top + s * staff.sp)) > staff.sp * 0.45) continue;
+    const f = parseInt(t.s, 10);
+    if (f > 24) continue;
+    notes.push({ slot: slotOf(cx), s, f, midi: TAB_OPEN[s] + f });
+  }
+  return notes.sort((a, b) => a.slot - b.slot || a.s - b.s);
+}
+function readBarsFromText(id, pageBars, T, n, rtl) {
+  const W = id.width, H = id.height;
+  const systems = [];
+  for (const b of pageBars) {
+    const sys = barSystem(id, b);
+    systems.push(sys);
+    const fx0 = b._x0 / W, fx1 = b._x1 / W;
+    const cells = cellsFromText(T, fx0, fx1, sys.y0 / H, Math.min(sys.y1, b._yc - b._h * 0.45) / H, n, rtl);
+    if (cells) b.cells = strumString(cells);
+    const staff = findStaffIn(id, b._x0 + 3, b._x1 - 3, sys.y0, sys.y1);
+    if (staff) {
+      const notes = notesFromText(T, fx0, fx1, staff, H, W, n, rtl);
+      if (notes.length) b.notes = notes;
+      b.y0 = Math.min(b.y0, Math.max(0, (staff.top - staff.sp) / H));
+      b.y1 = Math.max(b.y1, Math.min(1, (staff.top + staff.sp * 5.6) / H));
+    }
+    // the highlight covers the whole bar: strokes, fingers, tab, chord and lyrics
+    b.y0 = Math.min(b.y0, sys.y0 / H); b.y1 = Math.max(b.y1, sys.y1 / H);
+    b._done = true;
+  }
+  return systems;
+}
+// only for sheets drawn with stroke marks (V ⊓); arrow sheets keep the pixel reader, which also sees grey cells and bold arrows
+function textModeFor(T) { return !!T && T.filter(t => t.s === 'V' || t.s === '⊓' || t.s === '∨').length >= 4; }
+
 // rows with a tab staff but no chord names (an intro riff, a melody line): every bar becomes a bar of plucked notes.
 // A staff counts as part of a chord row when it starts within ~6 label heights under that row's chord names.
-function findTabOnlyBars(id, chordBars, page, rtl, n) {
+function findTabOnlyBars(id, chordBars, page, rtl, n, systems, T) {
   const W = id.width, H = id.height, d = id.data;
   const lum = (x, y) => { const i = (y * W + x) * 4; return (d[i] + d[i + 1] + d[i + 2]) / 3; };
   let XA = Math.round(W * 0.04), XB = Math.round(W * 0.96);
@@ -4336,7 +4478,7 @@ function findTabOnlyBars(id, chordBars, page, rtl, n) {
   }
   const L = lines.map(l => (l.y0 + l.y1) / 2);
   const rows = [...new Map(chordBars.map(b => [b._yc, b._h])).entries()].sort((a, b) => a[0] - b[0]);
-  const claimed = top => rows.some(([yc, h]) => top > yc && top < yc + 6 * h);
+  const claimed = top => rows.some(([yc, h]) => top > yc && top < yc + 6 * h) || (systems || []).some(sy => top >= sy.y0 - 2 && top <= sy.y1 + 2);
   const out = [];
   for (let i = 0; i + 6 <= L.length; i++) {
     const g = L.slice(i, i + 6), sp = (g[5] - g[0]) / 5;
@@ -4358,12 +4500,34 @@ function findTabOnlyBars(id, chordBars, page, rtl, n) {
     const rowBars = segs.map(sg => {
       const X0 = sg.x0 + 3, X1 = sg.x1 - 3, cw = (X1 - X0 + 1) / n;
       const slotOf = cx => Math.max(0, Math.min(n - 1, Math.floor(rtl ? (X1 - cx) / cw : (cx - X0) / cw)));
-      const notes = readStaffNotes(id, X0, X1, staff, slotOf).sort((a, b) => a.slot - b.slot);
+      const notes = (T && T.length ? notesFromText(T, sg.x0 / W, sg.x1 / W, staff, H, W, n, rtl) : []).length
+        ? notesFromText(T, sg.x0 / W, sg.x1 / W, staff, H, W, n, rtl)
+        : readStaffNotes(id, X0, X1, staff, slotOf).sort((a, b) => a.slot - b.slot);
       return { page, chord: 'tab', tabOnly: true, x0: sg.x0 / W, x1: sg.x1 / W,
         y0: Math.max(0, (staff.top - 2.5 * sp) / H), y1: Math.min(1, (staff.top + 5.8 * sp) / H),
         cells: strumString(Array.from({ length: n }, () => ({ k: '-', a: false }))), notes, sy: staff.top + 2.5 * sp };
     });
-    if (rowBars.some(b => b.notes.length)) out.push(...rowBars);
+    if (!rowBars.some(b => b.notes.length)) continue;
+    // a tab line sitting right on top of a chord row, with the same bar lines, is that row's melody:
+    // give its notes to those bars instead of making separate bars
+    const bottom = staff.top + 5 * sp;
+    const below = chordBars.filter(b => b._yc > bottom && b._yc - bottom < b._h * 6);
+    if (below.length) {
+      const yRow = Math.min(...below.map(b => b._yc));
+      const row = below.filter(b => Math.abs(b._yc - yRow) < 2);
+      const topOfRow = Math.min(...row.map((b, k) => systems && systems[chordBars.indexOf(b)] ? systems[chordBars.indexOf(b)].y0 : b._yc - b._h * 2.2));
+      const match = rowBars.map(tb => row.find(b => Math.abs(b._x0 / W - tb.x0) < 0.015 && Math.abs(b._x1 / W - tb.x1) < 0.015));
+      if (topOfRow - bottom < sp * 3.5 && match.every(Boolean)) {
+        rowBars.forEach((tb, k) => {
+          const b = match[k];
+          if (!b.notes || !b.notes.length) b.notes = tb.notes;
+          b.y0 = Math.min(b.y0, tb.y0);
+          b._tabAbove = true;
+        });
+        continue;
+      }
+    }
+    out.push(...rowBars);
   }
   return out;
 }
