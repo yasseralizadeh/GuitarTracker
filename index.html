@@ -4014,7 +4014,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-03b';
+const APP_VERSION = '2026-12-03c';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
@@ -4508,25 +4508,8 @@ function findTabOnlyBars(id, chordBars, page, rtl, n, systems, T) {
         cells: strumString(Array.from({ length: n }, () => ({ k: '-', a: false }))), notes, sy: staff.top + 2.5 * sp };
     });
     if (!rowBars.some(b => b.notes.length)) continue;
-    // a tab line sitting right on top of a chord row, with the same bar lines, is that row's melody:
-    // give its notes to those bars instead of making separate bars
-    const bottom = staff.top + 5 * sp;
-    const below = chordBars.filter(b => b._yc > bottom && b._yc - bottom < b._h * 6);
-    if (below.length) {
-      const yRow = Math.min(...below.map(b => b._yc));
-      const row = below.filter(b => Math.abs(b._yc - yRow) < 2);
-      const topOfRow = Math.min(...row.map((b, k) => systems && systems[chordBars.indexOf(b)] ? systems[chordBars.indexOf(b)].y0 : b._yc - b._h * 2.2));
-      const match = rowBars.map(tb => row.find(b => Math.abs(b._x0 / W - tb.x0) < 0.015 && Math.abs(b._x1 / W - tb.x1) < 0.015));
-      if (topOfRow - bottom < sp * 3.5 && match.every(Boolean)) {
-        rowBars.forEach((tb, k) => {
-          const b = match[k];
-          if (!b.notes || !b.notes.length) b.notes = tb.notes;
-          b.y0 = Math.min(b.y0, tb.y0);
-          b._tabAbove = true;
-        });
-        continue;
-      }
-    }
+    // a tab line without chord names is always its own bars (a melody played on its own), even when it sits
+    // right on top of a chord row
     out.push(...rowBars);
   }
   return out;
