@@ -424,6 +424,18 @@
   .s-fing.big { font-size: 26px; }
   .s-pick { font-size: 15px; color: #7fb3ff; line-height: 1; font-weight: 700; }
   .s-dir { font-size: 11px; color: var(--muted2); line-height: 1; }
+  .best-btn { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; border-radius: 20px; border: 1px solid var(--border2); background: transparent; color: var(--muted2); font-family: var(--font-mono); font-size: 12px; cursor: pointer; }
+  .best-btn i { width: 10px; height: 10px; border-radius: 50%; border: 2px solid currentColor; }
+  .best-btn.on { color: #ff6b6b; border-color: #ff6b6b; }
+  .best-btn.on i { background: #ff6b6b; border-color: #ff6b6b; }
+  .best-btn.rec i { animation: recPulse 1s ease-in-out infinite; }
+  @keyframes recPulse { 50% { opacity: .25; } }
+  .rec-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px dashed var(--border); font-size: 12px; }
+  .rec-row .rr-name { flex: 1; min-width: 0; }
+  .rec-row .rr-name b { font-family: var(--font-display); font-weight: 400; font-size: 17px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rec-row .rr-name small { color: var(--muted2); }
+  .rec-row button { background: var(--bg3); border: 1px solid var(--border2); color: var(--text); border-radius: 16px; padding: 6px 10px; font-family: var(--font-mono); font-size: 12px; cursor: pointer; }
+  .rec-row audio { width: 100%; margin-top: 6px; height: 34px; }
   .loop-btn { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; border-radius: 20px; border: 1px solid var(--border2); background: transparent; color: var(--muted2); font-family: var(--font-mono); font-size: 12px; cursor: pointer; white-space: nowrap; }
   .loop-btn i { display: none; font-style: normal; margin-left: 2px; padding: 0 2px; font-size: 14px; }
   .loop-btn.set { color: #111; background: #6cb4e8; border-color: #6cb4e8; }
@@ -823,6 +835,7 @@
       <div class="pl-tabs" id="pl-tabs"></div>
       <div class="metro-pills" id="sheet-zoom" style="display:none"></div>
       <button class="loop-btn" id="pl-loop" onclick="loopButton()" title="Practice only some bars"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M17 2l3 3-3 3M3 11V9a4 4 0 0 1 4-4h13M7 22l-3-3 3-3M21 13v2a4 4 0 0 1-4 4H4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="pl-loop-lbl">Bars</span><i id="pl-loop-x" onclick="event.stopPropagation();clearLoop()">×</i></button>
+      <button class="best-btn" id="pl-best" onclick="toggleKeepBest()" title="Keep best: record every run and keep only your best take of each song"><i></i><span>Best</span></button>
       <button class="mic-btn" id="pl-mic" onclick="micButton()" aria-label="Listen while playing"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
       <button class="pl-start" id="pl-start" onclick="playToggle()">Start</button>
     </div>
@@ -993,6 +1006,13 @@
         <span><span class="cal-swatch" style="background:var(--amber-dim);border:1px solid var(--amber)"></span>partial</span>
         <span><span class="cal-swatch" style="background:var(--bg3);border:1px solid var(--border2)"></span>none</span>
       </div>
+    </div>
+
+    <!-- Best takes: the recording kept for each song (and practised sections) -->
+    <div class="card">
+      <div class="label">Recordings · best takes</div>
+      <div class="sheet-status" id="rec-status" style="margin-bottom:6px"></div>
+      <div id="rec-list"></div>
     </div>
 
     <!-- Song practice: per song, per BPM, per day -->
@@ -1244,6 +1264,7 @@ async function init() {
   mergeLocalSessions();
   showScreen('home');
   setupPanels();
+  setTimeout(() => recUploadPending().catch(() => {}), 4000);
   if ('serviceWorker' in navigator) {
     // always check for a new version; when a new service worker takes over, reload once so it shows
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
@@ -1421,7 +1442,7 @@ function showScreen(name) {
   const t = document.getElementById('app-title'); if (t) t.textContent = SCREEN_TITLES[name] || '';
   hideRail(true); hidePerf(true); closeDrawer();
   const m = document.querySelector('main'); if (m) m.scrollTop = 0;
-  if (name === 'analytics') { renderAnalytics(); renderHistory(); }
+  if (name === 'analytics') { renderAnalytics(); renderHistory(); renderRecordings(); }
   if (name === 'timer')     renderTimerScreen();
   if (name === 'home')      renderHome();
   if (name === 'play')      { renderPlayGoal(); measurePlayTop(); renderPerf(); }
@@ -1829,6 +1850,7 @@ function startMetronome() {
   metroBeatIdx = 0;
   if (loopRange && sheetFollowOk() && (sheetStartBar < loopRange.a || sheetStartBar > loopRange.b)) sheetStartBar = loopRange.a;
   strumStep = (strum.on && sheetFollowOk()) ? sheetStartBar * strum.cells.length : 0;
+  recArm = recWanted() ? { step: strumStep } : null;
   metroNextTime = ctx.currentTime + 0.08;
   lsReset();
   runBegin();
@@ -2176,7 +2198,8 @@ function strumTick(t) {
   }
   const onBeat = (cell * n) % per === 0;
   const beatIdx = onBeat ? (cell * n / per) % n : -1;
-  if (onBeat && strum.click) metroClick(t, beatIdx, 0.5, true);
+  if (onBeat && strum.click && !recWanted()) metroClick(t, beatIdx, 0.5, true);
+  if (recArm && strumStep === recArm.step) { recArm = null; recStartAt(t); }
   const delay = Math.max(0, (t - audioCtx.currentTime) * 1000);
   setTimeout(() => flashStrum(cell, bar, chord, chords.length, beatIdx), delay);
   strumStep++;
@@ -3111,6 +3134,219 @@ function rowOf(i) {
   return sheetBars.map((x, k) => k).filter(k => sheetBars[k].page === b.page && Math.abs(sheetBars[k].y0 - b.y0) < h * 0.3);
 }
 // tap a bar on the sheet to play from there
+
+// ── KEEP BEST: record every run, keep only the best take of each song (and of each practised section) ──
+// Score = (timing score + pitch %) / 2. A faster take wins if it is within 5 points of the best; a slower one
+// has to beat it by more than 5; at the same tempo, any higher score wins.
+// A take counts for the song only if it covered every bar; with a Bars range on, it counts for that range.
+// Takes live in the repo on the "recordings" branch (recordings/index.json + one audio file per kept take).
+// Each save makes a fresh commit with no history, so replaced takes don't pile up in the repo.
+let keepBest = localStorage.getItem('gp_keepbest') === '1';
+let recArm = null, recorder = null, recChunks = [], recInfo = null, recIndex = null, recIndexAt = 0;
+const GH_REC_BRANCH = 'recordings';
+function recWanted() { return keepBest && listen.auto && listen.muteGuitar && sheetFollowOk(); }
+function renderBestBtn() {
+  const b = document.getElementById('pl-best'); if (!b) return;
+  b.classList.toggle('on', keepBest);
+  b.classList.toggle('rec', !!(recorder && recorder.state === 'recording'));
+  b.style.display = sheetPages.length ? '' : 'none';
+}
+function toggleKeepBest() {
+  keepBest = !keepBest;
+  localStorage.setItem('gp_keepbest', keepBest ? '1' : '0');
+  if (keepBest) {
+    // pitch is only judged with the app guitar muted; the metronome is muted while recording
+    if (!listen.muteGuitar) { setListenOpt('muteGuitar', true); const cb = document.getElementById('ls-mute'); if (cb) cb.checked = true; }
+    if (!listen.auto) { if (listen.latency === null) { openCalModal(); } else setListenAuto(true); }
+    showToast('Keep best on: every run is recorded and only your best take of each song is kept. App guitar and metronome stay silent while recording.');
+    recLoadIndex().catch(() => {});
+  } else showToast('Keep best off');
+  renderBestBtn();
+}
+function recMime() {
+  if (typeof MediaRecorder === 'undefined') return null;
+  for (const m of ['audio/webm;codecs=opus', 'audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm'])
+    if (MediaRecorder.isTypeSupported(m)) return m;
+  return '';
+}
+function recStartAt(t) {
+  if (!micStream || recorder) return;
+  const mime = recMime(); if (mime === null) return;
+  const wait = Math.max(0, (t - audioCtx.currentTime) * 1000);
+  const loop = loopRange ? { a: loopRange.a, b: loopRange.b } : null;
+  setTimeout(() => {
+    if (!metroRunning || !micStream) return;
+    try { recorder = new MediaRecorder(micStream, mime ? { mimeType: mime, audioBitsPerSecond: 64000 } : undefined); }
+    catch { try { recorder = new MediaRecorder(micStream); } catch { recorder = null; return; } }
+    recChunks = [];
+    recInfo = { bpm: metro.bpm, song: songName(), loop, started: Date.now(), tab: activeTab };
+    recorder.ondataavailable = e => { if (e.data && e.data.size) recChunks.push(e.data); };
+    recorder.start(1000);
+    renderBestBtn();
+  }, wait);
+}
+// which bars of the sheet have something to play (bars of pure rest are not required for a full take)
+function barHasEvents(i) {
+  const plan = barPlan(i);
+  const cells = plan ? plan.cells : strum.cells;
+  return (plan && plan.notes.length) || cells.some(c => c.k !== '-' || c.f);
+}
+function recFinish() {
+  if (!recorder) return;
+  const rec = recorder, info = recInfo; recorder = null; recInfo = null;
+  const nb = sheetBars.length;
+  const covered = new Set(); lsBars.forEach(b => { if (b.n > 0) covered.add(b.bar % nb); });
+  const timing = songScore(), pitch = chordPct();
+  let range = null;
+  if (info.loop) range = info.loop;
+  else {
+    const need = []; for (let i = 0; i < nb; i++) if (barHasEvents(i)) need.push(i);
+    if (!need.every(i => covered.has(i))) range = 'partial';
+  }
+  if (range && range !== 'partial') { for (let i = range.a; i <= range.b; i++) if (barHasEvents(i) && !covered.has(i)) range = 'partial'; }
+  const ok = range !== 'partial' && timing !== null && pitch !== null && metro.bpm === info.bpm;
+  rec.onstop = async () => {
+    renderBestBtn();
+    if (!ok) return;
+    const blob = new Blob(recChunks, { type: rec.mimeType || recChunks[0]?.type || 'audio/webm' });
+    recChunks = [];
+    const score = Math.round((timing + pitch) / 2);
+    const take = { song: info.song, range: range ? [range.a + 1, range.b + 1] : null, score, timing, pitch, bpm: info.bpm,
+      date: new Date().toISOString(), dur: Math.round((Date.now() - info.started) / 1000), mime: blob.type };
+    try { await recConsider(take, blob); } catch (e) { console.warn('keep best', e); }
+  };
+  try { rec.stop(); } catch {}
+  if (!ok && keepBest) {
+    const why = range === 'partial' ? 'it didn’t cover the whole song (pick a Bars range to keep a section)' : pitch === null ? 'pitch couldn’t be scored' : timing === null ? 'timing couldn’t be scored' : 'the tempo changed';
+    setTimeout(() => showToast('Take not kept: ' + why), 2600);
+  }
+}
+const recKey = t => t.song + '|' + (t.range ? t.range.join('-') : 'full');
+function recBetter(n, b) {
+  if (!b) return true;
+  if (n.bpm > b.bpm) return n.score >= b.score - 5;
+  if (n.bpm < b.bpm) return n.score > b.score + 5;
+  return n.score > b.score;
+}
+async function recLoadIndex(force) {
+  if (!force && recIndex && Date.now() - recIndexAt < 60000) return recIndex;
+  const r = await fetch(`https://api.github.com/repos/${ghRepo()}/contents/recordings/index.json?ref=${GH_REC_BRANCH}&t=${Date.now()}`, { headers: ghHeaders(), cache: 'no-store' });
+  if (r.status === 404) recIndex = {};
+  else if (r.ok) { const d = await r.json(); try { recIndex = JSON.parse(b64ToText(d.content)); } catch { recIndex = {}; } }
+  else throw new Error('GitHub ' + r.status);
+  recIndexAt = Date.now();
+  return recIndex;
+}
+// local copies: the best take per key that this device has not been able to upload yet
+async function recLocalAll() { try { return (await idbGet('recLocal')) || {}; } catch { return {}; } }
+async function recConsider(take, blob) {
+  const key = recKey(take);
+  let idx = {}; try { idx = await recLoadIndex(true); } catch {}
+  const local = await recLocalAll();
+  const best = [idx[key], local[key] && local[key].take].filter(Boolean).sort((a, b) => recBetter(a, b) ? -1 : 1)[0];
+  const label = take.range ? `bars ${take.range.join('–')}` : 'the song';
+  if (!recBetter(take, best)) { showToast(`Take scored ${take.score} at ${take.bpm} BPM. Your best for ${label} is ${best.score} at ${best.bpm} BPM, so it wasn’t kept.`); return; }
+  local[key] = { take, blob };
+  try { await idbSet('recLocal', local); } catch {}
+  showToast(`New best for ${label}: ${take.score} at ${take.bpm} BPM. Saved.`);
+  recUploadPending().catch(() => {});
+  if (currentScreen === 'analytics') renderRecordings();
+}
+const blobToB64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
+async function gh(path, opts = {}) {
+  const r = await fetch(`https://api.github.com/repos/${ghRepo()}/${path}`, Object.assign({ cache: 'no-store' }, opts, { headers: ghHeaders(!!opts.body) }));
+  if (!r.ok && r.status !== 404 && r.status !== 422) throw Object.assign(new Error('GitHub ' + r.status), { status: r.status });
+  return r;
+}
+let recUploading = false;
+async function recUploadPending() {
+  if (recUploading || !cfg.token) { renderRecStatus(); return; }
+  const local = await recLocalAll(); const keys = Object.keys(local);
+  if (!keys.length) return;
+  recUploading = true; renderRecStatus();
+  try {
+    // current branch contents (if any)
+    const ref = await gh(`git/ref/heads/${GH_REC_BRANCH}`);
+    let entries = [];
+    let idx = {};
+    if (ref.ok) {
+      const commit = await (await gh(`git/commits/${(await ref.json()).object.sha}`)).json();
+      const tree = await (await gh(`git/trees/${commit.tree.sha}?recursive=1`)).json();
+      entries = (tree.tree || []).filter(e => e.type === 'blob');
+      try { idx = await recLoadIndex(true); } catch {}
+    }
+    let changed = false;
+    for (const key of keys) {
+      const { take, blob } = local[key];
+      if (!recBetter(take, idx[key]) && idx[key]) { delete local[key]; continue; }      // another device kept a better one
+      const ext = /mp4/.test(take.mime) ? 'm4a' : 'webm';
+      const file = `recordings/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}.${ext}`;
+      const b = await (await gh('git/blobs', { method: 'POST', body: JSON.stringify({ content: await blobToB64(blob), encoding: 'base64' }) })).json();
+      if (!b.sha) throw new Error('upload failed');
+      const old = idx[key] && idx[key].file;
+      entries = entries.filter(e => e.path !== old && e.path !== 'recordings/index.json');
+      entries.push({ path: file, sha: b.sha, size: blob.size });
+      idx[key] = Object.assign({}, take, { file, sha: b.sha, size: blob.size });
+      delete local[key]; changed = true;
+    }
+    if (changed) {
+      const ib = await (await gh('git/blobs', { method: 'POST', body: JSON.stringify({ content: textToB64(JSON.stringify(idx, null, 2)), encoding: 'base64' }) })).json();
+      const tree = await (await gh('git/trees', { method: 'POST', body: JSON.stringify({ tree: entries.filter(e => e.path !== 'recordings/index.json').map(e => ({ path: e.path, mode: '100644', type: 'blob', sha: e.sha })).concat([{ path: 'recordings/index.json', mode: '100644', type: 'blob', sha: ib.sha }]) }) })).json();
+      const commit = await (await gh('git/commits', { method: 'POST', body: JSON.stringify({ message: 'best takes', tree: tree.sha, parents: [] }) })).json();
+      let up = await gh(`git/refs/heads/${GH_REC_BRANCH}`, { method: 'PATCH', body: JSON.stringify({ sha: commit.sha, force: true }) });
+      if (!up.ok) up = await gh('git/refs', { method: 'POST', body: JSON.stringify({ ref: `refs/heads/${GH_REC_BRANCH}`, sha: commit.sha }) });
+      if (!up.ok) throw new Error('could not update the recordings branch');
+      recIndex = idx; recIndexAt = Date.now();
+    }
+    await idbSet('recLocal', local);
+  } finally { recUploading = false; renderRecStatus(); if (currentScreen === 'analytics') renderRecordings(); }
+}
+async function renderRecStatus() {
+  const el = document.getElementById('rec-status'); if (!el) return;
+  const n = Object.keys(await recLocalAll()).length;
+  el.textContent = recUploading ? 'Saving to GitHub…' : n ? `${n} take${n > 1 ? 's' : ''} kept on this device, waiting to upload${cfg.token ? '' : ' (add your GitHub token in Settings)'}.` :
+    (keepBest ? 'Keep best is on (the ● Best button on the Play screen).' : 'Turn on ● Best on the Play screen to keep your best take of each song.');
+}
+async function renderRecordings() {
+  const box = document.getElementById('rec-list'); if (!box) return;
+  renderRecStatus();
+  let idx = {}; try { idx = await recLoadIndex(); } catch {}
+  const local = await recLocalAll();
+  const all = Object.assign({}, idx);
+  Object.keys(local).forEach(k => { all[k] = Object.assign({}, local[k].take, { local: true }); });
+  const keys = Object.keys(all).sort((a, b) => { const A = all[a], B = all[b]; return A.song === B.song ? ((A.range ? A.range[0] : 0) - (B.range ? B.range[0] : 0)) : A.song.localeCompare(B.song); });
+  if (!keys.length) { box.innerHTML = '<div class="sheet-status">No takes yet.</div>'; return; }
+  box.innerHTML = keys.map((k, i) => {
+    const t = all[k];
+    return `<div class="rec-row" style="flex-wrap:wrap"><div class="rr-name"><b>${esc(t.song)}${t.range ? ` · bars ${t.range.join('–')}` : ''}</b>
+      <small>${t.score} (timing ${t.timing} · pitch ${t.pitch}%) · ${t.bpm} BPM · ${fmtMin(t.dur || 0)} · ${new Date(t.date).toLocaleDateString()}${t.local ? ' · on this device' : ''}</small></div>
+      <button onclick="recPlay(${i}, '${encodeURIComponent(k)}')">▶ Play</button><button onclick="recDownload('${encodeURIComponent(k)}')">⬇</button>
+      <div id="rec-audio-${i}" style="width:100%"></div></div>`;
+  }).join('');
+}
+async function recBlob(key) {
+  const local = await recLocalAll();
+  if (local[key]) return local[key].blob;
+  const t = (await recLoadIndex())[key]; if (!t) return null;
+  const r = await fetch(`https://api.github.com/repos/${ghRepo()}/git/blobs/${t.sha}`, { headers: Object.assign(ghHeaders(), { Accept: 'application/vnd.github.raw' }) });
+  if (!r.ok) throw new Error('GitHub ' + r.status);
+  return new Blob([await r.arrayBuffer()], { type: t.mime || 'audio/webm' });
+}
+async function recPlay(i, k) {
+  const key = decodeURIComponent(k), box = document.getElementById('rec-audio-' + i);
+  box.innerHTML = '<div class="sheet-status">Loading…</div>';
+  try { const b = await recBlob(key); box.innerHTML = ''; const a = document.createElement('audio'); a.controls = true; a.src = URL.createObjectURL(b); box.appendChild(a); a.play().catch(() => {}); }
+  catch { box.innerHTML = '<div class="sheet-status">Couldn’t load this take.</div>'; }
+}
+async function recDownload(k) {
+  const key = decodeURIComponent(k);
+  try {
+    const b = await recBlob(key); const t = key.split('|');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b);
+    a.download = `${t[0]}${t[1] === 'full' ? '' : ' bars ' + t[1]} best.${/mp4/.test(b.type) ? 'm4a' : 'webm'}`; a.click();
+  } catch { showToast('Couldn’t download this take'); }
+}
+
 // ── practice only a range of bars: pick the first and last bar; playback loops over them ──
 let loopRange = null, loopPick = null;      // loopRange {a, b}: bar indexes; loopPick: null | 'first' | {a}
 let loopStore = {};
@@ -3126,6 +3362,7 @@ function loopButton() {
 function clearLoop() { loopRange = null; loopPick = null; loopSave(); renderLoop(); showToast('Playing the whole song again'); }
 function loopLabel(r) { return r.a === r.b ? `Bar ${r.a + 1}` : `Bars ${r.a + 1}–${r.b + 1}`; }
 function renderLoop() {
+  renderBestBtn();
   const btn = document.getElementById('pl-loop'); if (!btn) return;
   btn.classList.toggle('set', !!loopRange && !loopPick);
   btn.classList.toggle('picking', !!loopPick);
@@ -3525,6 +3762,7 @@ function lsFinish() {
   chordWork();
   lsFinalize(Infinity);
   keepMarks();
+  try { recFinish(); } catch (e) { console.warn('keep best', e); }
   const s = lsSummary();
   lastScoreMsg = '';
   if (s) {
@@ -4029,7 +4267,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-03f';
+const APP_VERSION = '2026-12-03g';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
@@ -4088,7 +4326,7 @@ async function openTab(id, initial) {
   if (t.bpm) setBpm(t.bpm);
   strumStep = 0; sheetStartBar = 0;
   setSheetPages(rec.pages || [], sheetBars.length ? `${sheetBars.length} bars. Press Start; tap any bar on the sheet to start from there.` : '');
-  strumSave(); renderStrum(); renderTabs(); loopLoad(); renderPerf();
+  strumSave(); renderStrum(); renderTabs(); loopLoad(); renderPerf(); renderBestBtn();
   // sheets imported before bars were read "as written": read them once more to pick up per-bar strums and tab
   if (sheetPages.length && !t.readV2) {
     t.readV2 = true; idbSet('tabs', tabs).catch(() => {});
