@@ -4022,7 +4022,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-03d';
+const APP_VERSION = '2026-12-03e';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
@@ -4528,8 +4528,11 @@ function barPlan(bar) {
   if (!playOpts.asWritten || !sheetFollowOk()) return null;
   const b = sheetBars[bar % sheetBars.length];
   if (!b || (!b.cells && !b.notes)) return null;
-  const cells = b.cells ? strumParse(b.cells) : strum.cells;
+  let cells = b.cells ? strumParse(b.cells) : strum.cells;
   if (cells.length !== strum.cells.length) return null;
+  // a bar that shows only stroke marks uses the pattern's finger letters (p i m a), slot by slot
+  if (b.cells && !b.tabOnly && !cells.some(c => c.f) && strum.cells.some(c => c.f))
+    cells = cells.map((c, i) => (c.k !== '-' && strum.cells[i].f) ? Object.assign({}, c, { f: strum.cells[i].f }) : c);
   return { cells, notes: b.notes || [] };
 }
 // one plucked string (tablature note), through the same guitar body as the strums

@@ -850,3 +850,4 @@ const url = `https://raw.githubusercontent.com/${cfg.repo}/main/data/sessions.js
 - Cell tokens now carry a finger: `D`, `U!`, `Dp!`, `Ui`, `-m` (`strumParse`/`strumString`). Playback (`strumTick`): a stroke without a finger = strum; tab notes in a cell = play those notes exactly; a finger without tab = that finger's note of the chord (`fingerNote`: p = bass, i/m/a = the chord's notes on strings 3/2/1). The timing/pitch coach expects the plucked notes for finger cells.
 - The Play-screen lane shows, per cell of the current bar, the tab note(s) with the finger letter, or the finger letter with a small stroke arrow, or the strum arrow.
 - 2026-12-03d: when the pattern box has finger letters, bars that only show stroke marks take the pattern's fingers (slot by slot), so they are fingerpicked and the lane shows p i m a while playing.
+- 2026-12-03e: the same fallback also runs at play time in `barPlan`, so sheets imported earlier get it without importing again.
