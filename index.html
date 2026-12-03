@@ -2632,6 +2632,14 @@ async function applySheetAnalysis(blobs) {
     if (sig[0] <= METRO_MAX_BEATS) setSignature(sig[0], sig[1], true);
     strum.cells = strum.rtl ? strip.cells.slice().reverse() : strip.cells;
     strum.byLen = {};
+    // the pattern's finger letters (p i m a) carry over to bars that only show stroke marks
+    if (strum.cells.some(c => c.f)) bars.forEach(b => {
+      if (!b.cells || b.tabOnly) return;
+      const cs = strumParse(b.cells);
+      if (cs.length !== strum.cells.length || cs.some(c => c.f)) return;
+      cs.forEach((c, i) => { const f = strum.cells[i].f; if (f && c.k !== '-') c.f = f; });
+      b.cells = strumString(cs);
+    });
     document.getElementById('sheet-cells').value = strip.n;
     document.getElementById('sheet-sig').value = sig.join('/');
     parts.push('strum ' + strum.cells.map(c => ({ D: '↓', U: '↑', '-': '·' })[c.k] + (c.f || '') + (c.a ? '!' : '')).join(' '));
@@ -4014,7 +4022,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-03c';
+const APP_VERSION = '2026-12-03d';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
