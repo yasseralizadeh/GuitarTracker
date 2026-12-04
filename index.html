@@ -415,6 +415,8 @@
   .sheet-mark.chordbad { outline: 2px solid #e0457b; }
   .pl-result { display: none; margin: 4px auto 0; max-width: 520px; background: rgba(20,20,20,0.88); border: 1px solid var(--border2); border-radius: 10px; padding: 6px 22px 7px; font-size: 11px; color: var(--muted2); text-align: center; position: relative; pointer-events: auto; }
   .pl-result.show { display: block; }
+  .pl-result .r-best { margin: 2px 0; color: var(--muted2); } .pl-result .r-best b { color: var(--text); font-family: var(--font-mono); }
+  .pl-result .r-new { color: var(--green); font-weight: 700; }
   .pl-result .r-nums { display: flex; justify-content: center; gap: 16px; flex-wrap: wrap; }
   .pl-result .r-nums b { font-family: var(--font-mono); font-size: 18px; margin-left: 4px; color: var(--text); }
   .pl-result b.good { color: var(--green); } .pl-result b.ok { color: var(--amber); } .pl-result b.low { color: var(--red); }
@@ -725,6 +727,14 @@
           <div class="metro-opt">
             <div>Mute the app's guitar while listening<small>Only the beat click plays, so the microphone hears just you. Headphones work best.</small></div>
             <label class="sw"><input type="checkbox" id="ls-mute" onchange="setListenOpt('muteGuitar', this.checked)"><span class="sw-track"></span><span class="sw-thumb"></span></label>
+          </div>
+          <div class="metro-opt">
+            <div>Metronome in my headphones while recording<small>With ● Best on, the click keeps playing. Only for headphones/AirPods: from a speaker the microphone would record it.</small></div>
+            <label class="sw"><input type="checkbox" id="ls-recclick" onchange="setListenOpt('recClick', this.checked)"><span class="sw-track"></span><span class="sw-thumb"></span></label>
+          </div>
+          <div class="metro-opt" style="display:block">
+            <div>Microphone<small>Use the device's own microphone, not the AirPods' (theirs is low quality and switches AirPods to call sound).</small></div>
+            <select id="ls-micsel" onchange="setListenOpt('micId', this.value); restartMicIfOn()" style="width:100%;margin-top:6px"></select>
           </div>
         </div>
       </div>
@@ -2198,7 +2208,7 @@ function strumTick(t) {
   }
   const onBeat = (cell * n) % per === 0;
   const beatIdx = onBeat ? (cell * n / per) % n : -1;
-  if (onBeat && strum.click && !recWanted()) metroClick(t, beatIdx, 0.5, true);
+  if (onBeat && strum.click && (!recWanted() || listen.recClick)) metroClick(t, beatIdx, 0.5, true);
   if (recArm && strumStep === recArm.step) { recArm = null; recStartAt(t); }
   const delay = Math.max(0, (t - audioCtx.currentTime) * 1000);
   setTimeout(() => flashStrum(cell, bar, chord, chords.length, beatIdx), delay);
@@ -3435,13 +3445,15 @@ function listenLoad() {
     const s = JSON.parse(localStorage.getItem('gp_listen') || '{}');
     if (typeof s.latency === 'number') listen.latency = s.latency;
     if (typeof s.muteGuitar === 'boolean') listen.muteGuitar = s.muteGuitar;
+    listen.recClick = !!s.recClick; listen.micId = s.micId || '';
     if (typeof s.auto === 'boolean') listen.auto = s.auto;
     if (listen.latency === null) listen.auto = false;
   } catch {}
   document.getElementById('ls-mute').checked = listen.muteGuitar;
+  const rc = document.getElementById('ls-recclick'); if (rc) rc.checked = !!listen.recClick;
   renderListen();
 }
-function listenSave() { localStorage.setItem('gp_listen', JSON.stringify({ latency: listen.latency, muteGuitar: listen.muteGuitar, auto: listen.auto })); }
+function listenSave() { localStorage.setItem('gp_listen', JSON.stringify({ latency: listen.latency, muteGuitar: listen.muteGuitar, auto: listen.auto, recClick: !!listen.recClick, micId: listen.micId || '' })); }
 
 // ── onset detector ──
 // Works on the 4 kHz+ band: the pick/string attack of every strum is bright and short there, while the
@@ -3777,6 +3789,15 @@ function lsFinish() {
     setTimeout(renderPerf, 60);
   }
 }
+// all-time bests of a song (from the saved runs) and its best recorded take
+function personalBests(song) {
+  const rs = runs.filter(r => r.song === song && r.coach && (!r.test || testMode));
+  const pick = (f) => rs.filter(r => typeof f(r) === 'number').sort((a, b) => f(b) - f(a) || b.bpm - a.bpm)[0];
+  const t = pick(r => r.coach.score), p = pick(r => r.coach.chordPct), q = pick(r => r.coach.absMs === undefined ? undefined : -r.coach.absMs);
+  const take = recIndex && recIndex[song + '|full'];
+  return { timing: t ? { v: t.coach.score, bpm: t.bpm, date: t.date } : null, pitch: p ? { v: p.coach.chordPct, bpm: p.bpm, date: p.date } : null,
+    tight: q ? { v: q.coach.absMs, bpm: q.bpm } : null, take, n: rs.length };
+}
 // the last run's result stays on the Play screen until the next Start
 function showResult() {
   const el = document.getElementById('pl-result'); if (!el) return;
@@ -3786,11 +3807,14 @@ function showResult() {
   const drift = Math.abs(m) <= LS_GOOD * 1000 ? 'right on the beat' : `${Math.abs(m)} ms ${m < 0 ? 'ahead (rushing)' : 'behind (dragging)'}`;
   const wrong = {}; lsBars.forEach(b => Object.entries(b.wrong || {}).forEach(([k, v]) => wrong[k] = (wrong[k] || 0) + v));
   const top = Object.entries(wrong).sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0]).join(', ');
+  const pb = personalBests(songName());        // the run being shown is not saved yet, so these are the bests before it
+  const newT = pb.timing && song > pb.timing.v, newP = pb.pitch && cp !== null && cp > pb.pitch.v;
+  const bestLine = pb.timing || pb.pitch ? `<div class="r-best">Best ever: timing <b>${pb.timing ? pb.timing.v : '—'}</b>${pb.timing ? ` (${pb.timing.bpm} BPM)` : ''} · pitch <b>${pb.pitch ? pb.pitch.v + '%' : '—'}</b>${pb.pitch ? ` (${pb.pitch.bpm} BPM)` : ''}${pb.take ? ` · best take <b>${pb.take.score}</b> at ${pb.take.bpm} BPM` : ''}${newT || newP ? ` · <span class="r-new">new best ${[newT ? 'timing' : '', newP ? 'pitch' : ''].filter(Boolean).join(' & ')}!</span>` : ''}</div>` : '';
   el.innerHTML = `<button class="r-x" onclick="hideResult()" aria-label="Close">×</button>
     <div class="r-nums"><span>Timing <b class="${scoreClass(song)}">${song}</b></span>` +
     (cp === null ? '' : `<span>Pitch <b class="${scoreClass(cp)}">${cp}%</b></span>`) +
     `<span>Heard <b>${t.hits}/${t.n}</b></span></div>
-    <div>Last run at ${metro.bpm} BPM · ${drift}${top ? ` · wrong chords/notes sounded like ${top}` : ''}${cp === null && !listen.muteGuitar ? ' · the pitch check needs “mute the app guitar” on' : ''}</div>`;
+    ${bestLine}<div>Last run at ${metro.bpm} BPM · ${drift}${top ? ` · wrong chords/notes sounded like ${top}` : ''}${cp === null && !listen.muteGuitar ? ' · the pitch check needs “mute the app guitar” on' : ''}</div>`;
   el.className = 'pl-result show';
 }
 function hideResult() { const el = document.getElementById('pl-result'); if (el) el.className = 'pl-result'; }
@@ -3901,7 +3925,10 @@ async function startMic() {
   const ctx = getAudio();
   if (ctx.state === 'suspended') await ctx.resume();
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('this browser has no microphone access');
-  micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  const raw = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+  const want = await pickMicId();
+  try { micStream = await navigator.mediaDevices.getUserMedia({ audio: want ? Object.assign({ deviceId: { exact: want } }, raw) : raw }); }
+  catch { micStream = await navigator.mediaDevices.getUserMedia({ audio: raw }); }
   const src = ctx.createMediaStreamSource(micStream);
   const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 4000;
   const lp1 = ctx.createBiquadFilter(); lp1.type = 'highpass'; lp1.frequency.value = 4000;   // 2 stages: 24 dB/octave
@@ -3975,6 +4002,27 @@ async function calibrateListen(onTick) {
   return { ok: true, ms: Math.round(listen.latency * 1000), heard: offs.length };
 }
 function setListenOpt(key, val) { listen[key] = val; listenSave(); }
+// the microphone to use: the one picked in the menu, else the device's own (not Bluetooth / AirPods)
+const BT_MIC = /airpods|bluetooth|beats|buds|headset|hands-free|handsfree/i;
+async function pickMicId() {
+  try {
+    const ds = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && d.deviceId);
+    if (listen.micId && ds.some(d => d.deviceId === listen.micId)) return listen.micId;
+    const builtIn = ds.find(d => d.label && !BT_MIC.test(d.label) && d.deviceId !== 'default' && d.deviceId !== 'communications');
+    const def = ds.find(d => d.deviceId === 'default');
+    if (def && def.label && BT_MIC.test(def.label) && builtIn) return builtIn.deviceId;
+    return '';
+  } catch { return ''; }
+}
+async function fillMicList() {
+  const sel = document.getElementById('ls-micsel'); if (!sel) return;
+  let ds = [];
+  try { ds = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && d.deviceId); } catch {}
+  sel.innerHTML = `<option value="">Automatic (device's own microphone)</option>` +
+    ds.filter(d => d.deviceId !== 'default' && d.deviceId !== 'communications').map((d, i) => `<option value="${esc(d.deviceId)}">${esc(d.label || 'Microphone ' + (i + 1))}${BT_MIC.test(d.label) ? ' (Bluetooth)' : ''}</option>`).join('');
+  sel.value = listen.micId || '';
+}
+async function restartMicIfOn() { if (listen.on && micStream && !metroRunning) { await toggleListen(false); await toggleListen(true); } }
 
 // ── SONG PRACTICE LOG ──
 // Every strumming run is saved per song and BPM: when, how long, how many bars, and (with the timing
@@ -4164,6 +4212,7 @@ function jumpToBar(i) {
 function renderPerf() {
   const box = document.getElementById('perf-body');
   if (!box || currentScreen !== 'play') return;
+  if (!recIndex) recLoadIndex().then(() => renderPerf()).catch(() => {});
   const song = songName();
   const rs = runs.filter(r => r.song === song && (!r.test || testMode)).sort((a, b) => a.start < b.start ? -1 : 1);
   let h = `<h4>${esc(song)}</h4>`;
@@ -4192,6 +4241,15 @@ function renderPerf() {
     h += `<div class="sheet-status" style="margin-top:6px">The marks stay on the sheet until you press Start. Tap a bar here to start from it.</div></div>`;
   } else {
     h += `<div class="pf-sec sheet-status">Play with the microphone on and this shows your timing and chord scores, and the bars to work on.</div>`;
+  }
+  // all-time bests
+  const pb = personalBests(song);
+  if (pb.timing || pb.pitch || pb.take) {
+    h += `<div class="pf-sec"><div class="label">Best ever</div><div class="pf-nums">
+      <span>Timing<b class="${scoreClass(pb.timing ? pb.timing.v : null)}">${pb.timing ? pb.timing.v : '—'}</b>${pb.timing ? pb.timing.bpm + ' BPM' : ''}</span>
+      <span>Pitch<b class="${scoreClass(pb.pitch ? pb.pitch.v : null)}">${pb.pitch ? pb.pitch.v + '%' : '—'}</b>${pb.pitch ? pb.pitch.bpm + ' BPM' : ''}</span>
+      <span>Closest to the beat<b>${pb.tight ? '±' + pb.tight.v + 'ms' : '—'}</b>${pb.tight ? pb.tight.bpm + ' BPM' : ''}</span>
+      ${pb.take ? `<span>Best take<b class="${scoreClass(pb.take.score)}">${pb.take.score}</b>${pb.take.bpm} BPM</span>` : ''}</div></div>`;
   }
   // time spent
   if (rs.length) {
@@ -4270,7 +4328,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-03h';
+const APP_VERSION = '2026-12-03i';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
@@ -4506,6 +4564,7 @@ function showMicHint() {
 }
 function dismissMicHint() { document.getElementById('mic-hint').classList.remove('show'); try { localStorage.setItem('gp_mic_hint', '1'); } catch {} }
 function openDrawer() {
+  fillMicList();
   const v = document.getElementById('dr-version'); if (v) v.textContent = 'App version ' + APP_VERSION;
   const w = document.getElementById('dr-who'); if (w) w.textContent = (localStorage.getItem('gp_nickname') ? localStorage.getItem('gp_nickname') + ' · ' : '') + `practice log in GitHub (${ghRepo()})` + (cfg.token ? '' : ' · read-only here: add a token in Settings');
   document.getElementById('drawer').classList.add('show'); document.getElementById('drawer-scrim').classList.add('show'); }
