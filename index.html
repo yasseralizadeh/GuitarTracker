@@ -2236,8 +2236,7 @@ function renderLane(bar) {
   const cells = plan ? plan.cells : strum.cells, notes = plan ? plan.notes : [];
   const lane = document.getElementById('strum-lane');
   lane.className = 'strum-lane' + (strum.rtl ? ' rtl' : '');
-  // a melody (tab notes, no finger letters) is picked: show the pick direction, alternating down ⊓ / up V
-  // from the bar's first note, unless the sheet marks the stroke itself
+  // a melody (tab notes, no finger letters) is picked: show the pick direction (down ⊓ / up V)
   let pickN = 0;
   lane.innerHTML = cells.map((c, i) => {
     const beat = (i * n) % per === 0;
@@ -2245,7 +2244,11 @@ function renderLane(bar) {
     const ns = notes.filter(x => x.slot === i);
     const fing = c.f ? `<span class="s-fing">${c.f}</span>` : '';
     let pick = '';
-    if (ns.length && !c.f) { const down = c.k === 'D' || (c.k === '-' && pickN % 2 === 0); pick = `<span class="s-pick">${down ? '⊓' : 'V'}</span>`; pickN++; }
+    if (ns.length && !c.f) {
+      // the bar's own stroke mark, else the pattern at the top of the sheet, else alternate down/up
+      const pc = strum.cells[i], k = c.k !== '-' ? c.k : (pc && pc.k !== '-' ? pc.k : (pickN % 2 === 0 ? 'D' : 'U'));
+      pick = `<span class="s-pick">${k === 'D' ? '⊓' : 'V'}</span>`; pickN++;
+    }
     const face = ns.length && (c.k === '-' || c.f)
       ? `<span class="s-note">${ns.map(x => `${x.f}<small>${TAB_NAMES[x.s]}</small>`).join(' ')}</span>${fing}${pick}`
       : c.f ? `<span class="s-fing big">${c.f}</span>${c.k !== '-' ? `<span class="s-dir">${c.k === 'D' ? '↓' : '↑'}</span>` : ''}`
@@ -4267,7 +4270,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-03g';
+const APP_VERSION = '2026-12-03h';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
