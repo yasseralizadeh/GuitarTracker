@@ -729,7 +729,7 @@
             <label class="sw"><input type="checkbox" id="ls-mute" onchange="setListenOpt('muteGuitar', this.checked)"><span class="sw-track"></span><span class="sw-thumb"></span></label>
           </div>
           <div class="metro-opt">
-            <div>Metronome in my headphones while recording<small>With ● Best on, the click keeps playing. Only for headphones/AirPods: from a speaker the microphone would record it.</small></div>
+            <div>Metronome in my headphones while recording<small>With ● Best on, the click keeps playing. Automatic when the browser reports AirPods/headphones as the sound output (Chrome does; Safari doesn't, so switch this on there). Not for speakers: the microphone would record it.</small></div>
             <label class="sw"><input type="checkbox" id="ls-recclick" onchange="setListenOpt('recClick', this.checked)"><span class="sw-track"></span><span class="sw-thumb"></span></label>
           </div>
           <div class="metro-opt" style="display:block">
@@ -1861,6 +1861,7 @@ function startMetronome() {
   if (loopRange && sheetFollowOk() && (sheetStartBar < loopRange.a || sheetStartBar > loopRange.b)) sheetStartBar = loopRange.a;
   strumStep = (strum.on && sheetFollowOk()) ? sheetStartBar * strum.cells.length : 0;
   recArm = recWanted() ? { step: strumStep } : null;
+  checkHeadphones();
   metroNextTime = ctx.currentTime + 0.08;
   lsReset();
   runBegin();
@@ -2208,7 +2209,8 @@ function strumTick(t) {
   }
   const onBeat = (cell * n) % per === 0;
   const beatIdx = onBeat ? (cell * n / per) % n : -1;
-  if (onBeat && strum.click && (!recWanted() || listen.recClick)) metroClick(t, beatIdx, 0.5, true);
+  // the click is quieter under the app's guitar; with the guitar muted it plays at full level
+  if (onBeat && strum.click && (!recWanted() || listen.recClick || headphonesOut)) metroClick(t, beatIdx, silent ? 1 : 0.5, true);
   if (recArm && strumStep === recArm.step) { recArm = null; recStartAt(t); }
   const delay = Math.max(0, (t - audioCtx.currentTime) * 1000);
   setTimeout(() => flashStrum(cell, bar, chord, chords.length, beatIdx), delay);
@@ -3155,6 +3157,18 @@ function rowOf(i) {
 // Takes live in the repo on the "recordings" branch (recordings/index.json + one audio file per kept take).
 // Each save makes a fresh commit with no history, so replaced takes don't pile up in the repo.
 let keepBest = localStorage.getItem('gp_keepbest') === '1';
+// sound going to headphones/AirPods: the microphone can't hear the click, so it keeps playing while recording
+let headphonesOut = false;
+const HEADPHONES = /airpods|headphone|bluetooth|buds|beats|earphone|headset/i;
+async function checkHeadphones() {
+  try {
+    const outs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audiooutput');
+    const def = outs.find(d => d.deviceId === 'default') || outs[0];
+    headphonesOut = !!(def && HEADPHONES.test(def.label || ''));
+  } catch { headphonesOut = false; }
+  return headphonesOut;
+}
+if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', checkHeadphones);
 let recArm = null, recorder = null, recChunks = [], recInfo = null, recIndex = null, recIndexAt = 0;
 const GH_REC_BRANCH = 'recordings';
 function recWanted() { return keepBest && listen.auto && listen.muteGuitar && sheetFollowOk(); }
@@ -4328,7 +4342,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-03i';
+const APP_VERSION = '2026-12-03j';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
