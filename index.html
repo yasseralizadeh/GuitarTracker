@@ -695,6 +695,10 @@
           <button class="sig-step" onclick="adjustBpm(5)">+5</button>
           <span class="input-label" style="margin:0">BPM</span>
         </div>
+        <div class="metro-opt" style="border-top:none;padding-top:0">
+          <div>Speed up when I play it well<small>Each song keeps its own tempo. After a full run (or a full Bars range) with timing and pitch both 90 or more, it goes up 5 BPM.</small></div>
+          <label class="sw"><input type="checkbox" id="dr-autofaster" onchange="setAutoFaster(this.checked)"><span class="sw-track"></span><span class="sw-thumb"></span></label>
+        </div>
         <div class="metro-row">
           <span class="input-label">Time signature</span>
           <div class="sig-pick" style="margin:0">
@@ -1794,6 +1798,41 @@ function setBpm(v) {
   document.getElementById('metro-slider').value    = Math.min(240, Math.max(30, metro.bpm));
   metroSave();                                                            // takes effect on the next beat
   runTempoChanged();
+  songTempoSave();
+}
+// ── each song remembers its own tempo; after a 90+ run (timing and pitch) it moves up 5 BPM ──
+let songTempo = {};
+try { songTempo = JSON.parse(localStorage.getItem('gp_songtempo') || '{}'); } catch {}
+function songTempoSave() {
+  if (typeof currentScreen === 'undefined' || currentScreen !== 'play' || !sheetPages.length) return;
+  songTempo[songName()] = metro.bpm;
+  localStorage.setItem('gp_songtempo', JSON.stringify(songTempo));
+}
+function songTempoLoad() {
+  const v = songTempo[songName()];
+  if (v && v !== metro.bpm) { setBpm(v); showToast(`${songName()}: ${v} BPM, where you left off`); }
+}
+let autoFaster = localStorage.getItem('gp_autofaster') !== '0';
+function setAutoFaster(on) { autoFaster = on; localStorage.setItem('gp_autofaster', on ? '1' : '0'); }
+// did the run cover the whole song (or the whole Bars range)?
+function runCoverage(loop) {
+  const nb = sheetBars.length; if (!nb) return 'partial';
+  const covered = new Set(); lsBars.forEach(b => { if (b.n > 0) covered.add(b.bar % nb); });
+  const a = loop ? loop.a : 0, z = loop ? loop.b : nb - 1;
+  for (let i = a; i <= z; i++) if (barHasEvents(i) && !covered.has(i)) return 'partial';
+  return loop ? 'range' : 'full';
+}
+const FASTER_AT = 90, FASTER_BY = 5;
+function maybeSpeedUp() {
+  if (!autoFaster || !sheetFollowOk()) return;
+  const t = songScore(), p = chordPct();
+  if (t === null || p === null || t < FASTER_AT || p < FASTER_AT) return;
+  if (runCoverage(loopRange) === 'partial') return;
+  const from = metro.bpm;
+  setTimeout(() => {
+    setBpm(from + FASTER_BY);
+    showToast(`Timing ${t} and pitch ${p}%: tempo up to ${metro.bpm} BPM for the next run`);
+  }, 3200);
 }
 function adjustBpm(d) { setBpm(metro.bpm + d); }
 
@@ -3793,6 +3832,7 @@ function lsFinish() {
   lsFinalize(Infinity);
   keepMarks();
   try { recFinish(); } catch (e) { console.warn('keep best', e); }
+  try { maybeSpeedUp(); } catch (e) { console.warn('speed up', e); }
   const s = lsSummary();
   lastScoreMsg = '';
   if (s) {
@@ -4343,7 +4383,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-03k';
+const APP_VERSION = '2026-12-03l';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
@@ -4403,6 +4443,7 @@ async function openTab(id, initial) {
   strumStep = 0; sheetStartBar = 0;
   setSheetPages(rec.pages || [], sheetBars.length ? `${sheetBars.length} bars. Press Start; tap any bar on the sheet to start from there.` : '');
   strumSave(); renderStrum(); renderTabs(); loopLoad(); renderPerf(); renderBestBtn();
+  if (currentScreen === 'play' || initial) songTempoLoad();
   // sheets imported before bars were read "as written": read them once more to pick up per-bar strums and tab
   if (sheetPages.length && !t.readV2) {
     t.readV2 = true; idbSet('tabs', tabs).catch(() => {});
@@ -4580,6 +4621,7 @@ function showMicHint() {
 function dismissMicHint() { document.getElementById('mic-hint').classList.remove('show'); try { localStorage.setItem('gp_mic_hint', '1'); } catch {} }
 function openDrawer() {
   fillMicList();
+  const af = document.getElementById('dr-autofaster'); if (af) af.checked = autoFaster;
   const v = document.getElementById('dr-version'); if (v) v.textContent = 'App version ' + APP_VERSION;
   const w = document.getElementById('dr-who'); if (w) w.textContent = (localStorage.getItem('gp_nickname') ? localStorage.getItem('gp_nickname') + ' · ' : '') + `practice log in GitHub (${ghRepo()})` + (cfg.token ? '' : ' · read-only here: add a token in Settings');
   document.getElementById('drawer').classList.add('show'); document.getElementById('drawer-scrim').classList.add('show'); }
