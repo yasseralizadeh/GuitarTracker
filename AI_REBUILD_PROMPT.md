@@ -868,3 +868,4 @@ const url = `https://raw.githubusercontent.com/${cfg.repo}/main/data/sessions.js
 - 2026-12-04b: Share/Download convert the take to **MP3** (128 kb/s mono) in the browser: decode with Web Audio, encode with LAME (lamejs 1.2.1, LGPL, self-hosted as `vendor/lame.min.js` with `vendor/LAME-LICENSE.txt`; lame.sourceforge.net), so it plays in WhatsApp and on any phone. Falls back to the original file if conversion fails.
 - 2026-12-04c: tapping the blue Bars button (range set) clears the range; tap again to pick a new one.
 - 2026-12-04d: bar badges show only the score; three colours: green = on time (average within ±30 ms), red = early (rushing) or not heard, blue = late (dragging). No text on the badge (details in its tooltip and the right panel); a pink outline still marks a bar whose chord/notes sounded wrong. The drawer's bar map and key use the same three colours.
+- 2026-12-04e: not-heard bars are grey again (red = early only).

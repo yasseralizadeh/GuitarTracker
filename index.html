@@ -405,9 +405,9 @@
   .ls-level i { display: block; height: 100%; width: 0; background: var(--muted2); transition: width 0.1s; }
   .ls-map { display: flex; flex-wrap: wrap; gap: 3px; margin: 10px 0 8px; }
   .ls-sq { min-width: 22px; height: 22px; padding: 0 3px; border-radius: 4px; font-size: 9px; line-height: 22px; text-align: center; color: #111; background: var(--bg3); box-sizing: border-box; }
-  /* three colours only: green = on time (±30 ms), red = early (rushing) or not heard, blue = late (dragging) */
+  /* green = on time (±30 ms), red = early (rushing), blue = late (dragging), grey = not heard */
   .ls-sq.good, .sheet-mark.good { background: var(--green); } .ls-sq.early, .sheet-mark.early { background: var(--red); color: #fff; } .ls-sq.late, .sheet-mark.late { background: #5a8fc8; }
-  .ls-sq.miss, .sheet-mark.miss { background: var(--red); color: #fff; }
+  .ls-sq.miss, .sheet-mark.miss { background: #9a9a9a; color: #fff; }
   .sheet-mark { position: absolute; transform: translate(-50%, -115%); padding: 1px 6px; border-radius: 9px; color: #111; font-family: var(--font-mono); font-size: 11px; line-height: 16px; white-space: nowrap; pointer-events: none; box-shadow: 0 1px 4px rgba(0,0,0,0.3); z-index: 2; }
   .sheet-mark b { font-weight: 700; } .sheet-mark i { font-style: normal; font-size: 9px; margin-left: 4px; opacity: 0.85; }
   .sheet-mark.miss { color: #fff; }
@@ -723,7 +723,7 @@
           <label class="sw"><input type="checkbox" id="ls-on" onchange="setListenAuto(this.checked)"><span class="sw-track"></span><span class="sw-thumb"></span></label>
         </div>
         <div id="ls-body" style="display:none">
-          <div class="ls-key"><span><b style="background:var(--green)"></b>on time</span><span><b style="background:var(--red)"></b>early or not heard</span><span><b style="background:#5a8fc8"></b>late</span></div>
+          <div class="ls-key"><span><b style="background:var(--green)"></b>on time</span><span><b style="background:var(--red)"></b>early</span><span><b style="background:#5a8fc8"></b>late</span><span><b style="background:#9a9a9a"></b>not heard</span></div>
           <div class="ls-map" id="ls-map"></div>
           <div class="sheet-status" id="ls-summary"></div>
           <div class="sheet-status" id="ls-cal" style="margin-top:6px"></div>
@@ -4440,7 +4440,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-04d';
+const APP_VERSION = '2026-12-04e';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
