@@ -430,9 +430,9 @@
      then the bar's average distance from the beat in milliseconds (− early, + late) */
   .sheet-mark.tuner { background: rgba(24,24,24,0.9) !important; color: #fff !important; display: flex; align-items: center; gap: 5px; padding: 2px 7px 2px 6px; }
   .sheet-mark.tuner .tn { display: inline-flex; align-items: flex-end; gap: 2px; height: 13px; }
-  .sheet-mark.tuner .tn i { width: 4px; height: 5px; border-radius: 1px; opacity: .35; margin: 0; }
+  .sheet-mark.tuner .tn i { width: 4px; height: 7px; border-radius: 1px; opacity: .7; filter: saturate(.75); margin: 0; }
   .sheet-mark.tuner .te { background: #e05555; } .sheet-mark.tuner .tg { background: #5fbf6f; } .sheet-mark.tuner .tl { background: #5a9be0; }
-  .sheet-mark.tuner.early .te, .sheet-mark.tuner.good .tg, .sheet-mark.tuner.late .tl { height: 13px; opacity: 1; }
+  .sheet-mark.tuner.early .te, .sheet-mark.tuner.good .tg, .sheet-mark.tuner.late .tl { height: 13px; opacity: 1; filter: none; box-shadow: 0 0 0 1px rgba(255,255,255,.55); }
   .sheet-mark.tuner.early b { color: #ff8a8a; } .sheet-mark.tuner.good b { color: #8fe09b; } .sheet-mark.tuner.late b { color: #8cc0ff; } .sheet-mark.tuner.miss b { color: #bbb; }
   .sheet-mark.tuner small { font-size: 9px; opacity: .7; margin-left: -3px; }
   .sheet-mark { position: absolute; transform: translate(-50%, -115%); padding: 1px 6px; border-radius: 9px; color: #111; font-family: var(--font-mono); font-size: 11px; line-height: 16px; white-space: nowrap; pointer-events: none; box-shadow: 0 1px 4px rgba(0,0,0,0.3); z-index: 2; }
@@ -1865,7 +1865,7 @@ function setAutoFaster(on) { autoFaster = on; localStorage.setItem('gp_autofaste
 // did the run cover the whole song (or the whole Bars range)?
 function runCoverage(loop) {
   const nb = sheetBars.length; if (!nb) return 'partial';
-  const covered = new Set(); lsBars.forEach(b => { if (b.n > 0) covered.add(b.bar % nb); });
+  const covered = new Set(); lsBars.forEach(b => { if (b.n > 0) covered.add(sbi(b.bar)); });
   const a = loop ? loop.a : 0, z = loop ? loop.b : nb - 1;
   for (let i = a; i <= z; i++) if (barHasEvents(i) && !covered.has(i)) return 'partial';
   return loop ? 'range' : 'full';
@@ -1952,7 +1952,7 @@ function startMetronome() {
   metroRunning = true;
   metroBeatIdx = 0;
   if (loopRange && sheetFollowOk() && (sheetStartBar < loopRange.a || sheetStartBar > loopRange.b)) sheetStartBar = loopRange.a;
-  strumStep = (strum.on && sheetFollowOk()) ? sheetStartBar * strum.cells.length : 0;
+  strumStep = (strum.on && sheetFollowOk()) ? stepOf(sheetStartBar) * strum.cells.length : 0;
   recArm = recWanted() ? { step: strumStep } : null;
   checkHeadphones();
   metroNextTime = ctx.currentTime + 0.08;
@@ -2284,7 +2284,7 @@ function strumTick(t) {
   const cell = strumStep % per;
   const bar = Math.floor(strumStep / per);
   const chords = strumChordList();
-  const chord = chords.length ? chords[bar % chords.length] : null;
+  const chord = chords.length ? (sheetFollowOk() ? chords[sbi(bar)] : chords[bar % chords.length]) : null;
   const plan = barPlan(bar);
   const c = plan ? plan.cells[cell] : strum.cells[cell];
   const notes = plan ? plan.notes.filter(x => x.slot === cell) : [];
@@ -2421,13 +2421,13 @@ function flashStrum(cell, bar, chord, nChords, beatIdx) {
   if (el) el.classList.add('now');
   document.querySelectorAll('#strum-chordstrip .wpill').forEach(e => e.classList.remove('active'));
   if (nChords) {
-    const pill = document.querySelector(`#strum-chordstrip .wpill[data-i="${bar % nChords}"]`);
+    const pill = document.querySelector(`#strum-chordstrip .wpill[data-i="${sheetFollowOk() ? sbi(bar) : bar % nChords}"]`);
     if (pill) pill.classList.add('active');
   }
   document.getElementById('strum-now').innerHTML =
     `<span class="strum-chord">${chord ? chord.replace(/</g, '&lt;') : '·'}</span>` +
-    (nChords > 1 ? `<span class="strum-bar">next ${strumChordList()[(bar + 1) % nChords].replace(/</g, '&lt;')}</span>` : '') +
-    `<span class="strum-bar">bar ${nChords ? (bar % nChords) + 1 + ' / ' + nChords : bar + 1}</span>`;
+    (nChords > 1 ? `<span class="strum-bar">next ${strumChordList()[sheetFollowOk() ? sbi(bar + 1) : (bar + 1) % nChords].replace(/</g, '&lt;')}</span>` : '') +
+    `<span class="strum-bar">bar ${nChords ? (sheetFollowOk() ? sbi(bar) : bar % nChords) + 1 + ' / ' + nChords : bar + 1}</span>`;
   if (cell === 0) {
     const want = barPlan(bar) ? bar : -1;
     if (want !== laneBar || want >= 0) { renderLane(bar); const e2 = document.querySelector(`.s-cell[data-i="${cell}"]`); if (e2) e2.classList.add('now'); }
@@ -2759,6 +2759,7 @@ async function applySheetAnalysis(blobs) {
   const parts = [];
   if (bars.length) {
     strum.chords = bars.map(b => b.chord).join(' ');
+    buildPlayOrder();
     document.getElementById('strum-chords-in').value = strum.chords;
     setTimeout(() => { loopRange = null; loopPick = null; renderLoop(); }, 0);
     parts.push(`${bars.length} bars`);
@@ -2780,6 +2781,8 @@ async function applySheetAnalysis(blobs) {
     document.getElementById('sheet-cells').value = strip.n;
     document.getElementById('sheet-sig').value = sig.join('/');
     parts.push('strum ' + strum.cells.map(c => ({ D: '↓', U: '↑', '-': '·' })[c.k] + (c.f || '') + (c.a ? '!' : '')).join(' '));
+    const reps = rowsOfBars(bars).filter(r => r.bars[0].rep > 1).length;
+    if (reps) parts.push(`${reps} line${reps > 1 ? 's' : ''} repeated (×)`);
     parts.push(sig.join('/'));
   } else parts.push('strum strip not found (use "Select strum strip")');
   try { await idbSet('sheet:' + activeTab, { pages: sheetPages.map(p => p.src), bars, text: sheetTexts }); } catch {}
@@ -3196,6 +3199,7 @@ async function analyzeSheet(blobs, status, texts) {
     catch (e) { pb.forEach(b => { delete b._x0; delete b._x1; delete b._yc; delete b._h; }); }
     const all = pb.concat(tb).sort((a, b) => a.sy - b.sy);      // stable: keeps each row's own bar order
     all.forEach(b => delete b.sy);
+    try { markRepeats(id, all, T, p); } catch (e) { console.warn('repeats', e); }
     bars.push(...all);
   }
   return { bars, strip };
@@ -3206,7 +3210,7 @@ function sheetFollowOk() { return sheetBars.length > 0 && strumChordList().lengt
 function sheetFollow(bar) {
   document.querySelectorAll('.sheet-hl').forEach(e => e.remove());
   if (!sheetFollowOk() || bar < 0) return;
-  const b = sheetBars[bar % sheetBars.length];
+  const b = sheetBars[sbi(bar)];
   const div = document.querySelector(`.sheet-page[data-p="${b.page}"]`);
   if (!div) return;
   const hl = document.createElement('div');
@@ -3223,7 +3227,7 @@ function sheetFollow(bar) {
   let top = sc.scrollTop + (r.top - s.top) - topH - (viewH - r.height) / 2;
   // On the last row of a page, scroll further so the first row of the next page is in view too.
   // If both do not fit, keep the current bar at the top of the view and show as much of what follows as possible.
-  const bi = bar % sheetBars.length, row = rowOf(bi), nextI = Math.max(...row) + 1;
+  const bi = sbi(bar), row = rowOf(bi), nextI = sbi(bar + (Math.max(...row) - bi) + 1);
   if (nextI < sheetBars.length && sheetBars[nextI].page !== b.page) {
     const nb = sheetBars[nextI];
     const ndiv = document.querySelector(`.sheet-page[data-p="${nb.page}"]`);
@@ -3315,7 +3319,7 @@ function recFinish() {
   if (!recorder) return;
   const rec = recorder, info = recInfo; recorder = null; recInfo = null;
   const nb = sheetBars.length;
-  const covered = new Set(); lsBars.forEach(b => { if (b.n > 0) covered.add(b.bar % nb); });
+  const covered = new Set(); lsBars.forEach(b => { if (b.n > 0) covered.add(sbi(b.bar)); });
   const timing = songScore(), pitch = chordPct();
   let range = null;
   if (info.loop) range = info.loop;
@@ -3568,7 +3572,7 @@ function loopTap(i) {
   if (a === b) { const row = rowOf(i); a = Math.min(...row); b = Math.max(...row); }   // same bar twice → its whole line
   if (b < a) [a, b] = [b, a];
   loopRange = { a, b }; loopPick = null; loopSave();
-  strumStep = a * strum.cells.length; sheetStartBar = a; sheetFollow(a); renderLane(a);
+  strumStep = stepOf(a) * strum.cells.length; sheetStartBar = a; sheetFollow(stepOf(a)); renderLane(stepOf(a));
   renderLoop();
   showToast(`${loopLabel(loopRange)} on repeat. Press Start. Tap the blue button again for the whole song.`);
 }
@@ -3576,7 +3580,8 @@ function loopTap(i) {
 function loopWrap() {
   if (!loopRange || !sheetFollowOk()) return;
   const per = strum.cells.length, bar = Math.floor(strumStep / per);
-  if (bar > loopRange.b || bar < loopRange.a) strumStep = loopRange.a * per;
+  const a = stepOf(loopRange.a), z = lastStepOf(loopRange.b, a);      // a repeated line inside the range plays all its times
+  if (bar > z || bar < a) strumStep = a * per;
 }
 
 function sheetTapBar(e, page, img) {
@@ -3892,7 +3897,7 @@ function barLabel(b) {
 }
 function renderBarMark(b) {
   const nChords = strumChordList().length;
-  const shown = strum.on && nChords ? (b.bar % nChords) + 1 : b.bar + 1;
+  const shown = strum.on && nChords ? (sheetFollowOk() ? sbi(b.bar) : b.bar % nChords) + 1 : b.bar + 1;
   const map = document.getElementById('ls-map');
   let sq = map.querySelector(`[data-bar="${b.bar}"]`);
   if (!sq) { sq = document.createElement('span'); sq.dataset.bar = b.bar; map.appendChild(sq); }
@@ -3901,11 +3906,11 @@ function renderBarMark(b) {
   sq.textContent = shown;
   // mark the bar on the sheet too
   if (strum.on && sheetFollowOk()) {
-    const sb = sheetBars[b.bar % sheetBars.length];
+    const sb = sheetBars[sbi(b.bar)];
     const div = document.querySelector(`.sheet-page[data-p="${sb.page}"]`);
     if (div) {
-      let mk = div.querySelector(`.sheet-mark[data-bar="${b.bar % sheetBars.length}"]`);
-      if (!mk) { mk = document.createElement('div'); mk.dataset.bar = b.bar % sheetBars.length; div.appendChild(mk); }
+      let mk = div.querySelector(`.sheet-mark[data-bar="${sbi(b.bar)}"]`);
+      if (!mk) { mk = document.createElement('div'); mk.dataset.bar = sbi(b.bar); div.appendChild(mk); }
       const cls = barClass(b), m = b.hits ? Math.round(b.sum / b.hits * 1000) : 0;
       const chordBad = b.chk && b.chOk / b.chk < 0.5;
       const heard = chordBad ? Object.entries(b.wrong || {}).sort((a, c) => c[1] - a[1])[0] : null;
@@ -4425,7 +4430,7 @@ function songDetail(g) {
 // ── right panel: how the open song is going ──
 function jumpToBar(i) {
   if (!sheetBars.length || metroRunning) return;
-  strumStep = i * strum.cells.length; sheetStartBar = i; sheetFollow(i); renderLane(i);
+  strumStep = stepOf(i) * strum.cells.length; sheetStartBar = i; sheetFollow(stepOf(i)); renderLane(stepOf(i));
   showToast(`Starts from bar ${i + 1}${sheetBars[i] ? ' (' + sheetBars[i].chord + ')' : ''}`);
 }
 function renderPerf() {
@@ -4478,7 +4483,7 @@ function renderPerf() {
   if (lm && lm.bars.length) {
     const nb = sheetBars.length || 1, per = new Map();
     lm.bars.forEach(b => {
-      const i = b.bar % nb, m = b.hits ? Math.round(b.sum / b.hits * 1000) : null, cr = b.chk ? b.chOk / b.chk : 1;
+      const i = sbi(b.bar), m = b.hits ? Math.round(b.sum / b.hits * 1000) : null, cr = b.chk ? b.chOk / b.chk : 1;
       const bad = (b.hits / Math.max(1, b.n) < 0.5 ? 400 : Math.abs(m || 0)) + (cr < 0.5 ? 120 : 0);
       const q = per.get(i); if (!q || bad > q.bad) per.set(i, { i, b, m, cr, bad });
     });
@@ -4578,7 +4583,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-04j';
+const APP_VERSION = '2026-12-04k';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
@@ -4627,6 +4632,7 @@ async function openTab(id, initial) {
   try { rec = await idbGet('sheet:' + id); } catch {}
   rec = rec || { pages: [], bars: [] };
   sheetBars = rec.bars || [];
+  buildPlayOrder();
   sheetTexts = rec.text || null;
   sheetName = t.name || '';
   document.getElementById('sheet-name').value = sheetName;
@@ -5029,6 +5035,91 @@ function readBarsFromText(id, pageBars, T, n, rtl) {
 // only for sheets drawn with stroke marks (V ⊓); arrow sheets keep the pixel reader, which also sees grey cells and bold arrows
 function textModeFor(T) { return !!T && T.filter(t => t.s === 'V' || t.s === '⊓' || t.s === '∨').length >= 4; }
 
+// ── repeat marks: "×2" / "×3" at the end of a line means play that line 2 / 3 times ──
+function rowsOfBars(list) {
+  const rows = [];
+  list.forEach(b => {
+    // bars of one line start at the same height (a bar with tab under it just reaches lower)
+    const r = rows.find(r => r.page === b.page && Math.abs(r.y0 - b.y0) < 0.006);
+    if (r) { r.bars.push(b); r.y1 = Math.max(r.y1, b.y1); } else rows.push({ page: b.page, y0: b.y0, y1: b.y1, bars: [b] });
+  });
+  return rows;
+}
+function markRepeats(id, pageBars, T, page) {
+  const W = id.width, H = id.height, d = id.data;
+  rowsOfBars(pageBars).forEach((r, ri) => {
+    r.bars.forEach(b => { b.row = page + ':' + ri; });
+    const xMin = Math.min(...r.bars.map(b => b.x0)), xMax = Math.max(...r.bars.map(b => b.x1));
+    let n = 0;
+    // text layer: "×2", "x2", or "×" followed by "2"
+    if (T && T.length) {
+      const near = T.filter(t => { const cy = t.y - t.sz * 0.35; return cy > r.y0 && cy < r.y1 && (t.x + t.w < xMin + 0.01 || t.x > xMax - 0.01); });
+      for (const t of near) {
+        let m = /^[×xX✕]\s?([2-9])$/.exec(t.s);
+        if (!m && /^[×xX✕]$/.test(t.s)) { const dg = near.find(u => /^[2-9]$/.test(u.s) && Math.abs(u.y - t.y) < t.sz && u.x > t.x && u.x - t.x < t.sz * 2); if (dg) m = [0, dg.s]; }
+        if (m) { n = +m[1]; break; }
+      }
+    }
+    // picture: a small "×" and a digit just outside the line's first or last bar line
+    if (!n && glyphTemplates) {
+      for (const side of [-1, 1]) {
+        const xa = side < 0 ? Math.max(0, Math.round((xMin - 0.07) * W)) : Math.round(xMax * W) + 4;
+        const xb = side < 0 ? Math.round(xMin * W) - 4 : Math.min(W - 1, Math.round((xMax + 0.07) * W));
+        const ya = Math.round(r.y0 * H), yb = Math.round(r.y1 * H);
+        if (xb - xa < 8) continue;
+        const bw = xb - xa + 1, bh = yb - ya + 1, mask = new Uint8Array(bw * bh);
+        for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
+          const i = ((y + ya) * W + x + xa) * 4, rr = d[i], g = d[i + 1], bb = d[i + 2];
+          if ((rr + g + bb) / 3 < 110 && !(rr - g > 45 && rr - bb > 40)) mask[y * bw + x] = 1;
+        }
+        const cs = components(mask, bw, bh, 6).filter(c => c.h >= H * 0.0035 && c.h <= H * 0.04 && c.w <= c.h * 1.6).sort((a, b) => a.x0 - b.x0);
+        // a digit with a small "×" right beside it, on either side ("×2" or, in right-to-left sheets, "2×")
+        outer: for (const dg of cs) {
+          if (dg.h < H * 0.007) continue;
+          for (const xm of cs) {
+            if (xm === dg || xm.h > dg.h * 0.8 || xm.h < dg.h * 0.25) continue;
+            const gapX = xm.x0 > dg.x1 ? xm.x0 - dg.x1 : dg.x0 - xm.x1;
+            if (gapX < -1 || gapX > dg.h * 0.6 || Math.abs((xm.y0 + xm.y1) - (dg.y0 + dg.y1)) > dg.h * 0.9) continue;
+            const m = new Uint8Array(dg.w * dg.h);
+            for (let y = 0; y < dg.h; y++) for (let x = 0; x < dg.w; x++) m[y * dg.w + x] = mask[(y + dg.y0) * bw + x + dg.x0];
+            const g = bestGlyph(glyphTemplates.digits, normMask(m, dg.w, dg.h), dg.w / dg.h, 1, 0, countHoles(m, dg.w, dg.h));
+            let ch = g.ch;
+            if (ch === '3' || ch === '5') {        // flat-topped 3 vs 5: a 5 has a stroke down the left under its top bar
+              let k = 0, t = 0;
+              for (let y = Math.round(dg.h * 0.2); y <= Math.round(dg.h * 0.38); y++) for (let x = 0; x < Math.max(1, Math.round(dg.w * 0.3)); x++) { t++; k += m[y * dg.w + x]; }
+              ch = k / t > 0.45 ? '5' : '3';
+            }
+            const v = parseInt(ch, 10);
+            if (v >= 2 && v <= 9 && g.score > 0.5) { n = v; break outer; }
+          }
+        }
+        if (n) break;
+      }
+    }
+    if (n) r.bars.forEach(b => { b.rep = n; });
+  });
+}
+// the order bars are played in: a line marked ×N is played N times before moving on
+let playOrder = null;
+function buildPlayOrder() {
+  playOrder = null;
+  if (!sheetBars.length || !sheetBars.some(b => b.rep > 1)) return;
+  const out = [];
+  let i = 0;
+  while (i < sheetBars.length) {
+    const row = sheetBars[i].row, start = i;
+    while (i < sheetBars.length && sheetBars[i].row === row && row !== undefined) i++;
+    if (i === start) i++;
+    const n = Math.max(1, sheetBars[start].rep || 1);
+    for (let k = 0; k < n; k++) for (let j = start; j < i; j++) out.push(j);
+  }
+  playOrder = out;
+}
+// play-step bar k → sheet bar index, and the first step that plays sheet bar i
+function sbi(k) { const nb = sheetBars.length || 1; if (!playOrder) return ((k % nb) + nb) % nb; const P = playOrder.length; return playOrder[((k % P) + P) % P]; }
+function stepOf(i) { if (!playOrder) return i; const k = playOrder.indexOf(i); return k < 0 ? i : k; }
+function lastStepOf(i, from) { if (!playOrder) return i; let k = -1; for (let j = from; j < playOrder.length; j++) { if (playOrder[j] === i) k = j; else if (k >= 0 && playOrder[j] > i) break; } return k < 0 ? stepOf(i) : k; }
+
 // rows with a tab staff but no chord names (an intro riff, a melody line): every bar becomes a bar of plucked notes.
 // A staff counts as part of a chord row when it starts within ~6 label heights under that row's chord names.
 function findTabOnlyBars(id, chordBars, page, rtl, n, systems, T) {
@@ -5085,7 +5176,7 @@ function findTabOnlyBars(id, chordBars, page, rtl, n, systems, T) {
 // what to play in a given bar: the bar's own strum cells and notes when "as written" is on
 function barPlan(bar) {
   if (!playOpts.asWritten || !sheetFollowOk()) return null;
-  const b = sheetBars[bar % sheetBars.length];
+  const b = sheetBars[sbi(bar)];
   if (!b || (!b.cells && !b.notes)) return null;
   let cells = b.cells ? strumParse(b.cells) : strum.cells;
   if (cells.length !== strum.cells.length) return null;
