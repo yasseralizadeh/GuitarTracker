@@ -408,6 +408,15 @@
   /* green = on time (±30 ms), red = early (rushing), blue = late (dragging), grey = not heard */
   .ls-sq.good, .sheet-mark.good { background: var(--green); } .ls-sq.early, .sheet-mark.early { background: var(--red); color: #fff; } .ls-sq.late, .sheet-mark.late { background: #5a8fc8; }
   .ls-sq.miss, .sheet-mark.miss { background: #9a9a9a; color: #fff; }
+  /* sheet badge = a tiny tuner: three bars (early red | on time green | late blue), the one that applies is tall and bright,
+     then the bar's average distance from the beat in milliseconds (− early, + late) */
+  .sheet-mark.tuner { background: rgba(24,24,24,0.9) !important; color: #fff !important; display: flex; align-items: center; gap: 5px; padding: 2px 7px 2px 6px; }
+  .sheet-mark.tuner .tn { display: inline-flex; align-items: flex-end; gap: 2px; height: 13px; }
+  .sheet-mark.tuner .tn i { width: 4px; height: 5px; border-radius: 1px; opacity: .35; margin: 0; }
+  .sheet-mark.tuner .te { background: #e05555; } .sheet-mark.tuner .tg { background: #5fbf6f; } .sheet-mark.tuner .tl { background: #5a9be0; }
+  .sheet-mark.tuner.early .te, .sheet-mark.tuner.good .tg, .sheet-mark.tuner.late .tl { height: 13px; opacity: 1; }
+  .sheet-mark.tuner.early b { color: #ff8a8a; } .sheet-mark.tuner.good b { color: #8fe09b; } .sheet-mark.tuner.late b { color: #8cc0ff; } .sheet-mark.tuner.miss b { color: #bbb; }
+  .sheet-mark.tuner small { font-size: 9px; opacity: .7; margin-left: -3px; }
   .sheet-mark { position: absolute; transform: translate(-50%, -115%); padding: 1px 6px; border-radius: 9px; color: #111; font-family: var(--font-mono); font-size: 11px; line-height: 16px; white-space: nowrap; pointer-events: none; box-shadow: 0 1px 4px rgba(0,0,0,0.3); z-index: 2; }
   .sheet-mark b { font-weight: 700; } .sheet-mark i { font-style: normal; font-size: 9px; margin-left: 4px; opacity: 0.85; }
   .sheet-mark.miss { color: #fff; }
@@ -732,6 +741,10 @@
           <div class="metro-opt">
             <div>Mute the app's guitar while listening<small>Only the beat click plays, so the microphone hears just you. Headphones work best.</small></div>
             <label class="sw"><input type="checkbox" id="ls-mute" onchange="setListenOpt('muteGuitar', this.checked)"><span class="sw-track"></span><span class="sw-thumb"></span></label>
+          </div>
+          <div class="metro-opt">
+            <div>On time means within<small>A bar is green when its strums average within this many milliseconds of the beat.</small></div>
+            <select id="ls-goodms" onchange="setGoodMs(this.value)" style="width:auto"><option value="20">±20 ms</option><option value="30">±30 ms</option><option value="50">±50 ms</option></select>
           </div>
           <div class="metro-opt">
             <div>Metronome in my headphones while recording<small>With ● Best on, the click keeps playing. Automatic when the browser reports AirPods/headphones as the sound output (Chrome does; Safari doesn't, so switch this on there). Not for speakers: the microphone would record it.</small></div>
@@ -3552,7 +3565,7 @@ let listen = { on: false, auto: false, latency: null, muteGuitar: true };
 let micStream = null, micNodes = [], micProc = null;
 let lsDet = null, lsEvents = [], lsBars = new Map(), lsRecent = [], lsLastOnset = -1, lsExtra = 0, lsCal = null;
 let lsPlainBar = 0, lsLevelVal = 0, lsUiTimer = null;
-const LS_GOOD = 0.030, LS_FAR = 0.080;         // seconds: within ±30 ms is on time, beyond ±80 ms is way off
+let LS_GOOD = 0.030; const LS_FAR = 0.080;      // seconds: within ±LS_GOOD is on time (set in the menu: 20/30/50 ms), beyond ±80 ms is way off
 
 function listenLoad() {
   try {
@@ -3560,14 +3573,16 @@ function listenLoad() {
     if (typeof s.latency === 'number') listen.latency = s.latency;
     if (typeof s.muteGuitar === 'boolean') listen.muteGuitar = s.muteGuitar;
     listen.recClick = !!s.recClick; listen.micId = s.micId || '';
+    listen.goodMs = [20, 30, 50].includes(s.goodMs) ? s.goodMs : 30; LS_GOOD = listen.goodMs / 1000;
     if (typeof s.auto === 'boolean') listen.auto = s.auto;
     if (listen.latency === null) listen.auto = false;
   } catch {}
   document.getElementById('ls-mute').checked = listen.muteGuitar;
   const rc = document.getElementById('ls-recclick'); if (rc) rc.checked = !!listen.recClick;
+  const gm = document.getElementById('ls-goodms'); if (gm) gm.value = String(listen.goodMs || 30);
   renderListen();
 }
-function listenSave() { localStorage.setItem('gp_listen', JSON.stringify({ latency: listen.latency, muteGuitar: listen.muteGuitar, auto: listen.auto, recClick: !!listen.recClick, micId: listen.micId || '' })); }
+function listenSave() { localStorage.setItem('gp_listen', JSON.stringify({ latency: listen.latency, muteGuitar: listen.muteGuitar, auto: listen.auto, recClick: !!listen.recClick, micId: listen.micId || '', goodMs: listen.goodMs || 30 })); }
 
 // ── onset detector ──
 // Works on the 4 kHz+ band: the pick/string attack of every strum is bright and short there, while the
@@ -3854,8 +3869,10 @@ function renderBarMark(b) {
       const chordBad = b.chk && b.chOk / b.chk < 0.5;
       const heard = chordBad ? Object.entries(b.wrong || {}).sort((a, c) => c[1] - a[1])[0] : null;
       // just the score and its colour; the details are in the tooltip and the right-hand panel
-      mk.className = 'sheet-mark ' + cls.replace(' far', '') + (chordBad ? ' chordbad' : '');
-      mk.innerHTML = `<b>${barScore(b)}</b>`;
+      const st = cls.replace(' far', '');
+      mk.className = 'sheet-mark tuner ' + st + (chordBad ? ' chordbad' : '');
+      const num = st === 'miss' ? '—' : st === 'good' ? Math.abs(m) : (m < 0 ? '−' : '+') + Math.abs(m);
+      mk.innerHTML = `<span class="tn"><i class="te"></i><i class="tg"></i><i class="tl"></i></span><b>${num}</b><small>ms</small>`;
       mk.title = barLabel(b) + (chordBad ? ` · sounded like ${heard ? heard[0] : 'another chord'}` : '');
       mk.style.cssText = `left:${(sb.x0 + sb.x1) / 2 * 100}%;top:${sb.y1 * 100}%`;
     }
@@ -4114,6 +4131,7 @@ async function calibrateListen(onTick) {
   return { ok: true, ms: Math.round(listen.latency * 1000), heard: offs.length };
 }
 function setListenOpt(key, val) { listen[key] = val; listenSave(); }
+function setGoodMs(v) { listen.goodMs = +v; LS_GOOD = listen.goodMs / 1000; listenSave(); restoreMarks(); }
 // the microphone to use: the one picked in the menu, else the device's own (not Bluetooth / AirPods)
 const BT_MIC = /airpods|bluetooth|beats|buds|headset|hands-free|handsfree/i;
 async function pickMicId() {
@@ -4440,7 +4458,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-04e';
+const APP_VERSION = '2026-12-04f';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
