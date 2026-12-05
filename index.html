@@ -3479,6 +3479,7 @@ function loopLoad() { const r = activeTab && loopStore[activeTab]; loopRange = r
 function loopButton() {
   if (!sheetFollowOk()) { showToast(sheetPages.length ? 'The bars of this sheet were not read, so a range can’t be picked. Try “Read again” in the menu.' : 'Open a sheet first'); return; }
   if (metroRunning) { showToast('Stop first, then pick the bars'); return; }
+  if (loopRange && !loopPick) { clearLoop(); return; }          // the blue button: tap it to go back to the whole song
   loopPick = loopPick ? null : 'first';
   renderLoop();
 }
@@ -3491,6 +3492,7 @@ function renderLoop() {
   btn.classList.toggle('picking', !!loopPick);
   btn.style.display = sheetPages.length ? '' : 'none';
   document.getElementById('pl-loop-lbl').textContent = loopPick ? 'Pick bars…' : loopRange ? loopLabel(loopRange) : 'Bars';
+  btn.title = loopRange && !loopPick ? 'Tap to play the whole song again' : 'Practice only some bars';
   const hint = document.getElementById('loop-hint');
   hint.textContent = loopPick === 'first' ? 'Tap one end of the bars to practice, in any order (the same bar twice = its whole line)' : loopPick ? `Bar ${loopPick.a + 1} picked: tap the other end (before or after it)` : '';
   hint.classList.toggle('show', !!loopPick);
@@ -3514,7 +3516,7 @@ function loopTap(i) {
   loopRange = { a, b }; loopPick = null; loopSave();
   strumStep = a * strum.cells.length; sheetStartBar = a; sheetFollow(a); renderLane(a);
   renderLoop();
-  showToast(`${loopLabel(loopRange)} on repeat. Press Start. Tap × on the blue button for the whole song.`);
+  showToast(`${loopLabel(loopRange)} on repeat. Press Start. Tap the blue button again for the whole song.`);
 }
 // keep playback inside the range: after its last bar, go back to its first
 function loopWrap() {
@@ -4440,7 +4442,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-04b';
+const APP_VERSION = '2026-12-04c';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
