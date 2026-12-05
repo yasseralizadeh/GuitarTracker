@@ -4003,12 +4003,9 @@ function openCalModal() {
   const m = document.getElementById('cal-modal');
   m.innerHTML = `<div class="cm-box">
     <div class="cm-title">Calibrate timing</div>
-    <p>Every device and headset adds a small sound delay. Calibrating measures it once, so your timing scores are fair.</p>
-    <div class="cm-choice">
-      <button onclick="runCalAuto()"><b>Automatic</b><span>Sound from the device's speaker. Put it down, stay quiet: it plays 8 clicks and listens to itself. Nothing to play.</span></button>
-      <button onclick="runCalModal()"><b>Play along</b><span>With headphones or AirPods (the microphone can't hear them). After a 4-beat count-in you strum along with 12 slow clicks.</span></button>
-    </div>
-    <div class="cm-btns"><button class="metro-tap" onclick="closeCalModal()">Not now</button></div>
+    <p>Every device adds a small sound delay. The app measures it by itself: it plays 8 short clicks and times how long each takes to reach the microphone. You don't play anything.</p>
+    <ol><li>Sound must come from the device's <b>speaker</b> (disconnect headphones/AirPods for this).</li><li>Turn the volume up and keep the room quiet for 5 seconds.</li></ol>
+    <div class="cm-btns"><button class="metro-tap" onclick="closeCalModal()">Not now</button><button class="pl-start" onclick="runCalAuto()">Calibrate</button></div>
   </div>`;
   m.classList.add('show');
 }
@@ -4017,7 +4014,7 @@ function calDone(res, how) {
   if (res && res.ok) {
     listen.auto = true; listenSave(); renderListen();
     m.innerHTML = `<div class="cm-box"><div class="cm-title">Ready ✓</div>
-      <p>This device's sound delay is <b>${res.ms} ms</b> (${how}, ${res.heard} measurements, spread ${res.spread} ms). It's saved for this device. Calibrate again if you switch between the speaker and headphones.</p>
+      <p>This device's sound delay is <b>${res.ms} ms</b> (${how}, ${res.heard} measurements, spread ${res.spread} ms). It's saved for this device. </p>
       <div class="cm-btns"><button class="pl-start" onclick="closeCalModal()">Let's play</button></div></div>`;
   } else {
     const why = res && res.error === 'mic' ? 'The microphone could not start. Allow microphone access for this site and try again.'
@@ -4505,7 +4502,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-04g';
+const APP_VERSION = '2026-12-04h';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
