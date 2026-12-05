@@ -3414,11 +3414,37 @@ function recTitle(t) {
   return { name: `${t.song}${t.range ? ` (bars ${t.range.join('–')})` : ''} – ${t.bpm} BPM – timing ${t.timing}, pitch ${t.pitch}% – ${d}`,
     text: `${t.song}${t.range ? `, bars ${t.range.join('–')}` : ''}\nTempo: ${t.bpm} BPM\nTiming: ${t.timing}/100\nPitch accuracy: ${t.pitch}%\nOverall: ${t.score}/100\nRecorded ${d}` };
 }
+// shared and downloaded takes are MP3, which plays everywhere (WhatsApp, iPhone, Android, any computer)
+let lameLoading = null;
+function loadLame() {
+  if (window.lamejs) return Promise.resolve();
+  if (!lameLoading) lameLoading = new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = /^https?:/.test(location.protocol) ? new URL('vendor/lame.min.js', location.href).href : 'https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js';
+    s.onload = res; s.onerror = () => { lameLoading = null; rej(new Error('mp3 encoder')); };
+    document.head.appendChild(s);
+  });
+  return lameLoading;
+}
+async function toMp3(blob) {
+  await loadLame();
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  let buf;
+  try { buf = await ctx.decodeAudioData(await blob.arrayBuffer()); } finally { try { ctx.close(); } catch {} }
+  const sr = buf.sampleRate, n = buf.length, ch = buf.numberOfChannels;
+  const mono = new Int16Array(n);
+  for (let i = 0; i < n; i++) { let v = 0; for (let c = 0; c < ch; c++) v += buf.getChannelData(c)[i]; v /= ch; mono[i] = Math.max(-32768, Math.min(32767, Math.round(v * 32767))); }
+  const enc = new lamejs.Mp3Encoder(1, sr, 128), out = [];
+  for (let i = 0; i < n; i += 1152) { const d = enc.encodeBuffer(mono.subarray(i, i + 1152)); if (d.length) out.push(new Uint8Array(d)); }
+  const end = enc.flush(); if (end.length) out.push(new Uint8Array(end));
+  return new Blob(out, { type: 'audio/mpeg' });
+}
 async function recFile(key) {
   const [b, t] = await Promise.all([recBlob(key), recMeta(key)]);
-  const ext = /mp4/.test(b.type) ? 'm4a' : 'webm';
   const info = recTitle(t);
-  return { file: new File([b], `${info.name.replace(/[\/:*?"<>|]/g, '-')}.${ext}`, { type: b.type }), info };
+  let data = b, ext = /mp4/.test(b.type) ? 'm4a' : 'webm';
+  try { showToast('Preparing the MP3…'); data = await toMp3(b); ext = 'mp3'; } catch (e) { console.warn('mp3', e); }
+  return { file: new File([data], `${info.name.replace(/[\/:*?"<>|]/g, '-')}.${ext}`, { type: data.type }), info };
 }
 function saveFileAs(file) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name;
@@ -4414,7 +4440,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-04a';
+const APP_VERSION = '2026-12-04b';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
