@@ -620,13 +620,21 @@
   .pl-tapsound { background: var(--accent); color: #111; border: none; border-radius: 28px; padding: 18px 28px; font-family: var(--font-mono); font-size: 14px; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
   .pl-count b { font-family: var(--font-display); font-size: 120px; line-height: 1; color: var(--accent); background: rgba(16,16,18,0.78); border-radius: 50%; width: 180px; height: 180px; display: flex; align-items: center; justify-content: center; }
   .pl-count small { position: absolute; margin-top: 150px; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
-  .cal-modal { position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,0.55); display: none; align-items: center; justify-content: center; padding: 16px; }
+  .cal-modal { position: fixed; inset: 0; z-index: 80; background: rgba(0,0,0,0.55); display: none; align-items: center; justify-content: center; padding: 16px; }
   .cal-modal.show { display: flex; }
   .cm-box { background: var(--bg); border: 1px solid var(--border2); border-radius: 16px; padding: 20px; max-width: 420px; width: 100%; max-height: 90vh; overflow-y: auto; font-size: 14px; line-height: 1.55; color: var(--text); }
   .cm-box p, .cm-box ol { margin: 0 0 10px; } .cm-box ol { padding-left: 20px; }
   .cm-title { font-family: var(--font-display); font-size: 24px; margin-bottom: 10px; }
   .cm-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
   .cm-count { font-family: var(--font-display); font-size: 64px; text-align: center; color: var(--accent); margin: 10px 0; }
+  .cm-choice { display: grid; gap: 10px; margin: 12px 0; }
+  .cm-choice button { text-align: left; background: var(--bg3); border: 1px solid var(--border2); border-radius: 12px; padding: 12px 14px; color: var(--text); font-family: var(--font-mono); cursor: pointer; }
+  .cm-choice button:hover { border-color: var(--accent); }
+  .cm-choice b { display: block; font-size: 15px; margin-bottom: 4px; color: var(--accent); }
+  .cm-choice span { font-size: 12px; color: var(--muted2); line-height: 1.5; }
+  .cm-beat { width: 54px; height: 54px; border-radius: 50%; margin: 6px auto 0; background: var(--bg3); border: 2px solid var(--accent); }
+  .cm-beat.hit { animation: cmHit .35s ease-out; }
+  @keyframes cmHit { 0% { background: var(--accent); transform: scale(1.18); } 100% { background: var(--bg3); transform: scale(1); } }
   .cm-dots { display: flex; justify-content: center; gap: 5px; margin-bottom: 10px; }
   .cm-dots i { width: 12px; height: 12px; border-radius: 50%; background: var(--bg3); border: 1px solid var(--border2); }
   .cm-dots i.on { background: var(--accent); border-color: var(--accent); }
@@ -835,6 +843,7 @@
 
     </aside>
 
+<div class="cal-modal" id="cal-modal"></div>
 <main>
   <header class="app-top" id="app-top">
     <button class="pl-icon" onclick="openDrawer()" aria-label="Menu"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
@@ -903,7 +912,6 @@
     </div>
     <input type="file" id="sheet-file" accept="application/pdf,.pdf,image/*,*/*" style="display:none" onchange="importSheet(this.files[0]); this.value=''">
 
-    <div class="cal-modal" id="cal-modal"></div>
     <div class="mic-hint" id="mic-hint" onclick="dismissMicHint()"><b>New:</b> tap the mic to have your timing scored ↗</div>
   </section>
 
@@ -3994,37 +4002,85 @@ function openCalModal() {
   if (metroRunning && strum.on) stopMusic(true);
   const m = document.getElementById('cal-modal');
   m.innerHTML = `<div class="cm-box">
-    <div class="cm-title">Timing coach</div>
-    <p>The microphone listens while you play and scores every bar: are you on the beat, ahead or behind?</p>
-    <p><b>First, a one-time calibration for this device.</b> Every phone, tablet and laptop (and every headset) adds its own small sound delay. Calibrating measures it so the scores are fair.</p>
-    <ol><li>Hold your guitar and sit where you normally practise.</li><li>Tap <b>Calibrate</b> and allow the microphone.</li><li>You'll hear 16 clicks. <b>Strum once on each click.</b> It takes about 10 seconds.</li></ol>
-    <div class="cm-btns"><button class="metro-tap" onclick="closeCalModal()">Not now</button><button class="pl-start" onclick="runCalModal()">Calibrate</button></div>
+    <div class="cm-title">Calibrate timing</div>
+    <p>Every device and headset adds a small sound delay. Calibrating measures it once, so your timing scores are fair.</p>
+    <div class="cm-choice">
+      <button onclick="runCalAuto()"><b>Automatic</b><span>Sound from the device's speaker. Put it down, stay quiet: it plays 8 clicks and listens to itself. Nothing to play.</span></button>
+      <button onclick="runCalModal()"><b>Play along</b><span>With headphones or AirPods (the microphone can't hear them). After a 4-beat count-in you strum along with 12 slow clicks.</span></button>
+    </div>
+    <div class="cm-btns"><button class="metro-tap" onclick="closeCalModal()">Not now</button></div>
   </div>`;
   m.classList.add('show');
+}
+function calDone(res, how) {
+  const m = document.getElementById('cal-modal');
+  if (res && res.ok) {
+    listen.auto = true; listenSave(); renderListen();
+    m.innerHTML = `<div class="cm-box"><div class="cm-title">Ready ✓</div>
+      <p>This device's sound delay is <b>${res.ms} ms</b> (${how}, ${res.heard} measurements, spread ${res.spread} ms). It's saved for this device. Calibrate again if you switch between the speaker and headphones.</p>
+      <div class="cm-btns"><button class="pl-start" onclick="closeCalModal()">Let's play</button></div></div>`;
+  } else {
+    const why = res && res.error === 'mic' ? 'The microphone could not start. Allow microphone access for this site and try again.'
+      : how === 'automatic' ? `The microphone heard only ${res ? res.heard : 0} of 8 clicks. Turn the volume up, make sure sound comes from the speaker (not headphones), and keep the room quiet.`
+      : `I heard only ${res ? res.heard : 0} strums. Play a little louder, closer to the device, along with each click.`;
+    m.innerHTML = `<div class="cm-box"><div class="cm-title">Let's try again</div><p>${why}</p>
+      <div class="cm-btns"><button class="metro-tap" onclick="closeCalModal()">Not now</button><button class="pl-start" onclick="openCalModal()">Try again</button></div></div>`;
+  }
+}
+// automatic: the app plays sharp clicks and finds them in the raw microphone signal (speaker → room → microphone)
+async function runCalAuto() {
+  const m = document.getElementById('cal-modal');
+  m.innerHTML = `<div class="cm-box"><div class="cm-title">Listening to itself…</div><p>Stay quiet for a few seconds.</p>
+    <div class="cm-dots" id="cm-dots">${'<i></i>'.repeat(8)}</div></div>`;
+  unlockAudio();
+  const hadMic = !!micProc;
+  if (!micProc) { await toggleListen(true); if (!micProc) return calDone({ ok: false, error: 'mic' }, 'automatic'); }
+  if (metroRunning) stopMetronome();
+  const ctx = getAudio(), n = 8, gap = 0.5, t0 = ctx.currentTime + 0.8, clicks = [];
+  // a 3 ms burst of noise: broadband and sharp, easy to time
+  const len = Math.round(ctx.sampleRate * 0.003), buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+  for (let i = 0; i < n; i++) {
+    const t = t0 + i * gap; clicks.push(t);
+    const src = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = 0.9;
+    src.buffer = buf; src.connect(g); g.connect(ctx.destination); src.start(t);
+    setTimeout(() => { const el = document.querySelectorAll('#cm-dots i')[i]; if (el) el.classList.add('on'); }, Math.max(0, (t - ctx.currentTime) * 1000));
+  }
+  // the same strum detector the coach uses while you play, so both measure the same way
+  lsCal = { onsets: [] };
+  await new Promise(r => setTimeout(r, Math.max(0, (clicks[n - 1] + 0.5 - ctx.currentTime) * 1000)));
+  const offs = [];
+  clicks.forEach(c => { const o = lsCal.onsets.filter(x => x > c && x < c + 0.4).sort((a, b) => a - b)[0]; if (o !== undefined) offs.push(o - c); });
+  lsCal = null;
+  if (!hadMic && !(metroRunning && strum.on)) toggleListen(false);
+  calDone(calResult(offs, 5), 'automatic');
+}
+function calResult(offs, need) {
+  if (offs.length < need) return { ok: false, heard: offs.length };
+  offs.sort((a, b) => a - b);
+  listen.latency = offs[Math.floor(offs.length / 2)];
+  listenSave(); renderListen();
+  const spread = Math.round((offs[Math.floor(offs.length * 0.75)] - offs[Math.floor(offs.length * 0.25)]) * 1000);
+  const st = document.getElementById('ls-status'); if (st) st.textContent = `Calibrated: ${Math.round(listen.latency * 1000)} ms device delay (spread ${spread} ms).`;
+  return { ok: true, ms: Math.round(listen.latency * 1000), heard: offs.length, spread };
 }
 function closeCalModal() { document.getElementById('cal-modal').classList.remove('show'); }
 async function runCalModal() {
   const m = document.getElementById('cal-modal');
-  m.innerHTML = `<div class="cm-box"><div class="cm-title">Strum on each click</div>
-    <div class="cm-count" id="cm-count">Get ready…</div><div class="cm-dots" id="cm-dots">${'<i></i>'.repeat(16)}</div>
-    <p class="sheet-status" id="cm-heard">Listening…</p></div>`;
-  const res = await calibrateListen((i, n, heard) => {
-    const c = document.getElementById('cm-count'); if (c) c.textContent = `${i} / ${n}`;
+  m.innerHTML = `<div class="cm-box"><div class="cm-title">Play along</div>
+    <p style="text-align:center">Don't wait for the number: feel the beat and strum <b>with</b> each click, like playing a song.</p>
+    <div class="cm-beat" id="cm-beat"></div>
+    <div class="cm-count" id="cm-count">Get ready</div><div class="cm-dots" id="cm-dots">${'<i></i>'.repeat(12)}</div>
+    <p class="sheet-status" id="cm-heard" style="text-align:center"></p></div>`;
+  const res = await calibrateListen((phase, i, n, heard) => {
+    const c = document.getElementById('cm-count'), bt = document.getElementById('cm-beat');
+    if (bt) { bt.classList.remove('hit'); void bt.offsetWidth; bt.classList.add('hit'); }
+    if (phase === 'count') { if (c) c.textContent = i; return; }
+    if (c) c.textContent = 'Strum';
     const d = document.querySelectorAll('#cm-dots i'); if (d[i - 1]) d[i - 1].classList.add('on');
     const h = document.getElementById('cm-heard'); if (h) h.textContent = `Heard ${heard} strum${heard === 1 ? '' : 's'}`;
   });
-  if (res && res.ok) {
-    listen.auto = true; listenSave(); renderListen();
-    m.innerHTML = `<div class="cm-box"><div class="cm-title">Ready ✓</div>
-      <p>This device's sound delay is <b>${res.ms} ms</b> (from ${res.heard} strums). It's saved, so you won't need to do this again here, unless you switch to Bluetooth headphones.</p>
-      <p>The microphone button is now on. Press <b>Start</b> and play: each bar gets a score, and the needle shows if you're ahead or behind.</p>
-      <div class="cm-btns"><button class="pl-start" onclick="closeCalModal()">Let's play</button></div></div>`;
-  } else {
-    const why = res && res.error === 'mic' ? 'The microphone could not start. Allow microphone access for this site (in the browser or device settings) and try again.'
-      : `I only heard ${res ? res.heard : 0} of 13 strums. Play a little louder, move closer to the device, and strum right on each click.`;
-    m.innerHTML = `<div class="cm-box"><div class="cm-title">Let's try again</div><p>${why}</p>
-      <div class="cm-btns"><button class="metro-tap" onclick="closeCalModal()">Not now</button><button class="pl-start" onclick="runCalModal()">Try again</button></div></div>`;
-  }
+  calDone(res, 'play along');
 }
 async function setListenAuto(on) {
   if (on && listen.latency === null) { document.getElementById('ls-on').checked = false; closeDrawer(); openCalModal(); return; }
@@ -4102,33 +4158,24 @@ async function calibrateListen(onTick) {
   const hadMic = !!micProc;
   if (!micProc) { await toggleListen(true); if (!micProc) return { ok: false, error: 'mic' }; }
   if (metroRunning) stopMetronome();
-  const ctx = getAudio(), n = 16, gap = 0.6;
-  const st = document.getElementById('ls-status');
-  const t0 = ctx.currentTime + 0.6, clicks = [];
-  for (let i = 0; i < n; i++) {
-    const t = t0 + i * gap; clicks.push(t); metroClick(t, 0, i % 4 === 0 ? 1 : 0.7, true);
-    if (onTick) setTimeout(() => onTick(i + 1, n, lsCal ? lsCal.onsets.length : 0), Math.max(0, (t - ctx.currentTime) * 1000));
+  const ctx = getAudio(), count = 4, n = 12, gap = 60 / 70;
+  const t0 = ctx.currentTime + 1.0, clicks = [];
+  for (let i = 0; i < count + n; i++) {
+    const t = t0 + i * gap, isCount = i < count;
+    metroClick(t, 0, isCount ? (i === 0 ? 1 : 0.8) : (((i - count) % 4) === 0 ? 1 : 0.75), true);
+    if (!isCount) clicks.push(t);
+    if (onTick) setTimeout(() => onTick(isCount ? 'count' : 'play', isCount ? i + 1 : i - count + 1, n, lsCal ? lsCal.onsets.length : 0), Math.max(0, (t - ctx.currentTime) * 1000));
   }
   lsCal = { onsets: [] };
-  st.textContent = 'Calibrating: strum once on every click (16 clicks)…';
-  await new Promise(r => setTimeout(r, (0.6 + n * gap + 0.6) * 1000));
+  await new Promise(r => setTimeout(r, (1.0 + (count + n) * gap + 0.6) * 1000));
   const offs = [];
-  clicks.slice(3).forEach(c => {
-    const o = lsCal.onsets.filter(x => x > c - 0.1 && x < c + 0.45).sort((a, b) => a - b)[0];
+  clicks.slice(2).forEach(c => {
+    const o = lsCal.onsets.filter(x => x > c - 0.15 && x < c + 0.45).sort((a, b) => Math.abs(a - c - 0.05) - Math.abs(b - c - 0.05))[0];
     if (o !== undefined) offs.push(o - c);
   });
   lsCal = null;
   if (!hadMic && !(metroRunning && strum.on)) toggleListen(false);      // the mic only stays on while playing
-  if (offs.length < 6) {
-    st.textContent = `Heard only ${offs.length} of 13 strums. Play a bit louder or move closer to the device, then calibrate again.`;
-    return { ok: false, heard: offs.length };
-  }
-  offs.sort((a, b) => a - b);
-  listen.latency = offs[Math.floor(offs.length / 2)];
-  const spread = Math.round((offs[Math.floor(offs.length * 0.75)] - offs[Math.floor(offs.length * 0.25)]) * 1000);
-  listenSave(); renderListen();
-  st.textContent = `Calibrated from ${offs.length} strums: ${Math.round(listen.latency * 1000)} ms device delay (spread ${spread} ms).`;
-  return { ok: true, ms: Math.round(listen.latency * 1000), heard: offs.length };
+  return calResult(offs, 6);
 }
 function setListenOpt(key, val) { listen[key] = val; listenSave(); }
 function setGoodMs(v) { listen.goodMs = +v; LS_GOOD = listen.goodMs / 1000; listenSave(); restoreMarks(); }
@@ -4458,7 +4505,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-04f';
+const APP_VERSION = '2026-12-04g';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
