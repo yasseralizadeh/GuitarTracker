@@ -435,6 +435,7 @@
   .sheet-mark.tuner.early .te, .sheet-mark.tuner.good .tg, .sheet-mark.tuner.late .tl { height: 13px; opacity: 1; filter: none; box-shadow: 0 0 0 1px rgba(255,255,255,.55); }
   .sheet-mark.tuner.early b { color: #ff8a8a; } .sheet-mark.tuner.good b { color: #8fe09b; } .sheet-mark.tuner.late b { color: #8cc0ff; } .sheet-mark.tuner.miss b { color: #bbb; }
   .sheet-mark.tuner small { font-size: 9px; opacity: .7; margin-left: -3px; }
+  .sheet-mark.tuner.rtl .tn { flex-direction: row-reverse; }      /* right-to-left sheets: early on the right, late on the left */
   .sheet-mark { position: absolute; transform: translate(-50%, -115%); padding: 1px 6px; border-radius: 9px; color: #111; font-family: var(--font-mono); font-size: 11px; line-height: 16px; white-space: nowrap; pointer-events: none; box-shadow: 0 1px 4px rgba(0,0,0,0.3); z-index: 2; }
   .sheet-mark b { font-weight: 700; } .sheet-mark i { font-style: normal; font-size: 9px; margin-left: 4px; opacity: 0.85; }
   .sheet-mark.miss { color: #fff; }
@@ -3916,7 +3917,7 @@ function renderBarMark(b) {
       const heard = chordBad ? Object.entries(b.wrong || {}).sort((a, c) => c[1] - a[1])[0] : null;
       // just the score and its colour; the details are in the tooltip and the right-hand panel
       const st = cls.replace(' far', '');
-      mk.className = 'sheet-mark tuner ' + st + (chordBad ? ' chordbad' : '');
+      mk.className = 'sheet-mark tuner ' + st + (strum.rtl ? ' rtl' : '') + (chordBad ? ' chordbad' : '');
       const num = st === 'miss' ? '—' : st === 'good' ? Math.abs(m) : (m < 0 ? '−' : '+') + Math.abs(m);
       mk.innerHTML = `<span class="tn"><i class="te"></i><i class="tg"></i><i class="tl"></i></span><b>${num}</b><small>ms</small>`;
       mk.title = barLabel(b) + (chordBad ? ` · sounded like ${heard ? heard[0] : 'another chord'}` : '');
@@ -3989,7 +3990,7 @@ function showResult() {
     <div class="r-nums"><span>Timing <b class="${scoreClass(song)}">${song}</b></span>` +
     (cp === null ? '' : `<span>Pitch <b class="${scoreClass(cp)}">${cp}%</b></span>`) +
     `<span>Heard <b>${t.hits}/${t.n}</b></span></div>
-    ${bestLine}<div>Last run at ${metro.bpm} BPM · ${drift}${top ? ` · wrong chords/notes sounded like ${top}` : ''}${cp === null && !listen.muteGuitar ? ' · the pitch check needs “mute the app guitar” on' : ''}</div>`;
+    ${bestLine}<div>Last run at ${metro.bpm} BPM${btOn() ? ` (AirPods +${listen.btMs ?? 180} ms)` : ''} · ${drift}${top ? ` · wrong chords/notes sounded like ${top}` : ''}${cp === null && !listen.muteGuitar ? ' · the pitch check needs “mute the app guitar” on' : ''}</div>`;
   el.className = 'pl-result show';
 }
 function hideResult() { const el = document.getElementById('pl-result'); if (el) el.className = 'pl-result'; }
@@ -4583,7 +4584,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-04k';
+const APP_VERSION = '2026-12-04l';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
