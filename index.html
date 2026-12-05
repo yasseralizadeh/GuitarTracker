@@ -112,6 +112,24 @@
   body.perf-pinned .perf { box-shadow: none; }
   .perf-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
   .perf-head .rail-pin { margin: 0; }
+  .pf-today { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 4px; }
+  .pf-today > div { background: var(--bg3); border-radius: 10px; padding: 9px 10px; }
+  .pf-today span { display: block; font-size: 11px; color: var(--muted2); }
+  .pf-today b { display: block; font-family: var(--font-mono); font-size: 24px; color: var(--text); margin: 2px 0; }
+  .pf-today small { font-size: 11px; } .pf-up { color: var(--green); } .pf-down { color: #e08a5a; } .pf-same { color: var(--muted2); }
+  .pf-days .pf-t { font-size: 10px; fill: var(--muted2); font-family: var(--font-mono); }
+  .pf-days .pf-v { font-size: 11px; fill: var(--text); font-family: var(--font-mono); }
+  .pf-days .pf-grid { stroke: var(--border); }
+  .pf-ladder { display: flex; gap: 6px; align-items: flex-end; margin: 6px 0; }
+  .pl-step { flex: 1; text-align: center; }
+  .pl-step i { display: flex; align-items: center; justify-content: center; border-radius: 6px; font-style: normal; font-size: 11px; color: var(--muted2); border: 1px solid var(--border2); }
+  .pl-step.done i { background: rgba(95,191,111,.18); border-color: rgba(95,191,111,.5); color: var(--green); font-size: 14px; }
+  .pl-step.now i { border: 1.5px solid var(--accent); color: var(--accent); }
+  .pl-step.next i { border-style: dashed; }
+  .pl-step span { display: block; font-family: var(--font-mono); font-size: 12px; margin-top: 3px; color: var(--text); }
+  .pl-step.next span { color: var(--muted2); }
+  .pf-fix { display: flex; justify-content: space-between; gap: 8px; width: 100%; background: none; border: 0; border-bottom: 1px dashed var(--border); padding: 7px 0; color: var(--text); font-family: var(--font-mono); font-size: 12px; cursor: pointer; text-align: left; }
+  .pf-fix small { color: var(--muted2); } .pf-fix:hover span { color: var(--accent); }
   .perf h4 { font-family: var(--font-display); font-weight: 400; font-size: 20px; margin: 4px 0 10px; }
   .perf .pf-sec { border-top: 1px solid var(--border); padding: 10px 0; }
   .perf .pf-nums { display: flex; gap: 16px; flex-wrap: wrap; font-size: 11px; color: var(--muted2); }
@@ -714,7 +732,7 @@
           <span class="input-label" style="margin:0">BPM</span>
         </div>
         <div class="metro-opt" style="border-top:none;padding-top:0">
-          <div>Speed up when I play it well<small>Each song keeps its own tempo. After a full run (or a full Bars range) with timing and pitch both 90 or more, it goes up 5 BPM.</small></div>
+          <div>Speed up when I play it well<small>Each song keeps its own tempo. After a full run (or a full Bars range) that's on time (average within your on-time window) with pitch 90% or more, it goes up 5 BPM.</small></div>
           <label class="sw"><input type="checkbox" id="dr-autofaster" onchange="setAutoFaster(this.checked)"><span class="sw-track"></span><span class="sw-thumb"></span></label>
         </div>
         <div class="metro-row">
@@ -1852,16 +1870,22 @@ function runCoverage(loop) {
   for (let i = a; i <= z; i++) if (barHasEvents(i) && !covered.has(i)) return 'partial';
   return loop ? 'range' : 'full';
 }
-const FASTER_AT = 90, FASTER_BY = 5;
+const PITCH_GOAL = 90, FASTER_BY = 5;
+// the one rule for "you've got this tempo": strums average within the on-time window, at least 80% heard, pitch 90%+
+function passesRule(absMs, heard, total, pitch) {
+  return absMs !== null && absMs !== undefined && pitch !== null && pitch !== undefined && total > 0 &&
+    heard / total >= 0.8 && absMs <= (listen.goodMs || 30) && pitch >= PITCH_GOAL;
+}
 function maybeSpeedUp() {
   if (!autoFaster || !sheetFollowOk()) return;
-  const t = songScore(), p = chordPct();
-  if (t === null || p === null || t < FASTER_AT || p < FASTER_AT) return;
+  const t = coachTotals(), p = chordPct();
+  const absMs = t.hits ? Math.round(t.abs / t.hits * 1000) : null;
+  if (!passesRule(absMs, t.hits, t.n, p)) return;
   if (runCoverage(loopRange) === 'partial') return;
   const from = metro.bpm;
   setTimeout(() => {
     setBpm(from + FASTER_BY);
-    showToast(`Timing ${t} and pitch ${p}%: tempo up to ${metro.bpm} BPM for the next run`);
+    showToast(`${absMs} ms off the beat and pitch ${p}%: tempo up to ${metro.bpm} BPM for the next run`);
   }, 3200);
 }
 function adjustBpm(d) { setBpm(metro.bpm + d); }
@@ -4304,6 +4328,7 @@ function runEnd() {
   const d = new Date(seg.t0);
   const run = { id: 'run_' + seg.t0, kind: 'run', date: testMode ? viewDateStr() : dateStr(d), start: d.toISOString(),
                 dur, song: seg.song, bpm: seg.bpm, sig: seg.sig, bars, coach };
+  if (coach && sheetFollowOk()) { try { run.full = runCoverage(null) === 'full'; if (loopRange) run.range = [loopRange.a + 1, loopRange.b + 1]; } catch {} }
   if (testMode) run.test = true;
   runs.push(run);
   runsSave();
@@ -4406,64 +4431,95 @@ function jumpToBar(i) {
 function renderPerf() {
   const box = document.getElementById('perf-body');
   if (!box || currentScreen !== 'play') return;
-  if (!recIndex) recLoadIndex().then(() => renderPerf()).catch(() => {});
   const song = songName();
-  const rs = runs.filter(r => r.song === song && (!r.test || testMode)).sort((a, b) => a.start < b.start ? -1 : 1);
+  const rs = runs.filter(r => r.song === song && r.coach && (!r.test || testMode)).sort((a, b) => a.start < b.start ? -1 : 1);
   let h = `<h4>${esc(song)}</h4>`;
-  // last run: scores and the bars to work on
+  // per day: average distance from the beat (ms, weighted by strums heard), pitch % (weighted by checks), top tempo
+  const days = new Map();
+  rs.forEach(r => {
+    const d = days.get(r.date) || { date: r.date, msW: 0, ms: 0, pW: 0, p: 0, bpm: 0 }; days.set(r.date, d);
+    if (typeof r.coach.absMs === 'number' && r.coach.heard) { d.ms += r.coach.absMs * r.coach.heard; d.msW += r.coach.heard; }
+    if (typeof r.coach.chordPct === 'number') { const w = r.coach.chordN || 1; d.p += r.coach.chordPct * w; d.pW += w; }
+    d.bpm = Math.max(d.bpm, r.bpm);
+  });
+  const dl = [...days.values()].sort((a, b) => a.date < b.date ? -1 : 1).map(d => ({ date: d.date, bpm: d.bpm, ms: d.msW ? Math.round(d.ms / d.msW) : null, p: d.pW ? Math.round(d.p / d.pW) : null }));
+  if (!dl.length) {
+    box.innerHTML = h + `<div class="pf-sec sheet-status">Play this song with the microphone on. Each day you'll see your timing (milliseconds off the beat), pitch, and tempo here.</div>`;
+    return;
+  }
+  // today (or the latest day) against the day before it
+  const cur = dl[dl.length - 1], prev = dl.length > 1 ? dl[dl.length - 2] : null;
+  const isToday = cur.date === dateStr(new Date());
+  const delta = (a, b, lowerBetter, unit) => {
+    if (a === null || b === null || a === b) return `<small class="pf-same">${a === b && a !== null ? 'same as last time' : ''}</small>`;
+    const better = lowerBetter ? a < b : a > b, n = Math.abs(a - b);
+    return `<small class="${better ? 'pf-up' : 'pf-down'}">${better ? '▲' : '▼'} ${n}${unit} ${better ? (lowerBetter ? 'tighter' : 'better') : (lowerBetter ? 'looser' : 'lower')} than last time</small>`;
+  };
+  h += `<div class="pf-today">
+    <div><span>Timing ${isToday ? 'today' : prettyDate(cur.date)}</span><b>${cur.ms === null ? '—' : cur.ms + ' ms'}</b>${prev ? delta(cur.ms, prev.ms, true, ' ms') : ''}</div>
+    <div><span>Pitch ${isToday ? 'today' : prettyDate(cur.date)}</span><b>${cur.p === null ? '—' : cur.p + '%'}</b>${prev ? delta(cur.p, prev.p, false, ' points') : ''}</div></div>`;
+  // progress by day: three small charts on the same days
+  const last = dl.slice(-14);
+  h += `<div class="pf-sec"><div class="label">Progress by day</div>${dayCharts(last)}</div>`;
+  // tempo ladder
+  const maxTotal = Math.max(...rs.map(r => r.coach.total || 0));
+  const passed = new Set(rs.filter(r => (r.full === true || (r.full === undefined && !r.range && (r.coach.total || 0) >= maxTotal * 0.8)) &&
+    passesRule(r.coach.absMs, r.coach.heard || 0, r.coach.total || 0, r.coach.chordPct)).map(r => r.bpm));
+  const tempos = [...new Set(rs.map(r => r.bpm).concat([metro.bpm]))].sort((a, b) => a - b).slice(-5);
+  const next = Math.max(...tempos) + FASTER_BY;
+  const steps = tempos.concat([next]);
+  h += `<div class="pf-sec"><div class="label">Tempo ladder</div><div class="pf-ladder">` + steps.map((t, i) => {
+    const kind = t === next ? 'next' : passed.has(t) ? 'done' : t === metro.bpm ? 'now' : 'tried';
+    const lbl = kind === 'done' ? '✓' : kind === 'now' ? 'now' : kind === 'next' ? 'next' : '';
+    return `<div class="pl-step ${kind}"><i style="height:${20 + i * 7}px">${lbl}</i><span>${t}</span></div>`;
+  }).join('') + `</div><div class="sheet-status">A tempo is ticked after one full run that's on time (average within ±${listen.goodMs || 30} ms) with pitch ${PITCH_GOAL}%+. ${autoFaster ? 'The app then moves you up 5 BPM.' : ''}</div></div>`;
+  // fix these next (last run)
   const lm = lastMarks && lastMarks.tab === activeTab ? lastMarks : null;
   if (lm && lm.bars.length) {
-    let n = 0, hits = 0, sum = 0, pts = 0, chk = 0, chOk = 0;
-    lm.bars.forEach(b => { n += b.n; hits += b.hits; sum += b.sum; pts += b.pts; chk += b.chk || 0; chOk += b.chOk || 0; });
-    const tm = n ? Math.round(pts / n) : null, cp = chk >= 3 ? Math.round(chOk / chk * 100) : null;
-    const mm = hits ? Math.round(sum / hits * 1000) : 0;
-    h += `<div class="pf-sec"><div class="label">Last run · ${lm.bpm} BPM</div><div class="pf-nums">
-      <span>Timing<b class="${scoreClass(tm)}">${tm}</b></span>${cp === null ? '' : `<span>Pitch<b class="${scoreClass(cp)}">${cp}%</b></span>`}
-      <span>Drift<b>${Math.abs(mm) <= LS_GOOD * 1000 ? 'on beat' : (mm < 0 ? '−' : '+') + Math.abs(mm) + 'ms'}</b></span></div>`;
-    const nb = sheetBars.length || 1;
-    const per = new Map();     // sheet bar → worst pass
-    lm.bars.forEach(b => { const i = b.bar % nb, sc = barScore(b), cr = b.chk ? b.chOk / b.chk : 1, q = per.get(i); if (!q || sc + cr * 50 < q.sc + q.cr * 50) per.set(i, { i, b, sc, cr }); });
-    const spots = [...per.values()].filter(x => x.sc < 85 || x.cr < 0.6).sort((a, b) => (a.sc + a.cr * 50) - (b.sc + b.cr * 50)).slice(0, 8);
-    h += spots.length ? `<div class="label" style="margin-top:12px">Work on these bars</div>` + spots.map(x => {
-      const b = x.b, m = b.hits ? Math.round(b.sum / b.hits * 1000) : null;
-      const t = !b.hits ? 'not heard' : Math.abs(m) <= LS_GOOD * 1000 ? 'on time' : `${Math.abs(m)}ms ${m < 0 ? 'early' : 'late'}`;
-      const heard = Object.entries(b.wrong || {}).sort((a, c) => c[1] - a[1])[0];
-      const sb = sheetBars[x.i], isTab = sb && sb.tabOnly;
-      const ch = b.chk ? (x.cr < 0.6 ? (isTab ? ` · wrong notes (heard ${heard ? heard[0] : '?'})` : ` · ${sb ? sb.chord : 'chord'} sounded like ${heard ? heard[0] : '?'}`) : (isTab ? ' · notes ok' : ' · chord ok')) : '';
-      return `<button class="pf-spot" onclick="jumpToBar(${x.i})" title="Start from this bar"><i class="${scoreClass(x.sc)}">${x.sc}</i><span>Bar ${x.i + 1}${sheetBars[x.i] ? ' · ' + esc(sheetBars[x.i].chord) : ''}<br><small>${t}${ch}</small></span></button>`;
-    }).join('') : '<div class="sheet-status" style="margin-top:8px">Every bar was on time.</div>';
-    h += `<div class="sheet-status" style="margin-top:6px">The marks stay on the sheet until you press Start. Tap a bar here to start from it.</div></div>`;
-  } else {
-    h += `<div class="pf-sec sheet-status">Play with the microphone on and this shows your timing and chord scores, and the bars to work on.</div>`;
+    const nb = sheetBars.length || 1, per = new Map();
+    lm.bars.forEach(b => {
+      const i = b.bar % nb, m = b.hits ? Math.round(b.sum / b.hits * 1000) : null, cr = b.chk ? b.chOk / b.chk : 1;
+      const bad = (b.hits / Math.max(1, b.n) < 0.5 ? 400 : Math.abs(m || 0)) + (cr < 0.5 ? 120 : 0);
+      const q = per.get(i); if (!q || bad > q.bad) per.set(i, { i, b, m, cr, bad });
+    });
+    const spots = [...per.values()].filter(x => x.bad > (listen.goodMs || 30)).sort((a, b) => b.bad - a.bad).slice(0, 3);
+    h += `<div class="pf-sec"><div class="label">Fix these next · last run</div>` + (spots.length ? spots.map(x => {
+      const sb = sheetBars[x.i], heard = Object.entries(x.b.wrong || {}).sort((a, c) => c[1] - a[1])[0];
+      const why = x.b.hits / Math.max(1, x.b.n) < 0.5 ? 'not heard'
+        : x.cr < 0.5 ? (sb && sb.tabOnly ? `wrong notes${heard ? ' (heard ' + heard[0] + ')' : ''}` : `sounded like ${heard ? heard[0] : 'another chord'}`)
+        : `${Math.abs(x.m)} ms ${x.m < 0 ? 'early' : 'late'}`;
+      return `<button class="pf-fix" onclick="jumpToBar(${x.i})" title="Start from this bar"><span>Bar ${x.i + 1}${sb && !sb.tabOnly ? ' · ' + esc(sb.chord) : sb && sb.tabOnly ? ' · melody' : ''}</span><small>${why}</small></button>`;
+    }).join('') : '<div class="sheet-status">Every bar was on time.</div>') + `</div>`;
   }
-  // all-time bests
-  const pb = personalBests(song);
-  if (pb.timing || pb.pitch || pb.take) {
-    h += `<div class="pf-sec"><div class="label">Best ever</div><div class="pf-nums">
-      <span>Timing<b class="${scoreClass(pb.timing ? pb.timing.v : null)}">${pb.timing ? pb.timing.v : '—'}</b>${pb.timing ? pb.timing.bpm + ' BPM' : ''}</span>
-      <span>Pitch<b class="${scoreClass(pb.pitch ? pb.pitch.v : null)}">${pb.pitch ? pb.pitch.v + '%' : '—'}</b>${pb.pitch ? pb.pitch.bpm + ' BPM' : ''}</span>
-      <span>Closest to the beat<b>${pb.tight ? '±' + pb.tight.v + 'ms' : '—'}</b>${pb.tight ? pb.tight.bpm + ' BPM' : ''}</span>
-      ${pb.take ? `<span>Best take<b class="${scoreClass(pb.take.score)}">${pb.take.score}</b>${pb.take.bpm} BPM</span>` : ''}</div></div>`;
-  }
-  // time spent
-  if (rs.length) {
-    const today = dateStr(new Date());
-    const tToday = rs.filter(r => r.date === today).reduce((a, r) => a + r.dur, 0), tAll = rs.reduce((a, r) => a + r.dur, 0);
-    const days = new Set(rs.map(r => r.date)).size;
-    h += `<div class="pf-sec"><div class="label">Time on this song</div><div class="pf-nums">
-      <span>Today<b>${fmtMin(tToday)}</b></span><span>Total<b>${fmtMin(tAll)}</b></span><span>Runs<b>${rs.length}</b></span><span>Days<b>${days}</b></span></div></div>`;
-    // by tempo
-    const by = new Map(); rs.forEach(r => { if (!by.has(r.bpm)) by.set(r.bpm, []); by.get(r.bpm).push(r); });
-    const rows = [...by.entries()].sort((a, b) => b[0] - a[0]).map(([bpm, g]) => {
-      const c = g.filter(r => r.coach), cc = g.filter(r => r.coach && typeof r.coach.chordPct === 'number');
-      const tm = c.length ? Math.round(c.reduce((a, r) => a + r.coach.score, 0) / c.length) : null;
-      const cp = cc.length ? Math.round(cc.reduce((a, r) => a + r.coach.chordPct, 0) / cc.length) : null;
-      return `<tr><td><b>${bpm}</b></td><td>${g.length}</td><td>${fmtMin(g.reduce((a, r) => a + r.dur, 0))}</td><td>${tm === null ? '—' : tm}</td><td>${cp === null ? '—' : cp + '%'}</td></tr>`;
-    }).join('');
-    h += `<div class="pf-sec"><div class="label">By tempo</div><table class="song-table"><thead><tr><th>BPM</th><th>Runs</th><th>Time</th><th>Timing</th><th>Pitch</th></tr></thead><tbody>${rows}</tbody></table>
-      ${accuracyChart(rs)}</div>`;
-  } else h += `<div class="pf-sec sheet-status">No runs of this song saved yet. Runs of 10 seconds or more are logged.</div>`;
   box.innerHTML = h;
+}
+function prettyDate(d) { return new Date(d + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); }
+// three small line charts sharing the days: tempo, timing (ms off, drawn so up = tighter), pitch %
+function dayCharts(dl) {
+  const W = 320, L = 8, R = 48, rowH = 56, gap = 16, n = dl.length;
+  const x = i => n === 1 ? (L + W - R) / 2 : L + i * (W - L - R) / (n - 1);
+  const row = (k, vals, color, label, unit, invert, top) => {
+    const v = vals.filter(a => a !== null);
+    if (!v.length) return `<text x="${L}" y="${top + 14}" class="pf-t">${label}: no data yet</text>`;
+    let lo = Math.min(...v), hi = Math.max(...v); if (hi - lo < 5) { lo -= 3; hi += 3; }
+    const y = a => { const f = (a - lo) / (hi - lo); return top + 18 + (invert ? f : 1 - f) * (rowH - 26); };
+    const pts = vals.map((a, i) => a === null ? null : [x(i), y(a), a]).filter(Boolean);
+    const lastP = pts[pts.length - 1], firstP = pts[0];
+    return `<text x="${L}" y="${top + 10}" class="pf-t">${label}</text>
+      <line x1="${L}" x2="${W - R + 4}" y1="${top + rowH - 4}" y2="${top + rowH - 4}" class="pf-grid"/>
+      ${pts.length > 1 ? `<polyline points="${pts.map(p => p[0] + ',' + p[1]).join(' ')}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>` : ''}
+      ${pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="3.2" fill="${color}"><title>${p[2]}${unit}</title></circle>`).join('')}
+      <text x="${lastP[0] + 7}" y="${lastP[1] + 4}" class="pf-v">${lastP[2]}${unit}</text>
+      ${pts.length > 1 ? `<text x="${firstP[0]}" y="${firstP[1] - 6}" class="pf-t" text-anchor="start">${firstP[2]}</text>` : ''}`;
+  };
+  const H = rowH * 3 + gap * 2 + 16;
+  return `<svg class="pf-days" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Tempo, timing and pitch by day">
+    ${row('bpm', dl.map(d => d.bpm), '#9a9a9a', 'Tempo (BPM)', '', false, 0)}
+    ${row('ms', dl.map(d => d.ms), '#5a9be0', 'Timing (ms off the beat, up = tighter)', ' ms', true, rowH + gap)}
+    ${row('p', dl.map(d => d.p), '#e0a03a', 'Pitch (%)', '%', false, (rowH + gap) * 2)}
+    <text x="${x(0)}" y="${H - 2}" class="pf-t" text-anchor="${n === 1 ? 'middle' : 'start'}">${prettyDate(dl[0].date)}</text>
+    ${n > 1 ? `<text x="${x(n - 1)}" y="${H - 2}" class="pf-t" text-anchor="end">${dl[n - 1].date === dateStr(new Date()) ? 'Today' : prettyDate(dl[n - 1].date)}</text>` : ''}
+  </svg>`;
 }
 
 // how well the song is played at each tempo: timing score and chord accuracy (both 0–100), one point per BPM
@@ -4522,7 +4578,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-04i';
+const APP_VERSION = '2026-12-04j';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
