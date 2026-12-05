@@ -3386,7 +3386,7 @@ async function renderRecordings() {
     const t = all[k];
     return `<div class="rec-row" style="flex-wrap:wrap"><div class="rr-name"><b>${esc(t.song)}${t.range ? ` · bars ${t.range.join('–')}` : ''}</b>
       <small>${t.score} (timing ${t.timing} · pitch ${t.pitch}%) · ${t.bpm} BPM · ${fmtMin(t.dur || 0)} · ${new Date(t.date).toLocaleDateString()}${t.local ? ' · on this device' : ''}</small></div>
-      <button onclick="recPlay(${i}, '${encodeURIComponent(k)}')">▶ Play</button><button onclick="recDownload('${encodeURIComponent(k)}')">⬇</button>
+      <button onclick="recPlay(${i}, '${encodeURIComponent(k)}')">▶ Play</button><button onclick="recShare('${encodeURIComponent(k)}')" title="Send with its scores">Share</button><button onclick="recDownload('${encodeURIComponent(k)}')" title="Download">⬇</button>
       <div id="rec-audio-${i}" style="width:100%"></div></div>`;
   }).join('');
 }
@@ -3404,13 +3404,44 @@ async function recPlay(i, k) {
   try { const b = await recBlob(key); box.innerHTML = ''; const a = document.createElement('audio'); a.controls = true; a.src = URL.createObjectURL(b); box.appendChild(a); a.play().catch(() => {}); }
   catch { box.innerHTML = '<div class="sheet-status">Couldn’t load this take.</div>'; }
 }
+// the take's details, for the file name and the message that goes with it
+async function recMeta(key) {
+  const local = await recLocalAll();
+  return local[key] ? local[key].take : (await recLoadIndex())[key];
+}
+function recTitle(t) {
+  const d = new Date(t.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  return { name: `${t.song}${t.range ? ` (bars ${t.range.join('–')})` : ''} – ${t.bpm} BPM – timing ${t.timing}, pitch ${t.pitch}% – ${d}`,
+    text: `${t.song}${t.range ? `, bars ${t.range.join('–')}` : ''}\nTempo: ${t.bpm} BPM\nTiming: ${t.timing}/100\nPitch accuracy: ${t.pitch}%\nOverall: ${t.score}/100\nRecorded ${d}` };
+}
+async function recFile(key) {
+  const [b, t] = await Promise.all([recBlob(key), recMeta(key)]);
+  const ext = /mp4/.test(b.type) ? 'm4a' : 'webm';
+  const info = recTitle(t);
+  return { file: new File([b], `${info.name.replace(/[\/:*?"<>|]/g, '-')}.${ext}`, { type: b.type }), info };
+}
+function saveFileAs(file) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+}
 async function recDownload(k) {
-  const key = decodeURIComponent(k);
   try {
-    const b = await recBlob(key); const t = key.split('|');
-    const a = document.createElement('a'); a.href = URL.createObjectURL(b);
-    a.download = `${t[0]}${t[1] === 'full' ? '' : ' bars ' + t[1]} best.${/mp4/.test(b.type) ? 'm4a' : 'webm'}`; a.click();
+    const { file } = await recFile(decodeURIComponent(k));
+    saveFileAs(file);
   } catch { showToast('Couldn’t download this take'); }
+}
+async function recShare(k) {
+  try {
+    const { file, info } = await recFile(decodeURIComponent(k));
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: info.name, text: info.text });
+      return;
+    }
+    // no share sheet here (e.g. desktop Chrome): download it and copy the details for the message
+    saveFileAs(file);
+    try { await navigator.clipboard.writeText(info.text); showToast('Downloaded. The scores are copied: paste them in your message.'); }
+    catch { showToast('Downloaded. The scores are in the file name.'); }
+  } catch (e) { if (e && e.name !== 'AbortError') showToast('Couldn’t share this take'); }
 }
 
 // ── practice only a range of bars: pick the first and last bar; playback loops over them ──
@@ -4383,7 +4414,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-03l';
+const APP_VERSION = '2026-12-04a';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
