@@ -4451,7 +4451,8 @@ function renderPerf() {
   });
   const dl = [...days.values()].sort((a, b) => a.date < b.date ? -1 : 1).map(d => ({ date: d.date, bpm: d.bpm, ms: d.msW ? Math.round(d.ms / d.msW) : null, p: d.pW ? Math.round(d.p / d.pW) : null }));
   if (!dl.length) {
-    box.innerHTML = h + `<div class="pf-sec sheet-status">Play this song with the microphone on. Each day you'll see your timing (milliseconds off the beat), pitch, and tempo here.</div>`;
+    box.innerHTML = h + `<div class="pf-sec sheet-status">Play this song with the microphone on. Each day you'll see your timing (milliseconds off the beat), pitch, and tempo here.</div><div class="pf-sec" id="pf-takes"></div>`;
+    renderPerfTakes(song);
     return;
   }
   // today (or the latest day) against the day before it
@@ -4480,6 +4481,8 @@ function renderPerf() {
     const lbl = kind === 'done' ? '✓' : kind === 'now' ? 'now' : kind === 'next' ? 'next' : '';
     return `<div class="pl-step ${kind}"><i style="height:${20 + i * 7}px">${lbl}</i><span>${t}</span></div>`;
   }).join('') + `</div><div class="sheet-status">A tempo is ticked after one full run that's on time (average within ±${listen.goodMs || 30} ms) with pitch ${PITCH_GOAL}%+. ${autoFaster ? 'The app then moves you up 5 BPM.' : ''}</div></div>`;
+  // best recorded take(s) of this song: play or share right here
+  h += `<div class="pf-sec" id="pf-takes"></div>`;
   // fix these next (last run)
   const lm = lastMarks && lastMarks.tab === activeTab ? lastMarks : null;
   if (lm && lm.bars.length) {
@@ -4499,6 +4502,22 @@ function renderPerf() {
     }).join('') : '<div class="sheet-status">Every bar was on time.</div>') + `</div>`;
   }
   box.innerHTML = h;
+  renderPerfTakes(song);
+}
+async function renderPerfTakes(song) {
+  const box = document.getElementById('pf-takes'); if (!box) return;
+  let idx = {}; try { idx = await recLoadIndex(); } catch {}
+  const local = await recLocalAll();
+  const all = Object.assign({}, idx); Object.keys(local).forEach(k => { all[k] = Object.assign({}, local[k].take, { local: true }); });
+  const keys = Object.keys(all).filter(k => all[k].song === song).sort((a, b) => (all[a].range ? 1 : 0) - (all[b].range ? 1 : 0));
+  if (!keys.length) { box.innerHTML = `<div class="label">Best take</div><div class="sheet-status">${keepBest ? 'None kept yet. A full run (or a full Bars range) with the mic on is recorded and kept if it’s your best.' : 'Turn on ● Best at the top to keep your best recording of this song.'}</div>`; return; }
+  box.innerHTML = `<div class="label">Best take${keys.length > 1 ? 's' : ''}</div>` + keys.slice(0, 4).map((k, i) => {
+    const t = all[k];
+    return `<div class="rec-row" style="flex-wrap:wrap"><div class="rr-name"><span style="font-size:13px">${t.range ? 'Bars ' + t.range.join('–') : 'Whole song'}</span>
+      <small>${t.bpm} BPM · pitch ${t.pitch}% · ${new Date(t.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}${t.local ? ' · on this device' : ''}</small></div>
+      <button onclick="recPlay('p${i}', '${encodeURIComponent(k)}')">▶</button><button onclick="recShare('${encodeURIComponent(k)}')">Share</button>
+      <div id="rec-audio-p${i}" style="width:100%"></div></div>`;
+  }).join('');
 }
 function prettyDate(d) { return new Date(d + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); }
 // three small line charts sharing the days: tempo, timing (ms off, drawn so up = tighter), pitch %
@@ -4585,7 +4604,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-04n';
+const APP_VERSION = '2026-12-04o';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];

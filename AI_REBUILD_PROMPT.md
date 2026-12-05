@@ -881,3 +881,4 @@ const url = `https://raw.githubusercontent.com/${cfg.repo}/main/data/sessions.js
 - 2026-12-04l: in right-to-left sheets the tuner badge's bars run right-to-left (early on the right, late on the left). The result card says when an AirPods amount was added.
 - 2026-12-04m: the follow-scroll only looks ahead to the next page when the next played bar is really further on (not a repeat of the same line, nor the song starting over).
 - 2026-12-04n: sheets imported before repeat marks were read get them found once when opened (`findRepeatsLater`: re-reads the stored page images + text, saves bars with `row`/`rep`, toast).
+- 2026-12-04o: the right panel has a **Best take** section again (`renderPerfTakes`: this song's kept takes, whole song first, with ▶ and Share).
