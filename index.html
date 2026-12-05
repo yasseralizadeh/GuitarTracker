@@ -754,6 +754,14 @@
             <div>On time means within<small>A bar is green when its strums average within this many milliseconds of the beat.</small></div>
             <select id="ls-goodms" onchange="setGoodMs(this.value)" style="width:auto"><option value="20">±20 ms</option><option value="30">±30 ms</option><option value="50">±50 ms</option></select>
           </div>
+          <div class="metro-opt" style="display:block">
+            <div>Using AirPods<small>The microphone can't measure AirPods' own delay, so this amount is added to the calibration while you use them. If bars still lean late (blue) when you feel on the beat, add more; if they lean early (red), take some off.</small></div>
+            <div style="display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap">
+              <select id="ls-bt" onchange="setBt(this.value)" style="width:auto"><option value="auto">Automatic (when AirPods are detected)</option><option value="on">Always (I'm using AirPods)</option><option value="off">Never</option></select>
+              <button class="sig-step" onclick="nudgeBt(-10)">&minus;10</button><b id="ls-btms" style="min-width:56px;text-align:center">180 ms</b><button class="sig-step" onclick="nudgeBt(10)">+10</button>
+              <span class="sheet-status" id="ls-btstate"></span>
+            </div>
+          </div>
           <div class="metro-opt">
             <div>Metronome in my headphones while recording<small>With ● Best on, the click keeps playing. Automatic when the browser reports AirPods/headphones as the sound output (Chrome does; Safari doesn't, so switch this on there). Not for speakers: the microphone would record it.</small></div>
             <label class="sw"><input type="checkbox" id="ls-recclick" onchange="setListenOpt('recClick', this.checked)"><span class="sw-track"></span><span class="sw-thumb"></span></label>
@@ -3219,7 +3227,7 @@ function rowOf(i) {
 // Each save makes a fresh commit with no history, so replaced takes don't pile up in the repo.
 let keepBest = localStorage.getItem('gp_keepbest') === '1';
 // sound going to headphones/AirPods: the microphone can't hear the click, so it keeps playing while recording
-let headphonesOut = false;
+var headphonesOut = false;
 const HEADPHONES = /airpods|headphone|bluetooth|buds|beats|earphone|headset/i;
 async function checkHeadphones() {
   try {
@@ -3582,6 +3590,7 @@ function listenLoad() {
     if (typeof s.muteGuitar === 'boolean') listen.muteGuitar = s.muteGuitar;
     listen.recClick = !!s.recClick; listen.micId = s.micId || '';
     listen.goodMs = [20, 30, 50].includes(s.goodMs) ? s.goodMs : 30; LS_GOOD = listen.goodMs / 1000;
+    listen.bt = ['auto', 'on', 'off'].includes(s.bt) ? s.bt : 'auto'; listen.btMs = typeof s.btMs === 'number' ? s.btMs : 180;
     if (typeof s.auto === 'boolean') listen.auto = s.auto;
     if (listen.latency === null) listen.auto = false;
   } catch {}
@@ -3590,7 +3599,7 @@ function listenLoad() {
   const gm = document.getElementById('ls-goodms'); if (gm) gm.value = String(listen.goodMs || 30);
   renderListen();
 }
-function listenSave() { localStorage.setItem('gp_listen', JSON.stringify({ latency: listen.latency, muteGuitar: listen.muteGuitar, auto: listen.auto, recClick: !!listen.recClick, micId: listen.micId || '', goodMs: listen.goodMs || 30 })); }
+function listenSave() { localStorage.setItem('gp_listen', JSON.stringify({ latency: listen.latency, muteGuitar: listen.muteGuitar, auto: listen.auto, recClick: !!listen.recClick, micId: listen.micId || '', goodMs: listen.goodMs || 30, bt: listen.bt || 'auto', btMs: listen.btMs ?? 180 })); }
 
 // ── onset detector ──
 // Works on the 4 kHz+ band: the pick/string attack of every strum is bright and short there, while the
@@ -3788,7 +3797,7 @@ function lsReset() {
 function lsOnset(tRaw) {
   if (lsCal) { lsCal.onsets.push(tRaw); return; }
   if (!metroRunning) return;
-  const t = tRaw - (listen.latency || 0);
+  const t = tRaw - lsLatency();
   const w = lsWindow();
   let best = null, bd = Infinity;
   for (const e of lsEvents) { const d = Math.abs(t - e.t); if (d < w && d < bd) { bd = d; best = e; } }
@@ -3817,7 +3826,7 @@ function songScore() {
 }
 let lsLastBar = null;
 function lsFinalize(now) {
-  const lat = listen.latency || 0, w = lsWindow();
+  const lat = lsLatency(), w = lsWindow();
   const touched = new Set();
   const slack = chordCheckOn() ? 0.45 : 0.15;
   while (lsEvents.length && lsEvents[0].t + lat + w + slack < now) {
@@ -3988,7 +3997,7 @@ function renderListen() {
   document.querySelectorAll('.ls-live').forEach(e => { e.style.display = listen.on ? '' : 'none'; });
   const cal = document.getElementById('ls-cal');
   cal.textContent = listen.latency === null ? 'Not calibrated yet: tap Calibrate once (results will be off until then).'
-    : `Calibrated: ${Math.round(listen.latency * 1000)} ms device delay is subtracted.`;
+    : `Calibrated: ${Math.round(listen.latency * 1000)} ms device delay is subtracted${btOn() ? ` + ${listen.btMs} ms for AirPods` : ''}.`;
   renderListenMeter();
 }
 
@@ -4109,6 +4118,7 @@ async function startMic() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('this browser has no microphone access');
   const raw = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
   const want = await pickMicId();
+  try { await checkHeadphones(); } catch {}
   try { micStream = await navigator.mediaDevices.getUserMedia({ audio: want ? Object.assign({ deviceId: { exact: want } }, raw) : raw }); }
   catch { micStream = await navigator.mediaDevices.getUserMedia({ audio: raw }); }
   const src = ctx.createMediaStreamSource(micStream);
@@ -4175,6 +4185,16 @@ async function calibrateListen(onTick) {
   return calResult(offs, 6);
 }
 function setListenOpt(key, val) { listen[key] = val; listenSave(); }
+// AirPods / Bluetooth: the microphone can't measure their delay, so a fixed amount is added on top of the calibration
+function btOn() { return listen.bt === 'on' || (listen.bt !== 'off' && typeof headphonesOut !== 'undefined' && headphonesOut); }
+function lsLatency() { return (listen.latency || 0) + (btOn() ? (listen.btMs ?? 180) / 1000 : 0); }
+function setBt(v) { listen.bt = v; listenSave(); renderBtUi(); }
+function nudgeBt(d) { listen.btMs = Math.max(0, Math.min(400, (listen.btMs ?? 180) + d)); listenSave(); renderBtUi(); }
+function renderBtUi() {
+  const sel = document.getElementById('ls-bt'); if (sel) sel.value = listen.bt || 'auto';
+  const v = document.getElementById('ls-btms'); if (v) v.textContent = (listen.btMs ?? 180) + ' ms';
+  const st = document.getElementById('ls-btstate'); if (st) st.textContent = btOn() ? 'Added now' : 'Not added now';
+}
 function setGoodMs(v) { listen.goodMs = +v; LS_GOOD = listen.goodMs / 1000; listenSave(); restoreMarks(); }
 // the microphone to use: the one picked in the menu, else the device's own (not Bluetooth / AirPods)
 const BT_MIC = /airpods|bluetooth|beats|buds|headset|hands-free|handsfree/i;
@@ -4502,7 +4522,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-04h';
+const APP_VERSION = '2026-12-04i';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
@@ -4739,7 +4759,7 @@ function showMicHint() {
 }
 function dismissMicHint() { document.getElementById('mic-hint').classList.remove('show'); try { localStorage.setItem('gp_mic_hint', '1'); } catch {} }
 function openDrawer() {
-  fillMicList();
+  fillMicList(); if (typeof checkHeadphones === 'function') checkHeadphones().then(renderBtUi); renderBtUi();
   const af = document.getElementById('dr-autofaster'); if (af) af.checked = autoFaster;
   const v = document.getElementById('dr-version'); if (v) v.textContent = 'App version ' + APP_VERSION;
   const w = document.getElementById('dr-who'); if (w) w.textContent = (localStorage.getItem('gp_nickname') ? localStorage.getItem('gp_nickname') + ' · ' : '') + `practice log in GitHub (${ghRepo()})` + (cfg.token ? '' : ' · read-only here: add a token in Settings');
