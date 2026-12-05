@@ -3229,7 +3229,8 @@ function sheetFollow(bar) {
   // On the last row of a page, scroll further so the first row of the next page is in view too.
   // If both do not fit, keep the current bar at the top of the view and show as much of what follows as possible.
   const bi = sbi(bar), row = rowOf(bi), nextI = sbi(bar + (Math.max(...row) - bi) + 1);
-  if (nextI < sheetBars.length && sheetBars[nextI].page !== b.page) {
+  // only when what follows really is further down (not a repeat of this line, nor the song starting over)
+  if (nextI > bi && nextI < sheetBars.length && sheetBars[nextI].page > b.page) {
     const nb = sheetBars[nextI];
     const ndiv = document.querySelector(`.sheet-page[data-p="${nb.page}"]`);
     if (ndiv) {
@@ -4584,7 +4585,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-04l';
+const APP_VERSION = '2026-12-04m';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
