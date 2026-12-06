@@ -882,3 +882,4 @@ const url = `https://raw.githubusercontent.com/${cfg.repo}/main/data/sessions.js
 - 2026-12-04m: the follow-scroll only looks ahead to the next page when the next played bar is really further on (not a repeat of the same line, nor the song starting over).
 - 2026-12-04n: sheets imported before repeat marks were read get them found once when opened (`findRepeatsLater`: re-reads the stored page images + text, saves bars with `row`/`rep`, toast).
 - 2026-12-04o: the right panel has a **Best take** section again (`renderPerfTakes`: this song's kept takes, whole song first, with ▶ and Share).
+- 2026-12-05a: tapping a bar maps the sheet bar to its played step (`stepOf`) for the start position, highlight and lane; before, with a repeated line earlier in the song, a tap landed that many bars too early (e.g. on the line above).

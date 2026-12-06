@@ -2375,7 +2375,7 @@ function renderEditLane() {
   }).join('');
 }
 function renderStrum() {
-  renderLane(metroRunning && strum.on ? Math.floor(Math.max(0, strumStep - 1) / strum.cells.length) : (sheetFollowOk() ? sheetStartBar : -1));
+  renderLane(metroRunning && strum.on ? Math.floor(Math.max(0, strumStep - 1) / strum.cells.length) : (sheetFollowOk() ? stepOf(sheetStartBar) : -1));
   renderEditLane();
   const per = strum.cells.length, n = metro.beats;
 
@@ -3595,11 +3595,12 @@ function sheetTapBar(e, page, img) {
   if (i < 0) return;
   if (loopPick) { loopTap(i); return; }
   if (loopRange && (i < loopRange.a || i > loopRange.b)) { loopRange = null; loopSave(); renderLoop(); showToast('Range cleared: playing the whole song'); }
-  strumStep = i * strum.cells.length;
-  sheetFollow(i);
+  // i is the bar on the sheet; playback counts in played bars (a repeated line is played more than once)
+  strumStep = stepOf(i) * strum.cells.length;
+  sheetFollow(stepOf(i));
   if (!metroRunning) showToast(`Starts from bar ${i + 1} (${sheetBars[i].chord})`);
   sheetStartBar = i;
-  if (!metroRunning) renderLane(i);
+  if (!metroRunning) renderLane(stepOf(i));
 }
 let sheetStartBar = 0;
 
@@ -4604,7 +4605,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-04o';
+const APP_VERSION = '2026-12-05a';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
@@ -4713,7 +4714,7 @@ function playBegin() {
   hideTapToStart(); hideResult();
   strum.on = true;
   countTotal = countLeft = Math.max(0, playOpts.countIn) * metro.beats;
-  if (sheetFollowOk()) sheetFollow(sheetStartBar);
+  if (sheetFollowOk()) sheetFollow(stepOf(sheetStartBar));
   startMetronome();
   startSessionForMusic();
   checkSoundRunning();
