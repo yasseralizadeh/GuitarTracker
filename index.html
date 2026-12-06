@@ -467,6 +467,10 @@
   .rec-row .rr-name small { color: var(--muted2); }
   .rec-row button { background: var(--bg3); border: 1px solid var(--border2); color: var(--text); border-radius: 16px; padding: 6px 10px; font-family: var(--font-mono); font-size: 12px; cursor: pointer; }
   .rec-row audio { width: 100%; margin-top: 6px; height: 34px; }
+  .save-bar { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 90; display: flex; align-items: center; gap: 10px; background: var(--bg2); border: 1px solid var(--border2); border-radius: 12px; padding: 8px 10px 8px 14px; font-size: 12px; max-width: 92vw; box-shadow: 0 6px 20px rgba(0,0,0,.35); }
+  .save-bar span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted2); }
+  .save-bar a { background: var(--accent); color: #111; text-decoration: none; border-radius: 16px; padding: 6px 12px; font-weight: 700; white-space: nowrap; }
+  .save-bar button { background: none; border: 0; color: var(--muted2); font-size: 16px; cursor: pointer; }
   .loop-btn { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px; border-radius: 20px; border: 1px solid var(--border2); background: transparent; color: var(--muted2); font-family: var(--font-mono); font-size: 12px; cursor: pointer; white-space: nowrap; }
   .loop-btn i { display: none; font-style: normal; margin-left: 2px; padding: 0 2px; font-size: 14px; }
   .loop-btn.set { color: #111; background: #6cb4e8; border-color: #6cb4e8; }
@@ -3510,23 +3514,47 @@ function saveFileAs(file) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name;
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
 }
+// Converting to MP3 takes a moment, and browsers (Safari above all) only allow a download or the share sheet
+// right after a tap. So the first tap prepares the MP3; it's kept, and the save/share then happens at once,
+// or on a second tap if the browser refused because the tap was too long ago.
+const recReady = new Map();
+async function recPrepared(key) {
+  if (recReady.has(key)) return recReady.get(key);
+  const r = await recFile(key); recReady.set(key, r); return r;
+}
+function saveFileVisible(file) {
+  // a real link, shown in a small bar: tapping it always works, even where an automatic download is blocked
+  let bar = document.getElementById('save-bar');
+  if (!bar) { bar = document.createElement('div'); bar.id = 'save-bar'; bar.className = 'save-bar'; document.body.appendChild(bar); }
+  const url = URL.createObjectURL(file);
+  bar.innerHTML = `<span>${esc(file.name)}</span><a href="${url}" download="${esc(file.name)}" onclick="setTimeout(() => document.getElementById('save-bar').remove(), 400)">Save MP3</a><button onclick="this.parentNode.remove()" aria-label="Close">×</button>`;
+}
 async function recDownload(k) {
+  const key = decodeURIComponent(k);
   try {
-    const { file } = await recFile(decodeURIComponent(k));
+    const had = recReady.has(key);
+    const { file } = await recPrepared(key);
     saveFileAs(file);
-  } catch { showToast('Couldn’t download this take'); }
+    if (!had) saveFileVisible(file);           // in case the browser blocked the automatic download
+    else { const b = document.getElementById('save-bar'); if (b) b.remove(); }
+  } catch { showToast('Couldn’t prepare this take'); }
 }
 async function recShare(k) {
+  const key = decodeURIComponent(k);
   try {
-    const { file, info } = await recFile(decodeURIComponent(k));
+    const had = recReady.has(key);
+    const { file, info } = await recPrepared(key);
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      await navigator.share({ files: [file], title: info.name, text: info.text });
-      return;
+      try { await navigator.share({ files: [file], title: info.name, text: info.text }); return; }
+      catch (e) {
+        if (e && e.name === 'AbortError') return;
+        if (!had) { showToast('MP3 ready: tap Share again'); return; }   // the tap was too long ago for the share sheet
+        throw e;
+      }
     }
-    // no share sheet here (e.g. desktop Chrome): download it and copy the details for the message
-    saveFileAs(file);
-    try { await navigator.clipboard.writeText(info.text); showToast('Downloaded. The scores are copied: paste them in your message.'); }
-    catch { showToast('Downloaded. The scores are in the file name.'); }
+    saveFileAs(file); saveFileVisible(file);
+    try { await navigator.clipboard.writeText(info.text); showToast('The scores are copied: paste them in your message.'); }
+    catch { showToast('The scores are in the file name.'); }
   } catch (e) { if (e && e.name !== 'AbortError') showToast('Couldn’t share this take'); }
 }
 
@@ -4611,7 +4639,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-05b';
+const APP_VERSION = '2026-12-05c';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
