@@ -885,3 +885,8 @@ const url = `https://raw.githubusercontent.com/${cfg.repo}/main/data/sessions.js
 - 2026-12-05a: tapping a bar maps the sheet bar to its played step (`stepOf`) for the start position, highlight and lane; before, with a repeated line earlier in the song, a tap landed that many bars too early (e.g. on the line above).
 - 2026-12-05b: timing is milliseconds everywhere the player sees it: result card (average distance from the beat, with a one-line explanation; best ever = tightest run with ≥80% heard), the live line (this bar ±ms, run average ms), takes (stored `ms`; list, toasts, share text and file name). The 0–100 score remains only inside Keep best's ranking.
 - 2026-12-05c: Download/Share prepare the MP3 once (`recReady` cache). Because browsers (Safari especially) only allow a download or the share sheet right after a tap, a small bar with a real **Save MP3** link appears after preparing; Share says "MP3 ready: tap Share again" when the share sheet refused.
+
+## 2026-12-06a — Keep best per tempo
+- Best takes are keyed song|range|bpm: each tempo keeps its own best (higher score wins at the same tempo); takes at different tempos never replace each other.
+- Old song|range keys are re-keyed by their bpm on load (index and local), so existing takes stay.
+- Performance panel lists up to 10 takes for the song (range, then fastest first) with BPM, ms and pitch; Analytics list sorted song → range → BPM desc.

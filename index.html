@@ -903,7 +903,7 @@
       <div class="pl-tabs" id="pl-tabs"></div>
       <div class="metro-pills" id="sheet-zoom" style="display:none"></div>
       <button class="loop-btn" id="pl-loop" onclick="loopButton()" title="Practice only some bars"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M17 2l3 3-3 3M3 11V9a4 4 0 0 1 4-4h13M7 22l-3-3 3-3M21 13v2a4 4 0 0 1-4 4H4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="pl-loop-lbl">Bars</span><i id="pl-loop-x" onclick="event.stopPropagation();clearLoop()">×</i></button>
-      <button class="best-btn" id="pl-best" onclick="toggleKeepBest()" title="Keep best: record every run and keep only your best take of each song"><i></i><span>Best</span></button>
+      <button class="best-btn" id="pl-best" onclick="toggleKeepBest()" title="Keep best: record every run and keep your best take of each song at each tempo"><i></i><span>Best</span></button>
       <button class="mic-btn" id="pl-mic" onclick="micButton()" aria-label="Listen while playing"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
       <button class="pl-start" id="pl-start" onclick="playToggle()">Start</button>
     </div>
@@ -3253,9 +3253,9 @@ function rowOf(i) {
 }
 // tap a bar on the sheet to play from there
 
-// ── KEEP BEST: record every run, keep only the best take of each song (and of each practised section) ──
-// Score = (timing score + pitch %) / 2. A faster take wins if it is within 5 points of the best; a slower one
-// has to beat it by more than 5; at the same tempo, any higher score wins.
+// ── KEEP BEST: record every run, keep the best take of each song (and of each practised section) AT EACH TEMPO ──
+// Score = (timing score + pitch %) / 2. Takes at different tempos never replace each other: 60 BPM keeps its best,
+// 65 BPM keeps its best, and so on. At the same tempo a higher score wins.
 // A take counts for the song only if it covered every bar; with a Bars range on, it counts for that range.
 // Takes live in the repo on the "recordings" branch (recordings/index.json + one audio file per kept take).
 // Each save makes a fresh commit with no history, so replaced takes don't pile up in the repo.
@@ -3288,7 +3288,7 @@ function toggleKeepBest() {
     // pitch is only judged with the app guitar muted; the metronome is muted while recording
     if (!listen.muteGuitar) { setListenOpt('muteGuitar', true); const cb = document.getElementById('ls-mute'); if (cb) cb.checked = true; }
     if (!listen.auto) { if (listen.latency === null) { openCalModal(); } else setListenAuto(true); }
-    showToast('Keep best on: every run is recorded and only your best take of each song is kept. App guitar and metronome stay silent while recording.');
+    showToast('Keep best on: every run is recorded and your best take of each song at each tempo is kept. App guitar and metronome stay silent while recording.');
     recLoadIndex().catch(() => {});
   } else showToast('Keep best off');
   renderBestBtn();
@@ -3351,34 +3351,33 @@ function recFinish() {
     setTimeout(() => showToast('Take not kept: ' + why), 2600);
   }
 }
-const recKey = t => t.song + '|' + (t.range ? t.range.join('-') : 'full');
-function recBetter(n, b) {
-  if (!b) return true;
-  if (n.bpm > b.bpm) return n.score >= b.score - 5;
-  if (n.bpm < b.bpm) return n.score > b.score + 5;
-  return n.score > b.score;
-}
+// one best per song (or bar range) per tempo
+const recKey = t => t.song + '|' + (t.range ? t.range.join('-') : 'full') + '|' + t.bpm;
+// older takes were stored as song|range (one per song); give them their tempo key
+function recRekey(o, take) { const out = {}; Object.keys(o || {}).forEach(k => { const t = take(o[k]); const nk = t && t.bpm ? recKey(t) : k; if (!out[nk] || recBetter(t, take(out[nk]))) out[nk] = o[k]; }); return out; }
+function recBetter(n, b) { return !b || n.score > b.score; }
 async function recLoadIndex(force) {
   if (!force && recIndex && Date.now() - recIndexAt < 60000) return recIndex;
   const r = await fetch(`https://api.github.com/repos/${ghRepo()}/contents/recordings/index.json?ref=${GH_REC_BRANCH}&t=${Date.now()}`, { headers: ghHeaders(), cache: 'no-store' });
   if (r.status === 404) recIndex = {};
-  else if (r.ok) { const d = await r.json(); try { recIndex = JSON.parse(b64ToText(d.content)); } catch { recIndex = {}; } }
+  else if (r.ok) { const d = await r.json(); try { recIndex = recRekey(JSON.parse(b64ToText(d.content)), t => t); } catch { recIndex = {}; } }
   else throw new Error('GitHub ' + r.status);
   recIndexAt = Date.now();
   return recIndex;
 }
 // local copies: the best take per key that this device has not been able to upload yet
-async function recLocalAll() { try { return (await idbGet('recLocal')) || {}; } catch { return {}; } }
+async function recLocalAll() { try { return recRekey((await idbGet('recLocal')) || {}, v => v && v.take); } catch { return {}; } }
 async function recConsider(take, blob) {
   const key = recKey(take);
   let idx = {}; try { idx = await recLoadIndex(true); } catch {}
   const local = await recLocalAll();
   const best = [idx[key], local[key] && local[key].take].filter(Boolean).sort((a, b) => recBetter(a, b) ? -1 : 1)[0];
-  const label = take.range ? `bars ${take.range.join('–')}` : 'the song';
-  if (!recBetter(take, best)) { showToast(`This take (${take.ms ?? '—'} ms, pitch ${take.pitch}%, ${take.bpm} BPM) isn’t better than your best for ${label} (${best.ms ?? '—'} ms, pitch ${best.pitch}%, ${best.bpm} BPM), so it wasn’t kept.`); return; }
+  const label = (take.range ? `bars ${take.range.join('–')}` : 'the song') + ` at ${take.bpm} BPM`;
+  if (!recBetter(take, best)) { showToast(`This take (${take.ms ?? '—'} ms, pitch ${take.pitch}%) isn’t better than your best for ${label} (${best.ms ?? '—'} ms, pitch ${best.pitch}%), so it wasn’t kept.`); return; }
   local[key] = { take, blob };
   try { await idbSet('recLocal', local); } catch {}
-  showToast(`New best for ${label}: ${take.ms} ms off the beat, pitch ${take.pitch}% at ${take.bpm} BPM. Saved.`);
+  recReady.delete(key);
+  showToast(`${best ? 'New best' : 'First take'} for ${label}: ${take.ms} ms off the beat, pitch ${take.pitch}%. Saved.`);
   recUploadPending().catch(() => {});
   if (currentScreen === 'analytics') renderRecordings();
 }
@@ -3435,7 +3434,7 @@ async function renderRecStatus() {
   const el = document.getElementById('rec-status'); if (!el) return;
   const n = Object.keys(await recLocalAll()).length;
   el.textContent = recUploading ? 'Saving to GitHub…' : n ? `${n} take${n > 1 ? 's' : ''} kept on this device, waiting to upload${cfg.token ? '' : ' (add your GitHub token in Settings)'}.` :
-    (keepBest ? 'Keep best is on (the ● Best button on the Play screen).' : 'Turn on ● Best on the Play screen to keep your best take of each song.');
+    (keepBest ? 'Keep best is on (the ● Best button on the Play screen).' : 'Turn on ● Best on the Play screen to keep your best take of each song at each tempo.');
 }
 async function renderRecordings() {
   const box = document.getElementById('rec-list'); if (!box) return;
@@ -3444,7 +3443,7 @@ async function renderRecordings() {
   const local = await recLocalAll();
   const all = Object.assign({}, idx);
   Object.keys(local).forEach(k => { all[k] = Object.assign({}, local[k].take, { local: true }); });
-  const keys = Object.keys(all).sort((a, b) => { const A = all[a], B = all[b]; return A.song === B.song ? ((A.range ? A.range[0] : 0) - (B.range ? B.range[0] : 0)) : A.song.localeCompare(B.song); });
+  const keys = Object.keys(all).sort((a, b) => { const A = all[a], B = all[b]; return A.song !== B.song ? A.song.localeCompare(B.song) : ((A.range ? A.range[0] : 0) - (B.range ? B.range[0] : 0)) || (B.bpm - A.bpm); });
   if (!keys.length) { box.innerHTML = '<div class="sheet-status">No takes yet.</div>'; return; }
   box.innerHTML = keys.map((k, i) => {
     const t = all[k];
@@ -4544,12 +4543,12 @@ async function renderPerfTakes(song) {
   let idx = {}; try { idx = await recLoadIndex(); } catch {}
   const local = await recLocalAll();
   const all = Object.assign({}, idx); Object.keys(local).forEach(k => { all[k] = Object.assign({}, local[k].take, { local: true }); });
-  const keys = Object.keys(all).filter(k => all[k].song === song).sort((a, b) => (all[a].range ? 1 : 0) - (all[b].range ? 1 : 0));
+  const keys = Object.keys(all).filter(k => all[k].song === song).sort((a, b) => ((all[a].range ? all[a].range[0] : 0) - (all[b].range ? all[b].range[0] : 0)) || (all[b].bpm - all[a].bpm));
   if (!keys.length) { box.innerHTML = `<div class="label">Best take</div><div class="sheet-status">${keepBest ? 'None kept yet. A full run (or a full Bars range) with the mic on is recorded and kept if it’s your best.' : 'Turn on ● Best at the top to keep your best recording of this song.'}</div>`; return; }
-  box.innerHTML = `<div class="label">Best take${keys.length > 1 ? 's' : ''}</div>` + keys.slice(0, 4).map((k, i) => {
+  box.innerHTML = `<div class="label">Best take${keys.length > 1 ? 's' : ''}</div>` + keys.slice(0, 10).map((k, i) => {
     const t = all[k];
-    return `<div class="rec-row" style="flex-wrap:wrap"><div class="rr-name"><span style="font-size:13px">${t.range ? 'Bars ' + t.range.join('–') : 'Whole song'}</span>
-      <small>${t.bpm} BPM · pitch ${t.pitch}% · ${new Date(t.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}${t.local ? ' · on this device' : ''}</small></div>
+    return `<div class="rec-row" style="flex-wrap:wrap"><div class="rr-name"><span style="font-size:13px">${t.range ? 'Bars ' + t.range.join('–') : 'Whole song'} · ${t.bpm} BPM</span>
+      <small>${typeof t.ms === 'number' ? t.ms + ' ms' : 'timing ' + t.timing} · pitch ${t.pitch}% · ${new Date(t.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}${t.local ? ' · on this device' : ''}</small></div>
       <button onclick="recPlay('p${i}', '${encodeURIComponent(k)}')">▶</button><button onclick="recShare('${encodeURIComponent(k)}')">Share</button>
       <div id="rec-audio-p${i}" style="width:100%"></div></div>`;
   }).join('');
@@ -4639,7 +4638,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-05c';
+const APP_VERSION = '2026-12-06a';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
