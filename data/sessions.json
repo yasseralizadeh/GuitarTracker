@@ -5056,5 +5056,26 @@
     "date": "2026-12-10",
     "start": "2026-12-11T03:30:33.333Z",
     "durationSec": 17
+  },
+  {
+    "id": "run_1796959851512",
+    "kind": "run",
+    "date": "2026-12-10",
+    "start": "2026-12-11T03:30:51.512Z",
+    "dur": 62,
+    "song": "خواب سرخ بوسه",
+    "bpm": 100,
+    "sig": "4/4",
+    "bars": 25,
+    "coach": {
+      "score": 40,
+      "absMs": 73,
+      "meanMs": 15,
+      "heard": 105,
+      "total": 151,
+      "chordPct": 76,
+      "chordN": 102
+    },
+    "full": false
   }
 ]
