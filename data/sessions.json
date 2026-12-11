@@ -755,5 +755,3724 @@
     "daily": 30,
     "gap": 5,
     "updatedAt": 1796956221696
+  },
+  {
+    "id": "f06b5cbb-4523-43ba-80f1-f7d6f3b6fd79",
+    "date": "2026-12-02",
+    "start": "2026-12-03T06:17:34.059Z",
+    "durationSec": 30
+  },
+  {
+    "id": "1710b9a3-f8e6-45a4-9d4d-2d99251c5fe7",
+    "date": "2026-12-02",
+    "start": "2026-12-03T06:19:04.659Z",
+    "durationSec": 124
+  },
+  {
+    "id": "ec1e6031-8af8-4970-ae7a-0da9953c5ca6",
+    "date": "2026-12-02",
+    "start": "2026-12-03T06:22:58.475Z",
+    "durationSec": 134
+  },
+  {
+    "id": "85a6cb59-bd0a-4f1d-8160-83e9fd29ec33",
+    "date": "2026-12-02",
+    "start": "2026-12-03T06:26:56.171Z",
+    "durationSec": 144
+  },
+  {
+    "id": "12bd2a80-51bb-4286-9032-9199e4aaecd8",
+    "date": "2026-12-02",
+    "start": "2026-12-03T06:29:30.370Z",
+    "durationSec": 81
+  },
+  {
+    "id": "4a5f3a22-4c4c-46fe-952c-0efca66c7163",
+    "date": "2026-12-02",
+    "start": "2026-12-03T06:31:25.019Z",
+    "durationSec": 20
+  },
+  {
+    "id": "74fede6e-1856-4695-9412-3f5dc14b66b4",
+    "date": "2026-12-02",
+    "start": "2026-12-03T06:35:03.536Z",
+    "durationSec": 48
+  },
+  {
+    "id": "6f65ebc0-45c2-456e-bf3c-afd566204122",
+    "date": "2026-12-02",
+    "start": "2026-12-03T06:36:15.384Z",
+    "durationSec": 19
+  },
+  {
+    "id": "3e79ac9c-29d0-4ff1-b7dd-a9af83e81f0b",
+    "date": "2026-12-02",
+    "start": "2026-12-03T06:36:53.851Z",
+    "durationSec": 18
+  },
+  {
+    "id": "6be4ef8a-1aeb-4adc-ba54-675595a26faa",
+    "date": "2026-12-02",
+    "start": "2026-12-03T06:38:19.017Z",
+    "durationSec": 53
+  },
+  {
+    "id": "40b14e99-8ad3-40cf-ad9d-55f77d8b741e",
+    "date": "2026-12-02",
+    "start": "2026-12-03T06:39:44.399Z",
+    "durationSec": 6
+  },
+  {
+    "id": "fe8e5ab0-8ece-44a6-8441-7b174854cbd9",
+    "date": "2026-12-02",
+    "start": "2026-12-03T06:39:59.269Z",
+    "durationSec": 14
+  },
+  {
+    "id": "f4f2a0d7-653a-452d-ada2-8dee98e94450",
+    "date": "2026-12-02",
+    "start": "2026-12-03T06:41:21.719Z",
+    "durationSec": 56
+  },
+  {
+    "id": "b7cd0fc9-06e0-40fe-8a19-36c993846e77",
+    "date": "2026-12-02",
+    "start": "2026-12-03T06:44:24.216Z",
+    "durationSec": 34
+  },
+  {
+    "id": "7855ce09-0297-4daa-b488-1fa3a0c6b4e8",
+    "date": "2026-12-03",
+    "start": "2026-12-03T15:24:11.933Z",
+    "durationSec": 72
+  },
+  {
+    "id": "2cece63c-ca81-45e9-bbd1-aa0e28963347",
+    "date": "2026-12-03",
+    "start": "2026-12-03T15:25:41.299Z",
+    "durationSec": 42
+  },
+  {
+    "id": "6d3dfb8e-9fcf-4394-82d3-014c431f857c",
+    "date": "2026-12-03",
+    "start": "2026-12-03T15:28:55.503Z",
+    "durationSec": 63
+  },
+  {
+    "id": "befe2e41-324f-49c5-a4d5-68d14f6da911",
+    "date": "2026-12-03",
+    "start": "2026-12-03T15:33:01.687Z",
+    "durationSec": 9
+  },
+  {
+    "id": "e601fc89-eec8-4316-aa00-e39121cef90d",
+    "date": "2026-12-03",
+    "start": "2026-12-03T15:33:19.454Z",
+    "durationSec": 56
+  },
+  {
+    "id": "aafcdda8-abda-4307-ba02-8f8250d44932",
+    "date": "2026-12-03",
+    "start": "2026-12-03T15:34:27.252Z",
+    "durationSec": 4
+  },
+  {
+    "id": "7844b006-ffcd-4adc-8816-5564858031f9",
+    "date": "2026-12-03",
+    "start": "2026-12-03T15:34:41.407Z",
+    "durationSec": 319
+  },
+  {
+    "id": "18681353-c13d-4796-85a7-c66f9cb16f2e",
+    "date": "2026-12-03",
+    "start": "2026-12-03T15:40:21.073Z",
+    "durationSec": 101
+  },
+  {
+    "id": "8a701b0f-da28-407a-8b6f-2a5f3e47a6f4",
+    "date": "2026-12-03",
+    "start": "2026-12-04T04:43:52.103Z",
+    "durationSec": 94
+  },
+  {
+    "id": "355cbf8e-350f-4bc5-bb1d-a60daf498891",
+    "date": "2026-12-03",
+    "start": "2026-12-04T04:45:28.312Z",
+    "durationSec": 68
+  },
+  {
+    "id": "ec818fe6-d112-43fc-b56e-07ca9fff5bee",
+    "date": "2026-12-03",
+    "start": "2026-12-04T04:46:38.095Z",
+    "durationSec": 188
+  },
+  {
+    "id": "9ed378f0-e6fc-4281-b493-686d15662ae6",
+    "date": "2026-12-03",
+    "start": "2026-12-04T04:50:32.211Z",
+    "durationSec": 3
+  },
+  {
+    "id": "615b994b-09e1-4885-ab86-a5f635154363",
+    "date": "2026-12-03",
+    "start": "2026-12-04T04:50:43.478Z",
+    "durationSec": 21
+  },
+  {
+    "id": "0d19bf2f-2f55-4fb3-994e-580b153583ae",
+    "date": "2026-12-03",
+    "start": "2026-12-04T04:51:06.778Z",
+    "durationSec": 194
+  },
+  {
+    "id": "d81d52ac-a287-4f31-811f-fc87c849fa14",
+    "date": "2026-12-03",
+    "start": "2026-12-04T04:54:34.312Z",
+    "durationSec": 199
+  },
+  {
+    "id": "5d6255f4-65e0-4a97-9202-c842ec5d2aef",
+    "date": "2026-12-03",
+    "start": "2026-12-04T04:57:58.078Z",
+    "durationSec": 64
+  },
+  {
+    "id": "0b8196ea-4a9f-449e-af04-af4e776a178d",
+    "date": "2026-12-03",
+    "start": "2026-12-04T04:59:14.775Z",
+    "durationSec": 116
+  },
+  {
+    "id": "80fc7ed8-669e-4b60-b14a-c1187cf3420c",
+    "date": "2026-12-03",
+    "start": "2026-12-04T05:02:27.690Z",
+    "durationSec": 75
+  },
+  {
+    "id": "94b12128-1b72-4f0e-97f3-32281f8d1421",
+    "date": "2026-12-03",
+    "start": "2026-12-04T05:11:36.821Z",
+    "durationSec": 99
+  },
+  {
+    "id": "16f3c788-9f8a-48c7-b54a-283ecd5b6a24",
+    "date": "2026-12-03",
+    "start": "2026-12-04T05:15:54.339Z",
+    "durationSec": 16
+  },
+  {
+    "id": "9171d4ec-a174-47b5-95e2-417e936c8d67",
+    "date": "2026-12-03",
+    "start": "2026-12-04T05:18:33.368Z",
+    "durationSec": 151
+  },
+  {
+    "id": "a747c075-0612-477e-8f13-e3168d83cd6e",
+    "date": "2026-12-03",
+    "start": "2026-12-04T05:26:11.962Z",
+    "durationSec": 485
+  },
+  {
+    "id": "fe6c5e44-ea4f-48f1-a3e7-6ae57f96a6da",
+    "date": "2026-12-03",
+    "start": "2026-12-04T05:34:27.184Z",
+    "durationSec": 379
+  },
+  {
+    "id": "26f21319-d036-4d4c-a768-1eeb55a3b567",
+    "date": "2026-12-03",
+    "start": "2026-12-04T05:41:49.635Z",
+    "durationSec": 95
+  },
+  {
+    "id": "81cab793-69a1-410c-a46a-d2a8d7267e78",
+    "date": "2026-12-03",
+    "start": "2026-12-04T05:43:36.221Z",
+    "durationSec": 162
+  },
+  {
+    "id": "e3c246a7-f9cd-49c6-8c8b-aa2bdf3a6d8e",
+    "date": "2026-12-03",
+    "start": "2026-12-04T05:46:22.556Z",
+    "durationSec": 175
+  },
+  {
+    "id": "b4e7e864-7fc6-43e0-bc64-de00d3b2c0d1",
+    "date": "2026-12-03",
+    "start": "2026-12-04T05:49:27.310Z",
+    "durationSec": 117
+  },
+  {
+    "id": "6c117a03-d7ad-4e47-809a-28351ac77ee7",
+    "date": "2026-12-03",
+    "start": "2026-12-04T05:51:32.100Z",
+    "durationSec": 60
+  },
+  {
+    "id": "cf25fa31-9d25-4724-a5cf-93bbc1d8c824",
+    "date": "2026-12-04",
+    "start": "2026-12-05T03:39:39.839Z",
+    "durationSec": 19
+  },
+  {
+    "id": "68e6bdb0-ae29-4c5c-933b-ba82c9f8d10a",
+    "date": "2026-12-04",
+    "start": "2026-12-05T03:49:39.251Z",
+    "durationSec": 31
+  },
+  {
+    "id": "6b67c389-ba1d-43bf-a7fe-77df6fdb50bf",
+    "date": "2026-12-04",
+    "start": "2026-12-05T03:50:13.980Z",
+    "durationSec": 52
+  },
+  {
+    "id": "cbc3e7dd-c3e5-4b8d-8532-84b75d8059cb",
+    "date": "2026-12-04",
+    "start": "2026-12-05T03:51:07.543Z",
+    "durationSec": 90
+  },
+  {
+    "id": "b2df4e31-85d1-47f3-aa3b-75b4ccc2d7ce",
+    "date": "2026-12-04",
+    "start": "2026-12-05T03:52:39.093Z",
+    "durationSec": 18
+  },
+  {
+    "id": "e9a730ed-830d-45c1-99dd-6d4c6f7a5d71",
+    "date": "2026-12-04",
+    "start": "2026-12-05T03:53:29.553Z",
+    "durationSec": 135
+  },
+  {
+    "id": "b151ed5c-e70d-46d8-a0fe-d46e06d7de38",
+    "date": "2026-12-04",
+    "start": "2026-12-05T03:57:37.715Z",
+    "durationSec": 189
+  },
+  {
+    "id": "1ed94dc8-8535-45e2-a8ff-6a1affbb523d",
+    "date": "2026-12-04",
+    "start": "2026-12-05T04:00:54.486Z",
+    "durationSec": 184
+  },
+  {
+    "id": "7e76265d-79aa-451a-a46d-0134c02304e7",
+    "date": "2026-12-04",
+    "start": "2026-12-05T04:04:06.005Z",
+    "durationSec": 183
+  },
+  {
+    "id": "dd49b48f-b147-4a65-8b96-6712a770d4fa",
+    "date": "2026-12-04",
+    "start": "2026-12-05T04:07:25.211Z",
+    "durationSec": 184
+  },
+  {
+    "id": "569c00df-dc75-4154-8797-2290c10a5eba",
+    "date": "2026-12-04",
+    "start": "2026-12-05T04:25:41.555Z",
+    "durationSec": 183
+  },
+  {
+    "id": "415ada67-4c7d-4a21-bbc8-f9516d50fe4a",
+    "date": "2026-12-04",
+    "start": "2026-12-05T04:33:27.042Z",
+    "durationSec": 184
+  },
+  {
+    "id": "d91ecc52-f2f2-4a57-8a35-046fcff57c5e",
+    "date": "2026-12-04",
+    "start": "2026-12-05T05:22:17.445Z",
+    "durationSec": 29
+  },
+  {
+    "id": "2678e5d1-bbd3-48de-9ee9-b79f9c313e20",
+    "date": "2026-12-04",
+    "start": "2026-12-05T05:25:13.043Z",
+    "durationSec": 412
+  },
+  {
+    "id": "e04b5ab4-ceed-4e90-ab0c-7672482158ef",
+    "date": "2026-12-04",
+    "start": "2026-12-05T05:42:06.124Z",
+    "durationSec": 101
+  },
+  {
+    "id": "03caa1a1-a7ac-4305-88ff-cc19755eba1a",
+    "date": "2026-12-04",
+    "start": "2026-12-05T05:43:51.152Z",
+    "durationSec": 92
+  },
+  {
+    "id": "c732baee-4b8e-46d7-86f2-ce851bd7855d",
+    "date": "2026-12-04",
+    "start": "2026-12-05T05:45:39.920Z",
+    "durationSec": 324
+  },
+  {
+    "id": "3825745a-3b5f-4a3c-8725-27145cb63d00",
+    "date": "2026-12-04",
+    "start": "2026-12-05T05:52:57.909Z",
+    "durationSec": 320
+  },
+  {
+    "id": "e825d9cc-3ebe-4584-b025-eb5f8b33474e",
+    "date": "2026-12-04",
+    "start": "2026-12-05T06:00:45.761Z",
+    "durationSec": 323
+  },
+  {
+    "id": "8a726cbc-9c27-42c1-a286-f7284927f4d7",
+    "date": "2026-12-04",
+    "start": "2026-12-05T06:06:49.915Z",
+    "durationSec": 7
+  },
+  {
+    "id": "b20af56a-9337-4af8-87f3-1f1cffc85500",
+    "date": "2026-12-04",
+    "start": "2026-12-05T06:07:05.436Z",
+    "durationSec": 25
+  },
+  {
+    "id": "9bb0efb4-b34d-4958-8cc6-043094c012a4",
+    "date": "2026-12-04",
+    "start": "2026-12-05T06:43:43.223Z",
+    "durationSec": 349
+  },
+  {
+    "id": "d0462bed-a985-4dfe-97cf-d7ab8dcf1ce2",
+    "date": "2026-12-05",
+    "start": "2026-12-06T04:25:46.134Z",
+    "durationSec": 55
+  },
+  {
+    "id": "7532ecec-45a2-46c5-8082-79b6adbfe96c",
+    "date": "2026-12-05",
+    "start": "2026-12-06T04:26:51.619Z",
+    "durationSec": 345
+  },
+  {
+    "id": "d00ddaa0-d969-4201-8707-8be8f8cc1589",
+    "date": "2026-12-05",
+    "start": "2026-12-06T04:33:59.354Z",
+    "durationSec": 319
+  },
+  {
+    "id": "0e5b65e2-99af-4eb8-8ee5-801920827437",
+    "date": "2026-12-05",
+    "start": "2026-12-06T04:43:15.588Z",
+    "durationSec": 43
+  },
+  {
+    "id": "0a246590-af7d-4fc7-9050-883b5f732057",
+    "date": "2026-12-05",
+    "start": "2026-12-06T04:44:09.570Z",
+    "durationSec": 44
+  },
+  {
+    "id": "6013970f-a245-4d72-a474-b7213c023e72",
+    "date": "2026-12-05",
+    "start": "2026-12-06T04:44:59.538Z",
+    "durationSec": 111
+  },
+  {
+    "id": "4f04eaf0-c977-4174-846f-d2eb22fc3b52",
+    "date": "2026-12-05",
+    "start": "2026-12-06T04:47:38.937Z",
+    "durationSec": 39
+  },
+  {
+    "id": "183ef3bc-b82b-4ce2-ae1b-5743363dfbaa",
+    "date": "2026-12-05",
+    "start": "2026-12-06T04:48:35.156Z",
+    "durationSec": 92
+  },
+  {
+    "id": "f257f8be-3a21-4c5a-b0bc-7d8e7d38f067",
+    "date": "2026-12-05",
+    "start": "2026-12-06T04:50:13.575Z",
+    "durationSec": 218
+  },
+  {
+    "id": "732ed1d0-e78a-4db6-894a-e34e95d9800b",
+    "date": "2026-12-05",
+    "start": "2026-12-06T04:54:09.558Z",
+    "durationSec": 8
+  },
+  {
+    "id": "83c97c12-b4fe-47e2-a413-78465bd37e57",
+    "date": "2026-12-05",
+    "start": "2026-12-06T04:54:28.677Z",
+    "durationSec": 137
+  },
+  {
+    "id": "70e12767-24ec-4983-aaa0-dec3e3341730",
+    "date": "2026-12-05",
+    "start": "2026-12-06T04:56:59.311Z",
+    "durationSec": 167
+  },
+  {
+    "id": "1d297ade-c6ca-4413-82da-24142a4b2b9b",
+    "date": "2026-12-05",
+    "start": "2026-12-06T05:04:14.426Z",
+    "durationSec": 165
+  },
+  {
+    "id": "8a49f212-7ff0-41ad-bec2-c3b2f5307183",
+    "date": "2026-12-05",
+    "start": "2026-12-06T05:07:43.308Z",
+    "durationSec": 20
+  },
+  {
+    "id": "1321ce42-5832-4dd5-b684-a232e4b1a7f0",
+    "date": "2026-12-06",
+    "start": "2026-12-07T02:41:02.546Z",
+    "durationSec": 16
+  },
+  {
+    "id": "3a4d429d-39fe-4412-9d6d-3e1156c187e1",
+    "date": "2026-12-06",
+    "start": "2026-12-07T02:41:19.894Z",
+    "durationSec": 14
+  },
+  {
+    "id": "4413f028-05ae-4679-ad7d-eb35d9d33f2d",
+    "date": "2026-12-06",
+    "start": "2026-12-07T02:43:27.854Z",
+    "durationSec": 151
+  },
+  {
+    "id": "e6f0114e-7df3-40e3-8fb2-0d36cd3bc18c",
+    "date": "2026-12-06",
+    "start": "2026-12-07T02:46:03.601Z",
+    "durationSec": 20
+  },
+  {
+    "id": "e555e47f-f960-4131-98e3-a14a3cc81e79",
+    "date": "2026-12-06",
+    "start": "2026-12-07T02:46:28.634Z",
+    "durationSec": 19
+  },
+  {
+    "id": "8e08db61-3aa9-4c1a-9bc8-8bacab3bdccf",
+    "date": "2026-12-06",
+    "start": "2026-12-07T02:46:49.421Z",
+    "durationSec": 165
+  },
+  {
+    "id": "d8830fe1-e24a-40d0-ac7c-552a264ca043",
+    "date": "2026-12-06",
+    "start": "2026-12-07T02:49:41.490Z",
+    "durationSec": 165
+  },
+  {
+    "id": "3540579a-3fb0-43ff-b012-c90dc598b8ed",
+    "date": "2026-12-06",
+    "start": "2026-12-07T02:52:32.958Z",
+    "durationSec": 151
+  },
+  {
+    "id": "40f88fad-b66f-4d18-b02e-dadfd69f658b",
+    "date": "2026-12-06",
+    "start": "2026-12-07T02:55:10.111Z",
+    "durationSec": 137
+  },
+  {
+    "id": "060aa165-2886-4619-9f8e-6cbfcb15e536",
+    "date": "2026-12-06",
+    "start": "2026-12-07T02:57:57.913Z",
+    "durationSec": 138
+  },
+  {
+    "id": "b10ba2b9-fa65-4cf8-8f44-b5985de855bc",
+    "date": "2026-12-06",
+    "start": "2026-12-07T03:07:37.761Z",
+    "durationSec": 139
+  },
+  {
+    "id": "25299d6f-90a1-4ce1-b099-5f1922f9595f",
+    "date": "2026-12-06",
+    "start": "2026-12-07T03:10:25.542Z",
+    "durationSec": 22
+  },
+  {
+    "id": "306c7e6d-5584-4c94-bd74-00e781520ff0",
+    "date": "2026-12-06",
+    "start": "2026-12-07T03:11:21.860Z",
+    "durationSec": 13
+  },
+  {
+    "id": "a7e6129d-a090-4d02-a7dd-2b332e42eea4",
+    "date": "2026-12-06",
+    "start": "2026-12-07T03:11:36.133Z",
+    "durationSec": 46
+  },
+  {
+    "id": "af3f979e-59e4-439d-b188-e4cf4ec97469",
+    "date": "2026-12-06",
+    "start": "2026-12-07T03:12:27.054Z",
+    "durationSec": 138
+  },
+  {
+    "id": "029c879e-dec6-46d2-bfd7-c3aad2bf44fb",
+    "date": "2026-12-06",
+    "start": "2026-12-07T06:24:05.369Z",
+    "durationSec": 26
+  },
+  {
+    "id": "d3d382db-36cc-4621-9ecf-a5ee008776d7",
+    "date": "2026-12-06",
+    "start": "2026-12-07T06:24:36.668Z",
+    "durationSec": 40
+  },
+  {
+    "id": "6e1ccc8a-c057-460a-ba75-dac0071d5312",
+    "date": "2026-12-07",
+    "start": "2026-12-08T06:47:21.211Z",
+    "durationSec": 7
+  },
+  {
+    "id": "f96ee538-52a2-4137-90c7-be756ca6031d",
+    "date": "2026-12-07",
+    "start": "2026-12-08T06:47:31.692Z",
+    "durationSec": 27
+  },
+  {
+    "id": "8cd00232-cf5f-4c43-bd20-542fa1df2fd1",
+    "date": "2026-12-07",
+    "start": "2026-12-08T06:48:00.887Z",
+    "durationSec": 140
+  },
+  {
+    "id": "1bc22bc9-e527-4466-aae4-258054668b59",
+    "date": "2026-12-07",
+    "start": "2026-12-08T06:50:22.916Z",
+    "durationSec": 17
+  },
+  {
+    "id": "0a6e4a68-2525-487e-865b-2d9b2518f00f",
+    "date": "2026-12-07",
+    "start": "2026-12-08T06:51:25.347Z",
+    "durationSec": 29
+  },
+  {
+    "id": "50caff8d-94b8-42f6-b0ed-d7cdbd419fd3",
+    "date": "2026-12-07",
+    "start": "2026-12-08T06:52:03.612Z",
+    "durationSec": 17
+  },
+  {
+    "id": "2a03ac4b-6d10-407c-85c0-73ca5ae76725",
+    "date": "2026-12-07",
+    "start": "2026-12-08T06:52:37.994Z",
+    "durationSec": 19
+  },
+  {
+    "id": "d6340ad0-706e-4e38-851c-a5c93a88733d",
+    "date": "2026-12-07",
+    "start": "2026-12-08T06:53:33.629Z",
+    "durationSec": 15
+  },
+  {
+    "id": "12ad9688-8087-4286-8c99-b89a86898e6b",
+    "date": "2026-12-07",
+    "start": "2026-12-08T06:53:50.191Z",
+    "durationSec": 17
+  },
+  {
+    "id": "76572540-d941-4288-ab1f-69acd4c7ac9d",
+    "date": "2026-12-07",
+    "start": "2026-12-08T06:54:08.454Z",
+    "durationSec": 94
+  },
+  {
+    "id": "37707cc4-81eb-48ff-85ea-4c8fa5fb3f1b",
+    "date": "2026-12-07",
+    "start": "2026-12-08T06:55:48.234Z",
+    "durationSec": 41
+  },
+  {
+    "id": "8c1aa920-13d2-4d51-bc8c-0e381199a0c2",
+    "date": "2026-12-07",
+    "start": "2026-12-08T06:56:32.249Z",
+    "durationSec": 40
+  },
+  {
+    "id": "e1264330-7ba9-42a0-8c6f-a53c13146578",
+    "date": "2026-12-07",
+    "start": "2026-12-08T06:57:14.446Z",
+    "durationSec": 36
+  },
+  {
+    "id": "0b7fd1b8-3a34-43ca-8b58-25277b79d55a",
+    "date": "2026-12-07",
+    "start": "2026-12-08T06:58:43.745Z",
+    "durationSec": 18
+  },
+  {
+    "id": "01dd5a3d-7115-457d-9c3f-5ca355ba3baa",
+    "date": "2026-12-07",
+    "start": "2026-12-08T06:59:37.734Z",
+    "durationSec": 23
+  },
+  {
+    "id": "3861149f-050f-41a7-8778-8b3d6fabcaa8",
+    "date": "2026-12-07",
+    "start": "2026-12-08T07:00:02.149Z",
+    "durationSec": 39
+  },
+  {
+    "id": "19687e2f-760b-4e2a-aef4-ada36b04b88c",
+    "date": "2026-12-07",
+    "start": "2026-12-08T07:00:46.629Z",
+    "durationSec": 76
+  },
+  {
+    "id": "920380a0-98df-4324-96a3-b35244bd33d4",
+    "date": "2026-12-07",
+    "start": "2026-12-08T07:02:31.706Z",
+    "durationSec": 43
+  },
+  {
+    "id": "cb128db5-08d8-4614-b4e6-e35cea32db24",
+    "date": "2026-12-07",
+    "start": "2026-12-08T07:03:16.818Z",
+    "durationSec": 155
+  },
+  {
+    "id": "f65e9ede-574d-47fc-a4c9-be813a3211a0",
+    "date": "2026-12-07",
+    "start": "2026-12-08T07:06:16.064Z",
+    "durationSec": 73
+  },
+  {
+    "id": "f5d76eb7-7877-4764-a35a-5f04c8211f21",
+    "date": "2026-12-07",
+    "start": "2026-12-08T07:07:48.146Z",
+    "durationSec": 64
+  },
+  {
+    "id": "9e6f6de4-fdc2-437a-a2ae-ab1e047d08a7",
+    "date": "2026-12-08",
+    "start": "2026-12-09T05:57:19.611Z",
+    "durationSec": 13
+  },
+  {
+    "id": "10e57db9-f462-4931-ae64-04b4d1eeb286",
+    "date": "2026-12-08",
+    "start": "2026-12-09T06:40:06.576Z",
+    "durationSec": 42
+  },
+  {
+    "id": "6e44b9d7-cf00-491b-ad4a-acc9eec81ec9",
+    "date": "2026-12-08",
+    "start": "2026-12-09T06:40:50.627Z",
+    "durationSec": 77
+  },
+  {
+    "id": "15bf1109-b39e-488c-bc2e-8feea6790094",
+    "date": "2026-12-08",
+    "start": "2026-12-09T06:42:13.559Z",
+    "durationSec": 49
+  },
+  {
+    "id": "ee5ca6fa-2a77-45bd-926d-b8825ef60a6b",
+    "date": "2026-12-08",
+    "start": "2026-12-09T06:43:04.826Z",
+    "durationSec": 50
+  },
+  {
+    "id": "980bf9e1-bd6a-4548-b64b-55a65f5cfb05",
+    "date": "2026-12-08",
+    "start": "2026-12-09T06:43:59.611Z",
+    "durationSec": 169
+  },
+  {
+    "id": "bc7abd4a-970e-4e95-bd7d-80857c14cf9b",
+    "date": "2026-12-08",
+    "start": "2026-12-09T06:46:54.575Z",
+    "durationSec": 46
+  },
+  {
+    "id": "294046d5-39e7-4a69-aaa2-d0a5d5b1093f",
+    "date": "2026-12-08",
+    "start": "2026-12-09T06:47:42.106Z",
+    "durationSec": 62
+  },
+  {
+    "id": "b0ea9d05-59d4-4633-8dd1-f5743d7d3c7b",
+    "date": "2026-12-08",
+    "start": "2026-12-09T06:49:07.844Z",
+    "durationSec": 135
+  },
+  {
+    "id": "c122aae4-ba9e-4553-9e5b-4268243e4089",
+    "date": "2026-12-08",
+    "start": "2026-12-09T06:51:27.793Z",
+    "durationSec": 60
+  },
+  {
+    "id": "a174c4c5-dc57-4bf5-b676-5e093e2f705c",
+    "date": "2026-12-09",
+    "start": "2026-12-10T06:15:33.088Z",
+    "durationSec": 13
+  },
+  {
+    "id": "a437c4d6-b36f-4421-944c-c50cd9b3b52d",
+    "date": "2026-12-09",
+    "start": "2026-12-10T06:15:52.133Z",
+    "durationSec": 117
+  },
+  {
+    "id": "430c247c-c01a-4d4c-b981-b5cdda01f3d8",
+    "date": "2026-12-09",
+    "start": "2026-12-10T06:17:55.602Z",
+    "durationSec": 129
+  },
+  {
+    "id": "d0b20fe2-471c-4b1a-aca7-c142b720ed24",
+    "date": "2026-12-09",
+    "start": "2026-12-10T06:20:14.732Z",
+    "durationSec": 169
+  },
+  {
+    "id": "8f283bf2-100c-4e73-b47c-06727657a11b",
+    "date": "2026-12-09",
+    "start": "2026-12-10T06:23:09.666Z",
+    "durationSec": 15
+  },
+  {
+    "id": "5ed0ffee-332d-4396-a09b-1f4c6e5e2149",
+    "date": "2026-12-09",
+    "start": "2026-12-10T06:23:25.830Z",
+    "durationSec": 5
+  },
+  {
+    "id": "db030105-59d6-44c2-8e12-92c068bc157b",
+    "date": "2026-12-09",
+    "start": "2026-12-10T06:23:32.403Z",
+    "durationSec": 71
+  },
+  {
+    "id": "6a3d3ac1-3ad7-4344-a483-0c3b5a2fe05e",
+    "date": "2026-12-09",
+    "start": "2026-12-10T06:24:44.983Z",
+    "durationSec": 51
+  },
+  {
+    "id": "8b2c27a8-1c6f-4ed7-8db9-26da92c74ae7",
+    "date": "2026-12-09",
+    "start": "2026-12-10T06:25:38.350Z",
+    "durationSec": 27
+  },
+  {
+    "id": "9b43000a-862a-46bb-9abb-9da740348c2b",
+    "date": "2026-12-09",
+    "start": "2026-12-10T06:26:06.401Z",
+    "durationSec": 15
+  },
+  {
+    "id": "de0be23c-1f0b-4530-ba58-fa4871849cbb",
+    "date": "2026-12-09",
+    "start": "2026-12-10T06:26:23.217Z",
+    "durationSec": 40
+  },
+  {
+    "id": "d1a67366-cdc8-40d0-9176-593cc1b88b09",
+    "date": "2026-12-09",
+    "start": "2026-12-10T06:27:10.020Z",
+    "durationSec": 110
+  },
+  {
+    "id": "d8b082af-816f-4a98-934a-b93eda2e0e34",
+    "date": "2026-12-09",
+    "start": "2026-12-10T06:29:02.186Z",
+    "durationSec": 203
+  },
+  {
+    "id": "27e6c750-3a83-4ffa-a52e-e6164b95f474",
+    "date": "2026-12-09",
+    "start": "2026-12-10T06:32:32.833Z",
+    "durationSec": 8
+  },
+  {
+    "id": "e7662b25-44dd-431b-835c-52b18e73cdca",
+    "date": "2026-12-09",
+    "start": "2026-12-10T06:32:48.767Z",
+    "durationSec": 5
+  },
+  {
+    "id": "36b1f155-46a0-4a4d-88c6-491dd4eaecc1",
+    "date": "2026-12-09",
+    "start": "2026-12-10T06:32:56.284Z",
+    "durationSec": 4
+  },
+  {
+    "id": "d439132b-23bf-43d6-8652-bce822864fb2",
+    "date": "2026-12-09",
+    "start": "2026-12-10T06:33:02.269Z",
+    "durationSec": 18
+  },
+  {
+    "id": "feedee7b-47b2-4756-aa5c-42ea88e30074",
+    "date": "2026-12-09",
+    "start": "2026-12-10T06:33:25.657Z",
+    "durationSec": 207
+  },
+  {
+    "id": "ebba5ae5-2203-4ec0-96fe-91af7eb57bc6",
+    "date": "2026-12-09",
+    "start": "2026-12-10T06:37:01.387Z",
+    "durationSec": 173
+  },
+  {
+    "id": "run_1796278653396",
+    "kind": "run",
+    "date": "2026-12-02",
+    "start": "2026-12-03T06:17:33.396Z",
+    "dur": 31,
+    "song": "جمعه ۶",
+    "bpm": 100,
+    "sig": "6/8",
+    "bars": 3,
+    "coach": null
+  },
+  {
+    "id": "run_1796278744200",
+    "kind": "run",
+    "date": "2026-12-02",
+    "start": "2026-12-03T06:19:04.200Z",
+    "dur": 124,
+    "song": "جمعه ۶",
+    "bpm": 30,
+    "sig": "6/8",
+    "bars": 1,
+    "coach": null
+  },
+  {
+    "id": "run_1796278978462",
+    "kind": "run",
+    "date": "2026-12-02",
+    "start": "2026-12-03T06:22:58.462Z",
+    "dur": 134,
+    "song": "جمعه ۶",
+    "bpm": 30,
+    "sig": "6/8",
+    "bars": 2,
+    "coach": null
+  },
+  {
+    "id": "run_1796279215511",
+    "kind": "run",
+    "date": "2026-12-02",
+    "start": "2026-12-03T06:26:55.511Z",
+    "dur": 145,
+    "song": "جمعه ۶",
+    "bpm": 30,
+    "sig": "6/8",
+    "bars": 3,
+    "coach": {
+      "score": 98,
+      "absMs": 7,
+      "meanMs": -5,
+      "heard": 67,
+      "total": 67,
+      "chordPct": 66,
+      "chordN": 67
+    }
+  },
+  {
+    "id": "run_1796279369381",
+    "kind": "run",
+    "date": "2026-12-02",
+    "start": "2026-12-03T06:29:29.381Z",
+    "dur": 82,
+    "song": "جمعه ۶",
+    "bpm": 50,
+    "sig": "6/8",
+    "bars": 2,
+    "coach": {
+      "score": 98,
+      "absMs": 10,
+      "meanMs": -7,
+      "heard": 63,
+      "total": 63,
+      "chordPct": 40,
+      "chordN": 62
+    }
+  },
+  {
+    "id": "run_1796279484626",
+    "kind": "run",
+    "date": "2026-12-02",
+    "start": "2026-12-03T06:31:24.626Z",
+    "dur": 20,
+    "song": "جمعه ۶",
+    "bpm": 100,
+    "sig": "6/8",
+    "bars": 4,
+    "coach": null
+  },
+  {
+    "id": "run_1796279702582",
+    "kind": "run",
+    "date": "2026-12-02",
+    "start": "2026-12-03T06:35:02.582Z",
+    "dur": 49,
+    "song": "جمعه ۶",
+    "bpm": 40,
+    "sig": "6/8",
+    "bars": 4,
+    "coach": {
+      "score": 78,
+      "absMs": 31,
+      "meanMs": -26,
+      "heard": 25,
+      "total": 27,
+      "chordPct": 76,
+      "chordN": 25
+    }
+  },
+  {
+    "id": "run_1796279775368",
+    "kind": "run",
+    "date": "2026-12-02",
+    "start": "2026-12-03T06:36:15.368Z",
+    "dur": 19,
+    "song": "جمعه ۶",
+    "bpm": 40,
+    "sig": "6/8",
+    "bars": 1,
+    "coach": {
+      "score": 97,
+      "absMs": 13,
+      "meanMs": -12,
+      "heard": 7,
+      "total": 7,
+      "chordPct": 86,
+      "chordN": 7
+    }
+  },
+  {
+    "id": "run_1796279813390",
+    "kind": "run",
+    "date": "2026-12-02",
+    "start": "2026-12-03T06:36:53.390Z",
+    "dur": 18,
+    "song": "جمعه ۶",
+    "bpm": 40,
+    "sig": "6/8",
+    "bars": 1,
+    "coach": {
+      "score": 95,
+      "absMs": 16,
+      "meanMs": -16,
+      "heard": 7,
+      "total": 7,
+      "chordPct": 0,
+      "chordN": 7
+    }
+  },
+  {
+    "id": "run_1796279898619",
+    "kind": "run",
+    "date": "2026-12-02",
+    "start": "2026-12-03T06:38:18.619Z",
+    "dur": 53,
+    "song": "جمعه ۶",
+    "bpm": 40,
+    "sig": "6/8",
+    "bars": 5,
+    "coach": {
+      "score": 100,
+      "absMs": 7,
+      "meanMs": -4,
+      "heard": 30,
+      "total": 30,
+      "chordPct": 47,
+      "chordN": 30
+    }
+  },
+  {
+    "id": "run_1796279998874",
+    "kind": "run",
+    "date": "2026-12-02",
+    "start": "2026-12-03T06:39:58.874Z",
+    "dur": 14,
+    "song": "جمعه ۶",
+    "bpm": 100,
+    "sig": "6/8",
+    "bars": 3,
+    "coach": {
+      "score": 95,
+      "absMs": 9,
+      "meanMs": -8,
+      "heard": 18,
+      "total": 19,
+      "chordPct": 24,
+      "chordN": 17
+    }
+  },
+  {
+    "id": "run_1796280080947",
+    "kind": "run",
+    "date": "2026-12-02",
+    "start": "2026-12-03T06:41:20.947Z",
+    "dur": 57,
+    "song": "جمعه ۶",
+    "bpm": 40,
+    "sig": "6/8",
+    "bars": 5,
+    "coach": {
+      "score": 98,
+      "absMs": 11,
+      "meanMs": -8,
+      "heard": 32,
+      "total": 32,
+      "chordPct": 34,
+      "chordN": 32
+    }
+  },
+  {
+    "id": "run_1796280263624",
+    "kind": "run",
+    "date": "2026-12-02",
+    "start": "2026-12-03T06:44:23.624Z",
+    "dur": 35,
+    "song": "جمعه ۶",
+    "bpm": 40,
+    "sig": "6/8",
+    "bars": 3,
+    "coach": {
+      "score": 89,
+      "absMs": 25,
+      "meanMs": -23,
+      "heard": 18,
+      "total": 18,
+      "chordPct": 59,
+      "chordN": 17
+    }
+  },
+  {
+    "id": "run_1796311451907",
+    "kind": "run",
+    "date": "2026-12-03",
+    "start": "2026-12-03T15:24:11.907Z",
+    "dur": 72,
+    "song": "جمعه ۶",
+    "bpm": 30,
+    "sig": "6/8",
+    "bars": 5,
+    "coach": null
+  },
+  {
+    "id": "run_1796311540707",
+    "kind": "run",
+    "date": "2026-12-03",
+    "start": "2026-12-03T15:25:40.707Z",
+    "dur": 43,
+    "song": "جمعه ۶",
+    "bpm": 30,
+    "sig": "6/8",
+    "bars": 2,
+    "coach": null
+  },
+  {
+    "id": "run_1796311735375",
+    "kind": "run",
+    "date": "2026-12-03",
+    "start": "2026-12-03T15:28:55.375Z",
+    "dur": 63,
+    "song": "جمعه ۶",
+    "bpm": 30,
+    "sig": "6/8",
+    "bars": 4,
+    "coach": {
+      "score": 94,
+      "absMs": 20,
+      "meanMs": -7,
+      "heard": 26,
+      "total": 26,
+      "chordPct": 65,
+      "chordN": 26
+    }
+  },
+  {
+    "id": "run_1796311999072",
+    "kind": "run",
+    "date": "2026-12-03",
+    "start": "2026-12-03T15:33:19.072Z",
+    "dur": 56,
+    "song": "جمعه ۷",
+    "bpm": 35,
+    "sig": "6/8",
+    "bars": 4,
+    "coach": {
+      "score": 92,
+      "absMs": 14,
+      "meanMs": -10,
+      "heard": 26,
+      "total": 27,
+      "chordPct": 73,
+      "chordN": 26
+    }
+  },
+  {
+    "id": "run_1796312080898",
+    "kind": "run",
+    "date": "2026-12-03",
+    "start": "2026-12-03T15:34:40.898Z",
+    "dur": 320,
+    "song": "جمعه ۷",
+    "bpm": 35,
+    "sig": "6/8",
+    "bars": 0,
+    "coach": {
+      "score": 98,
+      "absMs": 9,
+      "meanMs": -4,
+      "heard": 181,
+      "total": 181,
+      "chordPct": 72,
+      "chordN": 177
+    }
+  },
+  {
+    "id": "run_1796312420642",
+    "kind": "run",
+    "date": "2026-12-03",
+    "start": "2026-12-03T15:40:20.642Z",
+    "dur": 101,
+    "song": "جمعه ۷",
+    "bpm": 40,
+    "sig": "6/8",
+    "bars": 2,
+    "coach": {
+      "score": 97,
+      "absMs": 11,
+      "meanMs": -7,
+      "heard": 62,
+      "total": 62,
+      "chordPct": 58,
+      "chordN": 62
+    }
+  },
+  {
+    "id": "run_1796359432006",
+    "kind": "run",
+    "date": "2026-12-03",
+    "start": "2026-12-04T04:43:52.006Z",
+    "dur": 94,
+    "song": "جمعه ۷",
+    "bpm": 40,
+    "sig": "6/8",
+    "bars": 1,
+    "coach": {
+      "score": 84,
+      "absMs": 39,
+      "meanMs": 23,
+      "heard": 57,
+      "total": 57,
+      "chordPct": 59,
+      "chordN": 44
+    }
+  },
+  {
+    "id": "run_1796359527636",
+    "kind": "run",
+    "date": "2026-12-03",
+    "start": "2026-12-04T04:45:27.636Z",
+    "dur": 69,
+    "song": "جمعه ۷",
+    "bpm": 40,
+    "sig": "6/8",
+    "bars": 2,
+    "coach": {
+      "score": 90,
+      "absMs": 18,
+      "meanMs": -12,
+      "heard": 39,
+      "total": 40,
+      "chordPct": 73,
+      "chordN": 33
+    }
+  },
+  {
+    "id": "run_1796359597290",
+    "kind": "run",
+    "date": "2026-12-03",
+    "start": "2026-12-04T04:46:37.290Z",
+    "dur": 189,
+    "song": "جمعه ۷",
+    "bpm": 40,
+    "sig": "6/8",
+    "bars": 4,
+    "coach": {
+      "score": 90,
+      "absMs": 21,
+      "meanMs": -17,
+      "heard": 118,
+      "total": 120,
+      "chordPct": 81,
+      "chordN": 118
+    }
+  },
+  {
+    "id": "run_1796359842630",
+    "kind": "run",
+    "date": "2026-12-03",
+    "start": "2026-12-04T04:50:42.630Z",
+    "dur": 22,
+    "song": "جمعه ۷",
+    "bpm": 35,
+    "sig": "6/8",
+    "bars": 1,
+    "coach": {
+      "score": 42,
+      "absMs": 55,
+      "meanMs": -15,
+      "heard": 4,
+      "total": 7,
+      "chordPct": 25,
+      "chordN": 4
+    }
+  },
+  {
+    "id": "run_1796359866631",
+    "kind": "run",
+    "date": "2026-12-03",
+    "start": "2026-12-04T04:51:06.631Z",
+    "dur": 194,
+    "song": "جمعه ۷",
+    "bpm": 35,
+    "sig": "6/8",
+    "bars": 2,
+    "coach": {
+      "score": 21,
+      "absMs": 81,
+      "meanMs": -5,
+      "heard": 42,
+      "total": 108,
+      "chordPct": 34,
+      "chordN": 35
+    }
+  },
+  {
+    "id": "run_1796360073850",
+    "kind": "run",
+    "date": "2026-12-03",
+    "start": "2026-12-04T04:54:33.850Z",
+    "dur": 199,
+    "song": "جمعه ۷",
+    "bpm": 40,
+    "sig": "6/8",
+    "bars": 1,
+    "coach": {
+      "score": 35,
+      "absMs": 65,
+      "meanMs": -19,
+      "heard": 69,
+      "total": 127,
+      "chordPct": 77,
+      "chordN": 60
+    }
+  },
+  {
+    "id": "run_1796360277217",
+    "kind": "run",
+    "date": "2026-12-03",
+    "start": "2026-12-04T04:57:57.217Z",
+    "dur": 65,
+    "song": "جمعه ۷",
+    "bpm": 40,
+    "sig": "6/8",
+    "bars": 2,
+    "coach": {
+      "score": 23,
+      "absMs": 77,
+      "meanMs": 6,
+      "heard": 16,
+      "total": 38,
+      "chordPct": 33,
+      "chordN": 12
+    }
+  },
+  {
+    "id": "run_1796360354542",
+    "kind": "run",
+    "date": "2026-12-03",
+    "start": "2026-12-04T04:59:14.542Z",
+    "dur": 116,
+    "song": "جمعه ۷",
+    "bpm": 40,
+    "sig": "6/8",
+    "bars": 4,
+    "coach": {
+      "score": 33,
+      "absMs": 64,
+      "meanMs": -25,
+      "heard": 37,
+      "total": 72,
+      "chordPct": 58,
+      "chordN": 36
+    }
+  },
+  {
+    "id": "run_1796360547641",
+    "kind": "run",
+    "date": "2026-12-03",
+    "start": "2026-12-04T05:02:27.641Z",
+    "dur": 75,
+    "song": "جمعه ۷",
+    "bpm": 40,
+    "sig": "6/8",
+    "bars": 7,
+    "coach": {
+      "score": 48,
+      "absMs": 51,
+      "meanMs": -11,
+      "heard": 29,
+      "total": 45,
+      "chordPct": 43,
+      "chordN": 23
+    }
+  },
+  {
+    "id": "run_1796361096629",
+    "kind": "run",
+    "date": "2026-12-03",
+    "start": "2026-12-04T05:11:36.629Z",
+    "dur": 99,
+    "song": "جمعه ۷",
+    "bpm": 40,
+    "sig": "6/8",
+    "bars": 1,
+    "coach": {
+      "score": 16,
+      "absMs": 75,
+      "meanMs": 10,
+      "heard": 17,
+      "total": 61,
+      "chordPct": 62,
+      "chordN": 13
+    }
+  },
+  {
+    "id": "run_1796361353907",
+    "kind": "run",
+    "date": "2026-12-03",
+    "start": "2026-12-04T05:15:53.907Z",
+    "dur": 16,
+    "song": "جمعه ۷",
+    "bpm": 45,
+    "sig": "6/8",
+    "bars": 1,
+    "coach": {
+      "score": 67,
+      "absMs": 60,
+      "meanMs": 20,
+      "heard": 7,
+      "total": 7,
+      "chordPct": 86,
+      "chordN": 7
+    }
+  },
+  {
+    "id": "run_1796361512782",
+    "kind": "run",
+    "date": "2026-12-03",
+    "start": "2026-12-04T05:18:32.782Z",
+    "dur": 152,
+    "song": "جمعه ۷",
+    "bpm": 45,
+    "sig": "6/8",
+    "bars": 3,
+    "coach": {
+      "score": 66,
+      "absMs": 57,
+      "meanMs": 34,
+      "heard": 102,
+      "total": 108,
+      "chordPct": 41,
+      "chordN": 100
+    }
+  },
+  {
+    "id": "run_1796361971450",
+    "kind": "run",
+    "date": "2026-12-03",
+    "start": "2026-12-04T05:26:11.450Z",
+    "dur": 486,
+    "song": "جمعه ۷",
+    "bpm": 40,
+    "sig": "6/8",
+    "bars": 1,
+    "coach": {
+      "score": 55,
+      "absMs": 59,
+      "meanMs": -24,
+      "heard": 257,
+      "total": 318,
+      "chordPct": 86,
+      "chordN": 250
+    }
+  },
+  {
+    "id": "run_1796362466786",
+    "kind": "run",
+    "date": "2026-12-03",
+    "start": "2026-12-04T05:34:26.786Z",
+    "dur": 379,
+    "song": "جمعه ۷",
+    "bpm": 45,
+    "sig": "6/8",
+    "bars": 2,
+    "coach": {
+      "score": 64,
+      "absMs": 56,
+      "meanMs": 17,
+      "heard": 253,
+      "total": 279,
+      "chordPct": 74,
+      "chordN": 239
+    }
+  },
+  {
+    "id": "run_1796362909392",
+    "kind": "run",
+    "date": "2026-12-03",
+    "start": "2026-12-04T05:41:49.392Z",
+    "dur": 95,
+    "song": "جمعه ۷",
+    "bpm": 40,
+    "sig": "6/8",
+    "bars": 1,
+    "coach": {
+      "score": 56,
+      "absMs": 59,
+      "meanMs": -15,
+      "heard": 47,
+      "total": 58,
+      "chordPct": 77,
+      "chordN": 43
+    }
+  },
+  {
+    "id": "run_1796363015368",
+    "kind": "run",
+    "date": "2026-12-03",
+    "start": "2026-12-04T05:43:35.368Z",
+    "dur": 163,
+    "song": "جمعه ۷",
+    "bpm": 40,
+    "sig": "6/8",
+    "bars": 1,
+    "coach": {
+      "score": 71,
+      "absMs": 51,
+      "meanMs": -11,
+      "heard": 98,
+      "total": 103,
+      "chordPct": 72,
+      "chordN": 96
+    }
+  },
+  {
+    "id": "run_1796363182255",
+    "kind": "run",
+    "date": "2026-12-03",
+    "start": "2026-12-04T05:46:22.255Z",
+    "dur": 175,
+    "song": "جمعه ۷",
+    "bpm": 40,
+    "sig": "6/8",
+    "bars": 2,
+    "coach": {
+      "score": 56,
+      "absMs": 59,
+      "meanMs": -26,
+      "heard": 91,
+      "total": 111,
+      "chordPct": 83,
+      "chordN": 88
+    }
+  },
+  {
+    "id": "run_1796363366725",
+    "kind": "run",
+    "date": "2026-12-03",
+    "start": "2026-12-04T05:49:26.725Z",
+    "dur": 118,
+    "song": "جمعه ۷",
+    "bpm": 40,
+    "sig": "6/8",
+    "bars": 0,
+    "coach": {
+      "score": 49,
+      "absMs": 62,
+      "meanMs": 3,
+      "heard": 54,
+      "total": 73,
+      "chordPct": 78,
+      "chordN": 54
+    }
+  },
+  {
+    "id": "run_1796363491111",
+    "kind": "run",
+    "date": "2026-12-03",
+    "start": "2026-12-04T05:51:31.111Z",
+    "dur": 61,
+    "song": "جمعه ۷",
+    "bpm": 45,
+    "sig": "6/8",
+    "bars": 2,
+    "coach": {
+      "score": 58,
+      "absMs": 67,
+      "meanMs": 33,
+      "heard": 37,
+      "total": 40,
+      "chordPct": 81,
+      "chordN": 37
+    }
+  },
+  {
+    "id": "run_1796441979355",
+    "kind": "run",
+    "date": "2026-12-04",
+    "start": "2026-12-05T03:39:39.355Z",
+    "dur": 19,
+    "song": "جمعه ۷",
+    "bpm": 45,
+    "sig": "6/8",
+    "bars": 1,
+    "coach": {
+      "score": 61,
+      "absMs": 45,
+      "meanMs": -11,
+      "heard": 7,
+      "total": 9,
+      "chordPct": 20,
+      "chordN": 5
+    }
+  },
+  {
+    "id": "run_1796442578643",
+    "kind": "run",
+    "date": "2026-12-04",
+    "start": "2026-12-05T03:49:38.643Z",
+    "dur": 32,
+    "song": "جمعه ۷",
+    "bpm": 45,
+    "sig": "6/8",
+    "bars": 3,
+    "coach": {
+      "score": 52,
+      "absMs": 68,
+      "meanMs": 51,
+      "heard": 15,
+      "total": 18,
+      "chordPct": 58,
+      "chordN": 12
+    }
+  },
+  {
+    "id": "run_1796442613410",
+    "kind": "run",
+    "date": "2026-12-04",
+    "start": "2026-12-05T03:50:13.410Z",
+    "dur": 53,
+    "song": "جمعه ۷",
+    "bpm": 45,
+    "sig": "6/8",
+    "bars": 1,
+    "coach": {
+      "score": 61,
+      "absMs": 55,
+      "meanMs": 34,
+      "heard": 29,
+      "total": 34,
+      "chordPct": 77,
+      "chordN": 26
+    }
+  },
+  {
+    "id": "run_1796442667034",
+    "kind": "run",
+    "date": "2026-12-04",
+    "start": "2026-12-05T03:51:07.034Z",
+    "dur": 91,
+    "song": "جمعه ۷",
+    "bpm": 45,
+    "sig": "6/8",
+    "bars": 2,
+    "coach": {
+      "score": 58,
+      "absMs": 64,
+      "meanMs": 23,
+      "heard": 55,
+      "total": 62,
+      "chordPct": 77,
+      "chordN": 47
+    }
+  },
+  {
+    "id": "run_1796442758627",
+    "kind": "run",
+    "date": "2026-12-04",
+    "start": "2026-12-05T03:52:38.627Z",
+    "dur": 18,
+    "song": "جمعه ۷",
+    "bpm": 45,
+    "sig": "6/8",
+    "bars": 1,
+    "coach": {
+      "score": 58,
+      "absMs": 75,
+      "meanMs": 15,
+      "heard": 8,
+      "total": 8,
+      "chordPct": 86,
+      "chordN": 7
+    }
+  },
+  {
+    "id": "run_1796442808546",
+    "kind": "run",
+    "date": "2026-12-04",
+    "start": "2026-12-05T03:53:28.546Z",
+    "dur": 136,
+    "song": "جمعه ۷",
+    "bpm": 45,
+    "sig": "6/8",
+    "bars": 0,
+    "coach": {
+      "score": 54,
+      "absMs": 60,
+      "meanMs": -17,
+      "heard": 78,
+      "total": 97,
+      "chordPct": 78,
+      "chordN": 78
+    }
+  },
+  {
+    "id": "run_1796443057431",
+    "kind": "run",
+    "date": "2026-12-04",
+    "start": "2026-12-05T03:57:37.431Z",
+    "dur": 189,
+    "song": "جمعه ۷",
+    "bpm": 45,
+    "sig": "6/8",
+    "bars": 22,
+    "coach": {
+      "score": 40,
+      "absMs": 69,
+      "meanMs": -22,
+      "heard": 89,
+      "total": 136,
+      "chordPct": 78,
+      "chordN": 87
+    }
+  },
+  {
+    "id": "run_1796443254311",
+    "kind": "run",
+    "date": "2026-12-04",
+    "start": "2026-12-05T04:00:54.311Z",
+    "dur": 184,
+    "song": "جمعه ۷",
+    "bpm": 45,
+    "sig": "6/8",
+    "bars": 22,
+    "coach": {
+      "score": 52,
+      "absMs": 58,
+      "meanMs": -18,
+      "heard": 100,
+      "total": 133,
+      "chordPct": 74,
+      "chordN": 96
+    }
+  },
+  {
+    "id": "run_1796443445073",
+    "kind": "run",
+    "date": "2026-12-04",
+    "start": "2026-12-05T04:04:05.073Z",
+    "dur": 184,
+    "song": "جمعه ۷",
+    "bpm": 45,
+    "sig": "6/8",
+    "bars": 22,
+    "coach": {
+      "score": 61,
+      "absMs": 60,
+      "meanMs": -23,
+      "heard": 118,
+      "total": 132,
+      "chordPct": 81,
+      "chordN": 115
+    }
+  },
+  {
+    "id": "run_1796443644777",
+    "kind": "run",
+    "date": "2026-12-04",
+    "start": "2026-12-05T04:07:24.777Z",
+    "dur": 184,
+    "song": "جمعه ۷",
+    "bpm": 45,
+    "sig": "6/8",
+    "bars": 22,
+    "coach": {
+      "score": 57,
+      "absMs": 50,
+      "meanMs": -10,
+      "heard": 102,
+      "total": 133,
+      "chordPct": 77,
+      "chordN": 102
+    }
+  },
+  {
+    "id": "run_1796444740720",
+    "kind": "run",
+    "date": "2026-12-04",
+    "start": "2026-12-05T04:25:40.720Z",
+    "dur": 184,
+    "song": "جمعه ۷",
+    "bpm": 45,
+    "sig": "6/8",
+    "bars": 22,
+    "coach": {
+      "score": 51,
+      "absMs": 71,
+      "meanMs": -24,
+      "heard": 113,
+      "total": 132,
+      "chordPct": 81,
+      "chordN": 112
+    }
+  },
+  {
+    "id": "run_1796445206632",
+    "kind": "run",
+    "date": "2026-12-04",
+    "start": "2026-12-05T04:33:26.632Z",
+    "dur": 184,
+    "song": "جمعه ۷",
+    "bpm": 45,
+    "sig": "6/8",
+    "bars": 22,
+    "coach": {
+      "score": 55,
+      "absMs": 68,
+      "meanMs": -31,
+      "heard": 118,
+      "total": 133,
+      "chordPct": 82,
+      "chordN": 116
+    }
+  },
+  {
+    "id": "run_1796448136696",
+    "kind": "run",
+    "date": "2026-12-04",
+    "start": "2026-12-05T05:22:16.696Z",
+    "dur": 30,
+    "song": "خواب سرخ بوسه",
+    "bpm": 45,
+    "sig": "4/4",
+    "bars": 4,
+    "coach": {
+      "score": 23,
+      "absMs": 75,
+      "meanMs": 41,
+      "heard": 11,
+      "total": 27,
+      "chordPct": 50,
+      "chordN": 10
+    }
+  },
+  {
+    "id": "run_1796448312860",
+    "kind": "run",
+    "date": "2026-12-04",
+    "start": "2026-12-05T05:25:12.860Z",
+    "dur": 412,
+    "song": "خواب سرخ بوسه",
+    "bpm": 45,
+    "sig": "4/4",
+    "bars": 76,
+    "coach": {
+      "score": 48,
+      "absMs": 69,
+      "meanMs": 30,
+      "heard": 359,
+      "total": 458,
+      "chordPct": 95,
+      "chordN": 358
+    }
+  },
+  {
+    "id": "run_1796449325217",
+    "kind": "run",
+    "date": "2026-12-04",
+    "start": "2026-12-05T05:42:05.217Z",
+    "dur": 102,
+    "song": "خواب سرخ بوسه",
+    "bpm": 55,
+    "sig": "4/4",
+    "bars": 22,
+    "coach": {
+      "score": 32,
+      "absMs": 75,
+      "meanMs": 8,
+      "heard": 75,
+      "total": 134,
+      "chordPct": 81,
+      "chordN": 73
+    },
+    "full": false
+  },
+  {
+    "id": "run_1796449430314",
+    "kind": "run",
+    "date": "2026-12-04",
+    "start": "2026-12-05T05:43:50.314Z",
+    "dur": 93,
+    "song": "خواب سرخ بوسه",
+    "bpm": 55,
+    "sig": "4/4",
+    "bars": 20,
+    "coach": {
+      "score": 40,
+      "absMs": 69,
+      "meanMs": 35,
+      "heard": 80,
+      "total": 122,
+      "chordPct": 78,
+      "chordN": 79
+    },
+    "full": false
+  },
+  {
+    "id": "run_1796449539149",
+    "kind": "run",
+    "date": "2026-12-04",
+    "start": "2026-12-05T05:45:39.149Z",
+    "dur": 325,
+    "song": "خواب سرخ بوسه",
+    "bpm": 55,
+    "sig": "4/4",
+    "bars": 73,
+    "coach": {
+      "score": 55,
+      "absMs": 67,
+      "meanMs": -63,
+      "heard": 389,
+      "total": 441,
+      "chordPct": 96,
+      "chordN": 389
+    },
+    "full": true
+  },
+  {
+    "id": "run_1796449977886",
+    "kind": "run",
+    "date": "2026-12-04",
+    "start": "2026-12-05T05:52:57.886Z",
+    "dur": 320,
+    "song": "خواب سرخ بوسه",
+    "bpm": 55,
+    "sig": "4/4",
+    "bars": 72,
+    "coach": {
+      "score": 56,
+      "absMs": 70,
+      "meanMs": -66,
+      "heard": 400,
+      "total": 434,
+      "chordPct": 94,
+      "chordN": 399
+    },
+    "full": true
+  },
+  {
+    "id": "run_1796450445313",
+    "kind": "run",
+    "date": "2026-12-04",
+    "start": "2026-12-05T06:00:45.313Z",
+    "dur": 323,
+    "song": "خواب سرخ بوسه",
+    "bpm": 55,
+    "sig": "4/4",
+    "bars": 73,
+    "coach": {
+      "score": 66,
+      "absMs": 52,
+      "meanMs": 2,
+      "heard": 397,
+      "total": 439,
+      "chordPct": 95,
+      "chordN": 397
+    },
+    "full": true
+  },
+  {
+    "id": "run_1796450825185",
+    "kind": "run",
+    "date": "2026-12-04",
+    "start": "2026-12-05T06:07:05.185Z",
+    "dur": 25,
+    "song": "خواب سرخ بوسه",
+    "bpm": 55,
+    "sig": "4/4",
+    "bars": 4,
+    "coach": {
+      "score": 52,
+      "absMs": 67,
+      "meanMs": 18,
+      "heard": 24,
+      "total": 29,
+      "chordPct": 100,
+      "chordN": 17
+    },
+    "full": false
+  },
+  {
+    "id": "run_1796453023125",
+    "kind": "run",
+    "date": "2026-12-04",
+    "start": "2026-12-05T06:43:43.125Z",
+    "dur": 349,
+    "song": "خواب سرخ بوسه",
+    "bpm": 60,
+    "sig": "4/4",
+    "bars": 86,
+    "coach": {
+      "score": 66,
+      "absMs": 54,
+      "meanMs": 11,
+      "heard": 479,
+      "total": 518,
+      "chordPct": 92,
+      "chordN": 478
+    },
+    "full": true
+  },
+  {
+    "id": "run_1796531145956",
+    "kind": "run",
+    "date": "2026-12-05",
+    "start": "2026-12-06T04:25:45.956Z",
+    "dur": 55,
+    "song": "خواب سرخ بوسه",
+    "bpm": 60,
+    "sig": "4/4",
+    "bars": 12,
+    "coach": {
+      "score": 33,
+      "absMs": 76,
+      "meanMs": -36,
+      "heard": 45,
+      "total": 77,
+      "chordPct": 86,
+      "chordN": 44
+    },
+    "full": false
+  },
+  {
+    "id": "run_1796531211306",
+    "kind": "run",
+    "date": "2026-12-05",
+    "start": "2026-12-06T04:26:51.306Z",
+    "dur": 345,
+    "song": "خواب سرخ بوسه",
+    "bpm": 60,
+    "sig": "4/4",
+    "bars": 85,
+    "coach": {
+      "score": 35,
+      "absMs": 81,
+      "meanMs": -51,
+      "heard": 344,
+      "total": 512,
+      "chordPct": 89,
+      "chordN": 342
+    },
+    "full": true
+  },
+  {
+    "id": "run_1796531638401",
+    "kind": "run",
+    "date": "2026-12-05",
+    "start": "2026-12-06T04:33:58.401Z",
+    "dur": 320,
+    "song": "خواب سرخ بوسه",
+    "bpm": 65,
+    "sig": "4/4",
+    "bars": 85,
+    "coach": {
+      "score": 35,
+      "absMs": 85,
+      "meanMs": -74,
+      "heard": 361,
+      "total": 514,
+      "chordPct": 91,
+      "chordN": 359
+    },
+    "full": true
+  },
+  {
+    "id": "run_1796532195323",
+    "kind": "run",
+    "date": "2026-12-05",
+    "start": "2026-12-06T04:43:15.323Z",
+    "dur": 43,
+    "song": "جمعه ۷",
+    "bpm": 45,
+    "sig": "6/8",
+    "bars": 4,
+    "coach": {
+      "score": 42,
+      "absMs": 74,
+      "meanMs": -59,
+      "heard": 20,
+      "total": 27,
+      "chordPct": 79,
+      "chordN": 19
+    },
+    "full": false
+  },
+  {
+    "id": "run_1796532249188",
+    "kind": "run",
+    "date": "2026-12-05",
+    "start": "2026-12-06T04:44:09.188Z",
+    "dur": 44,
+    "song": "جمعه ۷",
+    "bpm": 50,
+    "sig": "6/8",
+    "bars": 1,
+    "coach": {
+      "score": 55,
+      "absMs": 68,
+      "meanMs": -58,
+      "heard": 28,
+      "total": 32,
+      "chordPct": 77,
+      "chordN": 26
+    },
+    "full": false,
+    "range": [
+      1,
+      4
+    ]
+  },
+  {
+    "id": "run_1796532299238",
+    "kind": "run",
+    "date": "2026-12-05",
+    "start": "2026-12-06T04:44:59.238Z",
+    "dur": 111,
+    "song": "جمعه ۷",
+    "bpm": 55,
+    "sig": "6/8",
+    "bars": 0,
+    "coach": {
+      "score": 79,
+      "absMs": 44,
+      "meanMs": -11,
+      "heard": 96,
+      "total": 97,
+      "chordPct": 81,
+      "chordN": 96
+    },
+    "full": false,
+    "range": [
+      1,
+      4
+    ]
+  },
+  {
+    "id": "run_1796532458472",
+    "kind": "run",
+    "date": "2026-12-05",
+    "start": "2026-12-06T04:47:38.472Z",
+    "dur": 39,
+    "song": "جمعه ۷",
+    "bpm": 60,
+    "sig": "6/8",
+    "bars": 5,
+    "coach": {
+      "score": 70,
+      "absMs": 52,
+      "meanMs": 31,
+      "heard": 32,
+      "total": 34,
+      "chordPct": 43,
+      "chordN": 30
+    },
+    "full": false
+  },
+  {
+    "id": "run_1796532514336",
+    "kind": "run",
+    "date": "2026-12-05",
+    "start": "2026-12-06T04:48:34.336Z",
+    "dur": 93,
+    "song": "جمعه ۷",
+    "bpm": 60,
+    "sig": "6/8",
+    "bars": 2,
+    "coach": {
+      "score": 74,
+      "absMs": 41,
+      "meanMs": 7,
+      "heard": 79,
+      "total": 87,
+      "chordPct": 77,
+      "chordN": 77
+    },
+    "full": false,
+    "range": [
+      5,
+      8
+    ]
+  },
+  {
+    "id": "run_1796532612760",
+    "kind": "run",
+    "date": "2026-12-05",
+    "start": "2026-12-06T04:50:12.760Z",
+    "dur": 219,
+    "song": "جمعه ۷",
+    "bpm": 50,
+    "sig": "6/8",
+    "bars": 1,
+    "coach": {
+      "score": 43,
+      "absMs": 75,
+      "meanMs": -51,
+      "heard": 134,
+      "total": 177,
+      "chordPct": 38,
+      "chordN": 130
+    },
+    "full": false,
+    "range": [
+      5,
+      8
+    ]
+  },
+  {
+    "id": "run_1796532868102",
+    "kind": "run",
+    "date": "2026-12-05",
+    "start": "2026-12-06T04:54:28.102Z",
+    "dur": 138,
+    "song": "جمعه ۷",
+    "bpm": 50,
+    "sig": "6/8",
+    "bars": 0,
+    "coach": {
+      "score": 40,
+      "absMs": 68,
+      "meanMs": -42,
+      "heard": 71,
+      "total": 109,
+      "chordPct": 76,
+      "chordN": 70
+    },
+    "full": false,
+    "range": [
+      5,
+      22
+    ]
+  },
+  {
+    "id": "run_1796533019205",
+    "kind": "run",
+    "date": "2026-12-05",
+    "start": "2026-12-06T04:56:59.205Z",
+    "dur": 167,
+    "song": "جمعه ۷",
+    "bpm": 50,
+    "sig": "6/8",
+    "bars": 22,
+    "coach": {
+      "score": 43,
+      "absMs": 79,
+      "meanMs": -71,
+      "heard": 105,
+      "total": 134,
+      "chordPct": 80,
+      "chordN": 104
+    },
+    "full": true
+  },
+  {
+    "id": "run_1796533453624",
+    "kind": "run",
+    "date": "2026-12-05",
+    "start": "2026-12-06T05:04:13.624Z",
+    "dur": 166,
+    "song": "جمعه ۷",
+    "bpm": 50,
+    "sig": "6/8",
+    "bars": 22,
+    "coach": {
+      "score": 37,
+      "absMs": 79,
+      "meanMs": -51,
+      "heard": 92,
+      "total": 133,
+      "chordPct": 81,
+      "chordN": 90
+    },
+    "full": true
+  },
+  {
+    "id": "run_1796533662776",
+    "kind": "run",
+    "date": "2026-12-05",
+    "start": "2026-12-06T05:07:42.776Z",
+    "dur": 21,
+    "song": "جمعه ۷",
+    "bpm": 55,
+    "sig": "6/8",
+    "bars": 2,
+    "coach": {
+      "score": 45,
+      "absMs": 85,
+      "meanMs": -25,
+      "heard": 12,
+      "total": 13,
+      "chordPct": 80,
+      "chordN": 10
+    },
+    "full": false,
+    "range": [
+      1,
+      4
+    ]
+  },
+  {
+    "id": "run_1796611261903",
+    "kind": "run",
+    "date": "2026-12-06",
+    "start": "2026-12-07T02:41:01.903Z",
+    "dur": 17,
+    "song": "جمعه ۷",
+    "bpm": 55,
+    "sig": "6/8",
+    "bars": 1,
+    "coach": {
+      "score": 57,
+      "absMs": 58,
+      "meanMs": 2,
+      "heard": 8,
+      "total": 10,
+      "chordPct": 0,
+      "chordN": 6
+    },
+    "full": false
+  },
+  {
+    "id": "run_1796611279866",
+    "kind": "run",
+    "date": "2026-12-06",
+    "start": "2026-12-07T02:41:19.866Z",
+    "dur": 14,
+    "song": "جمعه ۷",
+    "bpm": 55,
+    "sig": "6/8",
+    "bars": 1,
+    "coach": {
+      "score": 48,
+      "absMs": 76,
+      "meanMs": 47,
+      "heard": 6,
+      "total": 7,
+      "chordPct": 50,
+      "chordN": 4
+    },
+    "full": false
+  },
+  {
+    "id": "run_1796611407570",
+    "kind": "run",
+    "date": "2026-12-06",
+    "start": "2026-12-07T02:43:27.570Z",
+    "dur": 151,
+    "song": "جمعه ۷",
+    "bpm": 55,
+    "sig": "6/8",
+    "bars": 22,
+    "coach": {
+      "score": 49,
+      "absMs": 61,
+      "meanMs": 12,
+      "heard": 97,
+      "total": 133,
+      "chordPct": 65,
+      "chordN": 75
+    },
+    "full": true
+  },
+  {
+    "id": "run_1796611563388",
+    "kind": "run",
+    "date": "2026-12-06",
+    "start": "2026-12-07T02:46:03.388Z",
+    "dur": 20,
+    "song": "جمعه ۷",
+    "bpm": 55,
+    "sig": "6/8",
+    "bars": 2,
+    "coach": {
+      "score": 46,
+      "absMs": 61,
+      "meanMs": 22,
+      "heard": 9,
+      "total": 13,
+      "chordPct": 50,
+      "chordN": 6
+    },
+    "full": false
+  },
+  {
+    "id": "run_1796611587974",
+    "kind": "run",
+    "date": "2026-12-06",
+    "start": "2026-12-07T02:46:27.974Z",
+    "dur": 20,
+    "song": "جمعه ۷",
+    "bpm": 50,
+    "sig": "6/8",
+    "bars": 1,
+    "coach": {
+      "score": 55,
+      "absMs": 51,
+      "meanMs": 2,
+      "heard": 8,
+      "total": 11,
+      "chordPct": 40,
+      "chordN": 5
+    },
+    "full": false
+  },
+  {
+    "id": "run_1796611608493",
+    "kind": "run",
+    "date": "2026-12-06",
+    "start": "2026-12-07T02:46:48.493Z",
+    "dur": 166,
+    "song": "جمعه ۷",
+    "bpm": 50,
+    "sig": "6/8",
+    "bars": 22,
+    "coach": {
+      "score": 55,
+      "absMs": 57,
+      "meanMs": 12,
+      "heard": 104,
+      "total": 133,
+      "chordPct": 63,
+      "chordN": 93
+    },
+    "full": true
+  },
+  {
+    "id": "run_1796611781099",
+    "kind": "run",
+    "date": "2026-12-06",
+    "start": "2026-12-07T02:49:41.099Z",
+    "dur": 165,
+    "song": "جمعه ۷",
+    "bpm": 50,
+    "sig": "6/8",
+    "bars": 22,
+    "coach": {
+      "score": 46,
+      "absMs": 65,
+      "meanMs": -24,
+      "heard": 95,
+      "total": 132,
+      "chordPct": 77,
+      "chordN": 91
+    },
+    "full": true
+  },
+  {
+    "id": "run_1796611952913",
+    "kind": "run",
+    "date": "2026-12-06",
+    "start": "2026-12-07T02:52:32.913Z",
+    "dur": 151,
+    "song": "جمعه ۷",
+    "bpm": 55,
+    "sig": "6/8",
+    "bars": 22,
+    "coach": {
+      "score": 49,
+      "absMs": 61,
+      "meanMs": 13,
+      "heard": 98,
+      "total": 133,
+      "chordPct": 74,
+      "chordN": 91
+    },
+    "full": true
+  },
+  {
+    "id": "run_1796612109148",
+    "kind": "run",
+    "date": "2026-12-06",
+    "start": "2026-12-07T02:55:09.148Z",
+    "dur": 138,
+    "song": "جمعه ۷",
+    "bpm": 60,
+    "sig": "6/8",
+    "bars": 22,
+    "coach": {
+      "score": 43,
+      "absMs": 70,
+      "meanMs": 24,
+      "heard": 93,
+      "total": 132,
+      "chordPct": 81,
+      "chordN": 89
+    },
+    "full": true
+  },
+  {
+    "id": "run_1796612277604",
+    "kind": "run",
+    "date": "2026-12-06",
+    "start": "2026-12-07T02:57:57.604Z",
+    "dur": 138,
+    "song": "جمعه ۷",
+    "bpm": 60,
+    "sig": "6/8",
+    "bars": 22,
+    "coach": {
+      "score": 44,
+      "absMs": 70,
+      "meanMs": -28,
+      "heard": 97,
+      "total": 133,
+      "chordPct": 83,
+      "chordN": 93
+    },
+    "full": true
+  },
+  {
+    "id": "run_1796612857054",
+    "kind": "run",
+    "date": "2026-12-06",
+    "start": "2026-12-07T03:07:37.054Z",
+    "dur": 140,
+    "song": "جمعه ۷",
+    "bpm": 60,
+    "sig": "6/8",
+    "bars": 22,
+    "coach": {
+      "score": 49,
+      "absMs": 63,
+      "meanMs": -24,
+      "heard": 100,
+      "total": 134,
+      "chordPct": 84,
+      "chordN": 99
+    },
+    "full": true
+  },
+  {
+    "id": "run_1796613025463",
+    "kind": "run",
+    "date": "2026-12-06",
+    "start": "2026-12-07T03:10:25.463Z",
+    "dur": 22,
+    "song": "جمعه ۷",
+    "bpm": 60,
+    "sig": "6/8",
+    "bars": 2,
+    "coach": {
+      "score": 43,
+      "absMs": 82,
+      "meanMs": 33,
+      "heard": 14,
+      "total": 17,
+      "chordPct": 64,
+      "chordN": 11
+    },
+    "full": false
+  },
+  {
+    "id": "run_1796613081208",
+    "kind": "run",
+    "date": "2026-12-06",
+    "start": "2026-12-07T03:11:21.208Z",
+    "dur": 14,
+    "song": "جمعه ۷",
+    "bpm": 60,
+    "sig": "6/8",
+    "bars": 1,
+    "coach": {
+      "score": 68,
+      "absMs": 60,
+      "meanMs": -29,
+      "heard": 8,
+      "total": 8,
+      "chordPct": 38,
+      "chordN": 8
+    },
+    "full": false
+  },
+  {
+    "id": "run_1796613095857",
+    "kind": "run",
+    "date": "2026-12-06",
+    "start": "2026-12-07T03:11:35.857Z",
+    "dur": 46,
+    "song": "جمعه ۷",
+    "bpm": 60,
+    "sig": "6/8",
+    "bars": 6,
+    "coach": {
+      "score": 66,
+      "absMs": 46,
+      "meanMs": -37,
+      "heard": 35,
+      "total": 41,
+      "chordPct": 50,
+      "chordN": 34
+    },
+    "full": false
+  },
+  {
+    "id": "run_1796613146764",
+    "kind": "run",
+    "date": "2026-12-06",
+    "start": "2026-12-07T03:12:26.764Z",
+    "dur": 138,
+    "song": "جمعه ۷",
+    "bpm": 60,
+    "sig": "6/8",
+    "bars": 22,
+    "coach": {
+      "score": 53,
+      "absMs": 72,
+      "meanMs": -59,
+      "heard": 121,
+      "total": 133,
+      "chordPct": 85,
+      "chordN": 120
+    },
+    "full": true
+  },
+  {
+    "id": "run_1796624644747",
+    "kind": "run",
+    "date": "2026-12-06",
+    "start": "2026-12-07T06:24:04.747Z",
+    "dur": 27,
+    "song": "جمعه ۷",
+    "bpm": 60,
+    "sig": "6/8",
+    "bars": 3,
+    "coach": {
+      "score": 35,
+      "absMs": 106,
+      "meanMs": -63,
+      "heard": 3,
+      "total": 3
+    },
+    "full": false
+  },
+  {
+    "id": "run_1796624676270",
+    "kind": "run",
+    "date": "2026-12-06",
+    "start": "2026-12-07T06:24:36.270Z",
+    "dur": 40,
+    "song": "جمعه ۷",
+    "bpm": 80,
+    "sig": "6/8",
+    "bars": 8,
+    "coach": null
+  },
+  {
+    "id": "run_1796712451500",
+    "kind": "run",
+    "date": "2026-12-07",
+    "start": "2026-12-08T06:47:31.500Z",
+    "dur": 27,
+    "song": "جمعه ۷",
+    "bpm": 50,
+    "sig": "6/8",
+    "bars": 2,
+    "coach": {
+      "score": 65,
+      "absMs": 43,
+      "meanMs": 39,
+      "heard": 14,
+      "total": 17,
+      "chordPct": 33,
+      "chordN": 9
+    },
+    "full": false
+  },
+  {
+    "id": "run_1796712484487",
+    "kind": "run",
+    "date": "2026-12-07",
+    "start": "2026-12-08T06:48:04.487Z",
+    "dur": 136,
+    "song": "جمعه ۷",
+    "bpm": 60,
+    "sig": "6/8",
+    "bars": 22,
+    "coach": {
+      "score": 44,
+      "absMs": 65,
+      "meanMs": 32,
+      "heard": 93,
+      "total": 135,
+      "chordPct": 54,
+      "chordN": 82
+    },
+    "full": true
+  },
+  {
+    "id": "run_1796712622646",
+    "kind": "run",
+    "date": "2026-12-07",
+    "start": "2026-12-08T06:50:22.646Z",
+    "dur": 17,
+    "song": "جمعه ۷",
+    "bpm": 60,
+    "sig": "6/8",
+    "bars": 2,
+    "coach": {
+      "score": 46,
+      "absMs": 59,
+      "meanMs": 34,
+      "heard": 8,
+      "total": 12,
+      "chordPct": 40,
+      "chordN": 5
+    },
+    "full": false
+  },
+  {
+    "id": "run_1796712684344",
+    "kind": "run",
+    "date": "2026-12-07",
+    "start": "2026-12-08T06:51:24.344Z",
+    "dur": 30,
+    "song": "جمعه ۷",
+    "bpm": 60,
+    "sig": "6/8",
+    "bars": 4,
+    "coach": {
+      "score": 52,
+      "absMs": 54,
+      "meanMs": 39,
+      "heard": 18,
+      "total": 25,
+      "chordPct": 78,
+      "chordN": 18
+    },
+    "full": false
+  },
+  {
+    "id": "run_1796712722525",
+    "kind": "run",
+    "date": "2026-12-07",
+    "start": "2026-12-08T06:52:02.525Z",
+    "dur": 18,
+    "song": "جمعه ۷",
+    "bpm": 65,
+    "sig": "6/8",
+    "bars": 2,
+    "coach": {
+      "score": 53,
+      "absMs": 49,
+      "meanMs": 5,
+      "heard": 10,
+      "total": 14,
+      "chordPct": 50,
+      "chordN": 6
+    },
+    "full": false,
+    "range": [
+      1,
+      4
+    ]
+  },
+  {
+    "id": "run_1796712757348",
+    "kind": "run",
+    "date": "2026-12-07",
+    "start": "2026-12-08T06:52:37.348Z",
+    "dur": 20,
+    "song": "جمعه ۷",
+    "bpm": 65,
+    "sig": "6/8",
+    "bars": 2,
+    "coach": {
+      "score": 42,
+      "absMs": 69,
+      "meanMs": 27,
+      "heard": 11,
+      "total": 16,
+      "chordPct": 70,
+      "chordN": 10
+    },
+    "full": false,
+    "range": [
+      1,
+      4
+    ]
+  },
+  {
+    "id": "run_1796712813288",
+    "kind": "run",
+    "date": "2026-12-07",
+    "start": "2026-12-08T06:53:33.288Z",
+    "dur": 15,
+    "song": "جمعه ۷",
+    "bpm": 65,
+    "sig": "6/8",
+    "bars": 1,
+    "coach": {
+      "score": 49,
+      "absMs": 60,
+      "meanMs": 24,
+      "heard": 8,
+      "total": 11,
+      "chordPct": 33,
+      "chordN": 6
+    },
+    "full": false,
+    "range": [
+      1,
+      4
+    ]
+  },
+  {
+    "id": "run_1796712829607",
+    "kind": "run",
+    "date": "2026-12-07",
+    "start": "2026-12-08T06:53:49.607Z",
+    "dur": 18,
+    "song": "جمعه ۷",
+    "bpm": 65,
+    "sig": "6/8",
+    "bars": 2,
+    "coach": {
+      "score": 53,
+      "absMs": 60,
+      "meanMs": 18,
+      "heard": 11,
+      "total": 14,
+      "chordPct": 45,
+      "chordN": 11
+    },
+    "full": false,
+    "range": [
+      1,
+      4
+    ]
+  },
+  {
+    "id": "run_1796712848208",
+    "kind": "run",
+    "date": "2026-12-07",
+    "start": "2026-12-08T06:54:08.208Z",
+    "dur": 94,
+    "song": "جمعه ۷",
+    "bpm": 65,
+    "sig": "6/8",
+    "bars": 0,
+    "coach": {
+      "score": 30,
+      "absMs": 63,
+      "meanMs": 5,
+      "heard": 45,
+      "total": 97,
+      "chordPct": 44,
+      "chordN": 39
+    },
+    "full": false,
+    "range": [
+      1,
+      4
+    ]
+  },
+  {
+    "id": "run_1796712947957",
+    "kind": "run",
+    "date": "2026-12-07",
+    "start": "2026-12-08T06:55:47.957Z",
+    "dur": 41,
+    "song": "جمعه ۷",
+    "bpm": 70,
+    "sig": "6/8",
+    "bars": 3,
+    "coach": {
+      "score": 59,
+      "absMs": 53,
+      "meanMs": -14,
+      "heard": 35,
+      "total": 43,
+      "chordPct": 56,
+      "chordN": 34
+    },
+    "full": false,
+    "range": [
+      1,
+      4
+    ]
+  },
+  {
+    "id": "run_1796712991414",
+    "kind": "run",
+    "date": "2026-12-07",
+    "start": "2026-12-08T06:56:31.414Z",
+    "dur": 41,
+    "song": "جمعه ۷",
+    "bpm": 70,
+    "sig": "6/8",
+    "bars": 3,
+    "coach": {
+      "score": 53,
+      "absMs": 56,
+      "meanMs": 29,
+      "heard": 32,
+      "total": 42,
+      "chordPct": 46,
+      "chordN": 28
+    },
+    "full": false,
+    "range": [
+      1,
+      4
+    ]
+  },
+  {
+    "id": "run_1796713033371",
+    "kind": "run",
+    "date": "2026-12-07",
+    "start": "2026-12-08T06:57:13.371Z",
+    "dur": 37,
+    "song": "جمعه ۷",
+    "bpm": 70,
+    "sig": "6/8",
+    "bars": 2,
+    "coach": {
+      "score": 43,
+      "absMs": 67,
+      "meanMs": 21,
+      "heard": 26,
+      "total": 38,
+      "chordPct": 42,
+      "chordN": 19
+    },
+    "full": false,
+    "range": [
+      1,
+      4
+    ]
+  },
+  {
+    "id": "run_1796713123051",
+    "kind": "run",
+    "date": "2026-12-07",
+    "start": "2026-12-08T06:58:43.051Z",
+    "dur": 19,
+    "song": "جمعه ۷",
+    "bpm": 70,
+    "sig": "6/8",
+    "bars": 2,
+    "coach": {
+      "score": 49,
+      "absMs": 76,
+      "meanMs": -17,
+      "heard": 14,
+      "total": 16,
+      "chordPct": 69,
+      "chordN": 13
+    },
+    "full": false,
+    "range": [
+      1,
+      4
+    ]
+  },
+  {
+    "id": "run_1796713177379",
+    "kind": "run",
+    "date": "2026-12-07",
+    "start": "2026-12-08T06:59:37.379Z",
+    "dur": 23,
+    "song": "جمعه ۷",
+    "bpm": 70,
+    "sig": "6/8",
+    "bars": 3,
+    "coach": {
+      "score": 50,
+      "absMs": 77,
+      "meanMs": 44,
+      "heard": 20,
+      "total": 22,
+      "chordPct": 50,
+      "chordN": 12
+    },
+    "full": false,
+    "range": [
+      1,
+      4
+    ]
+  },
+  {
+    "id": "run_1796713201757",
+    "kind": "run",
+    "date": "2026-12-07",
+    "start": "2026-12-08T07:00:01.757Z",
+    "dur": 39,
+    "song": "جمعه ۷",
+    "bpm": 70,
+    "sig": "6/8",
+    "bars": 2,
+    "coach": {
+      "score": 43,
+      "absMs": 71,
+      "meanMs": 18,
+      "heard": 29,
+      "total": 40,
+      "chordPct": 24,
+      "chordN": 25
+    },
+    "full": false,
+    "range": [
+      1,
+      4
+    ]
+  },
+  {
+    "id": "run_1796713245943",
+    "kind": "run",
+    "date": "2026-12-07",
+    "start": "2026-12-08T07:00:45.943Z",
+    "dur": 77,
+    "song": "جمعه ۷",
+    "bpm": 80,
+    "sig": "6/8",
+    "bars": 0,
+    "coach": {
+      "score": 26,
+      "absMs": 74,
+      "meanMs": 35,
+      "heard": 44,
+      "total": 97,
+      "chordPct": 32,
+      "chordN": 41
+    },
+    "full": false,
+    "range": [
+      1,
+      4
+    ]
+  },
+  {
+    "id": "run_1796713351199",
+    "kind": "run",
+    "date": "2026-12-07",
+    "start": "2026-12-08T07:02:31.199Z",
+    "dur": 43,
+    "song": "خواب سرخ بوسه",
+    "bpm": 65,
+    "sig": "4/4",
+    "bars": 10,
+    "coach": {
+      "score": 43,
+      "absMs": 69,
+      "meanMs": -14,
+      "heard": 44,
+      "total": 63,
+      "chordPct": 79,
+      "chordN": 42
+    },
+    "full": false
+  },
+  {
+    "id": "run_1796713395758",
+    "kind": "run",
+    "date": "2026-12-07",
+    "start": "2026-12-08T07:03:15.758Z",
+    "dur": 156,
+    "song": "خواب سرخ بوسه",
+    "bpm": 75,
+    "sig": "4/4",
+    "bars": 47,
+    "coach": {
+      "score": 38,
+      "absMs": 75,
+      "meanMs": 4,
+      "heard": 188,
+      "total": 283,
+      "chordPct": 82,
+      "chordN": 188
+    },
+    "full": false
+  },
+  {
+    "id": "run_1796713575810",
+    "kind": "run",
+    "date": "2026-12-07",
+    "start": "2026-12-08T07:06:15.810Z",
+    "dur": 73,
+    "song": "خواب سرخ بوسه",
+    "bpm": 90,
+    "sig": "4/4",
+    "bars": 26,
+    "coach": {
+      "score": 42,
+      "absMs": 75,
+      "meanMs": 16,
+      "heard": 117,
+      "total": 159,
+      "chordPct": 74,
+      "chordN": 117
+    },
+    "full": false,
+    "range": [
+      28,
+      57
+    ]
+  },
+  {
+    "id": "run_1796713667553",
+    "kind": "run",
+    "date": "2026-12-07",
+    "start": "2026-12-08T07:07:47.553Z",
+    "dur": 65,
+    "song": "خواب سرخ بوسه",
+    "bpm": 120,
+    "sig": "4/4",
+    "bars": 1,
+    "coach": {
+      "score": 51,
+      "absMs": 50,
+      "meanMs": 0,
+      "heard": 127,
+      "total": 188,
+      "chordPct": 82,
+      "chordN": 121
+    },
+    "full": false,
+    "range": [
+      28,
+      57
+    ]
+  },
+  {
+    "id": "run_1796795838913",
+    "kind": "run",
+    "date": "2026-12-08",
+    "start": "2026-12-09T05:57:18.913Z",
+    "dur": 14,
+    "song": "جمعه ۷",
+    "bpm": 60,
+    "sig": "6/8",
+    "bars": 1,
+    "coach": {
+      "score": 60,
+      "absMs": 39,
+      "meanMs": 33,
+      "heard": 6,
+      "total": 8,
+      "chordPct": 50,
+      "chordN": 4
+    },
+    "full": false,
+    "range": [
+      1,
+      4
+    ]
+  },
+  {
+    "id": "run_1796798406316",
+    "kind": "run",
+    "date": "2026-12-08",
+    "start": "2026-12-09T06:40:06.316Z",
+    "dur": 42,
+    "song": "جمعه ۷",
+    "bpm": 60,
+    "sig": "6/8",
+    "bars": 2,
+    "coach": {
+      "score": 59,
+      "absMs": 64,
+      "meanMs": -22,
+      "heard": 34,
+      "total": 37,
+      "chordPct": 67,
+      "chordN": 33
+    },
+    "full": false,
+    "range": [
+      1,
+      4
+    ]
+  },
+  {
+    "id": "run_1796798449628",
+    "kind": "run",
+    "date": "2026-12-08",
+    "start": "2026-12-09T06:40:49.628Z",
+    "dur": 78,
+    "song": "جمعه ۷",
+    "bpm": 60,
+    "sig": "6/8",
+    "bars": 0,
+    "coach": {
+      "score": 35,
+      "absMs": 73,
+      "meanMs": -36,
+      "heard": 44,
+      "total": 73,
+      "chordPct": 70,
+      "chordN": 44
+    },
+    "full": false,
+    "range": [
+      1,
+      4
+    ]
+  },
+  {
+    "id": "run_1796798532875",
+    "kind": "run",
+    "date": "2026-12-08",
+    "start": "2026-12-09T06:42:12.875Z",
+    "dur": 50,
+    "song": "جمعه ۷",
+    "bpm": 65,
+    "sig": "6/8",
+    "bars": 4,
+    "coach": {
+      "score": 76,
+      "absMs": 45,
+      "meanMs": -28,
+      "heard": 47,
+      "total": 48,
+      "chordPct": 43,
+      "chordN": 46
+    },
+    "full": false,
+    "range": [
+      1,
+      4
+    ]
+  },
+  {
+    "id": "run_1796798584667",
+    "kind": "run",
+    "date": "2026-12-08",
+    "start": "2026-12-09T06:43:04.667Z",
+    "dur": 50,
+    "song": "جمعه ۷",
+    "bpm": 65,
+    "sig": "6/8",
+    "bars": 0,
+    "coach": {
+      "score": 69,
+      "absMs": 56,
+      "meanMs": -33,
+      "heard": 47,
+      "total": 49,
+      "chordPct": 80,
+      "chordN": 46
+    },
+    "full": false,
+    "range": [
+      1,
+      4
+    ]
+  },
+  {
+    "id": "run_1796798638981",
+    "kind": "run",
+    "date": "2026-12-08",
+    "start": "2026-12-09T06:43:58.981Z",
+    "dur": 170,
+    "song": "جمعه ۷",
+    "bpm": 70,
+    "sig": "6/8",
+    "bars": 4,
+    "coach": {
+      "score": 67,
+      "absMs": 49,
+      "meanMs": -9,
+      "heard": 172,
+      "total": 192,
+      "chordPct": 81,
+      "chordN": 172
+    },
+    "full": false,
+    "range": [
+      1,
+      4
+    ]
+  },
+  {
+    "id": "run_1796798814538",
+    "kind": "run",
+    "date": "2026-12-08",
+    "start": "2026-12-09T06:46:54.538Z",
+    "dur": 46,
+    "song": "جمعه ۷",
+    "bpm": 75,
+    "sig": "6/8",
+    "bars": 0,
+    "coach": {
+      "score": 63,
+      "absMs": 51,
+      "meanMs": -31,
+      "heard": 44,
+      "total": 52,
+      "chordPct": 79,
+      "chordN": 43
+    },
+    "full": false,
+    "range": [
+      1,
+      4
+    ]
+  },
+  {
+    "id": "run_1796798861567",
+    "kind": "run",
+    "date": "2026-12-08",
+    "start": "2026-12-09T06:47:41.567Z",
+    "dur": 63,
+    "song": "جمعه ۷",
+    "bpm": 75,
+    "sig": "6/8",
+    "bars": 0,
+    "coach": {
+      "score": 71,
+      "absMs": 50,
+      "meanMs": -43,
+      "heard": 70,
+      "total": 73,
+      "chordPct": 81,
+      "chordN": 70
+    },
+    "full": false,
+    "range": [
+      1,
+      4
+    ]
+  },
+  {
+    "id": "run_1796798947740",
+    "kind": "run",
+    "date": "2026-12-08",
+    "start": "2026-12-09T06:49:07.740Z",
+    "dur": 135,
+    "song": "جمعه ۷",
+    "bpm": 65,
+    "sig": "6/8",
+    "bars": 5,
+    "coach": {
+      "score": 41,
+      "absMs": 76,
+      "meanMs": -39,
+      "heard": 103,
+      "total": 141,
+      "chordPct": 74,
+      "chordN": 97
+    },
+    "full": false,
+    "range": [
+      5,
+      10
+    ]
+  },
+  {
+    "id": "run_1796799087060",
+    "kind": "run",
+    "date": "2026-12-08",
+    "start": "2026-12-09T06:51:27.060Z",
+    "dur": 61,
+    "song": "جمعه ۷",
+    "bpm": 75,
+    "sig": "6/8",
+    "bars": 5,
+    "coach": {
+      "score": 62,
+      "absMs": 48,
+      "meanMs": -19,
+      "heard": 56,
+      "total": 70,
+      "chordPct": 43,
+      "chordN": 53
+    },
+    "full": false,
+    "range": [
+      5,
+      10
+    ]
+  },
+  {
+    "id": "run_1796883332884",
+    "kind": "run",
+    "date": "2026-12-09",
+    "start": "2026-12-10T06:15:32.884Z",
+    "dur": 13,
+    "song": "جمعه ۷",
+    "bpm": 75,
+    "sig": "6/8",
+    "bars": 1,
+    "coach": {
+      "score": 56,
+      "absMs": 67,
+      "meanMs": -18,
+      "heard": 9,
+      "total": 10
+    },
+    "full": false
+  },
+  {
+    "id": "run_1796883351814",
+    "kind": "run",
+    "date": "2026-12-09",
+    "start": "2026-12-10T06:15:51.814Z",
+    "dur": 117,
+    "song": "جمعه ۷",
+    "bpm": 65,
+    "sig": "6/8",
+    "bars": 20,
+    "coach": {
+      "score": 68,
+      "absMs": 50,
+      "meanMs": -10,
+      "heard": 111,
+      "total": 122,
+      "chordPct": 37,
+      "chordN": 104
+    },
+    "full": false
+  },
+  {
+    "id": "run_1796883474856",
+    "kind": "run",
+    "date": "2026-12-09",
+    "start": "2026-12-10T06:17:54.856Z",
+    "dur": 130,
+    "song": "جمعه ۷",
+    "bpm": 65,
+    "sig": "6/8",
+    "bars": 22,
+    "coach": {
+      "score": 73,
+      "absMs": 51,
+      "meanMs": -27,
+      "heard": 132,
+      "total": 135,
+      "chordPct": 38,
+      "chordN": 130
+    },
+    "full": true
+  },
+  {
+    "id": "run_1796883613873",
+    "kind": "run",
+    "date": "2026-12-09",
+    "start": "2026-12-10T06:20:13.873Z",
+    "dur": 170,
+    "song": "جمعه ۷",
+    "bpm": 70,
+    "sig": "6/8",
+    "bars": 0,
+    "coach": {
+      "score": 58,
+      "absMs": 60,
+      "meanMs": -18,
+      "heard": 164,
+      "total": 193,
+      "chordPct": 77,
+      "chordN": 163
+    },
+    "full": false,
+    "range": [
+      1,
+      4
+    ]
+  },
+  {
+    "id": "run_1796883788732",
+    "kind": "run",
+    "date": "2026-12-09",
+    "start": "2026-12-10T06:23:08.732Z",
+    "dur": 16,
+    "song": "جمعه ۷",
+    "bpm": 75,
+    "sig": "6/8",
+    "bars": 2,
+    "coach": {
+      "score": 60,
+      "absMs": 56,
+      "meanMs": -27,
+      "heard": 12,
+      "total": 14,
+      "chordPct": 75,
+      "chordN": 12
+    },
+    "full": false,
+    "range": [
+      1,
+      4
+    ]
+  },
+  {
+    "id": "run_1796883812163",
+    "kind": "run",
+    "date": "2026-12-09",
+    "start": "2026-12-10T06:23:32.163Z",
+    "dur": 71,
+    "song": "جمعه ۷",
+    "bpm": 80,
+    "sig": "6/8",
+    "bars": 3,
+    "coach": {
+      "score": 61,
+      "absMs": 64,
+      "meanMs": -42,
+      "heard": 84,
+      "total": 90,
+      "chordPct": 78,
+      "chordN": 82
+    },
+    "full": false,
+    "range": [
+      1,
+      4
+    ]
+  },
+  {
+    "id": "run_1796883884603",
+    "kind": "run",
+    "date": "2026-12-09",
+    "start": "2026-12-10T06:24:44.603Z",
+    "dur": 51,
+    "song": "جمعه ۷",
+    "bpm": 80,
+    "sig": "6/8",
+    "bars": 2,
+    "coach": {
+      "score": 58,
+      "absMs": 69,
+      "meanMs": -58,
+      "heard": 60,
+      "total": 63,
+      "chordPct": 78,
+      "chordN": 59
+    },
+    "full": false,
+    "range": [
+      1,
+      4
+    ]
+  },
+  {
+    "id": "run_1796883937407",
+    "kind": "run",
+    "date": "2026-12-09",
+    "start": "2026-12-10T06:25:37.407Z",
+    "dur": 28,
+    "song": "جمعه ۷",
+    "bpm": 80,
+    "sig": "6/8",
+    "bars": 1,
+    "coach": {
+      "score": 75,
+      "absMs": 48,
+      "meanMs": -29,
+      "heard": 31,
+      "total": 32,
+      "chordPct": 73,
+      "chordN": 30
+    },
+    "full": false,
+    "range": [
+      1,
+      4
+    ]
+  },
+  {
+    "id": "run_1796883966246",
+    "kind": "run",
+    "date": "2026-12-09",
+    "start": "2026-12-10T06:26:06.246Z",
+    "dur": 15,
+    "song": "جمعه ۷",
+    "bpm": 80,
+    "sig": "6/8",
+    "bars": 2,
+    "coach": {
+      "score": 40,
+      "absMs": 79,
+      "meanMs": -70,
+      "heard": 11,
+      "total": 15,
+      "chordPct": 80,
+      "chordN": 10
+    },
+    "full": false,
+    "range": [
+      1,
+      4
+    ]
+  },
+  {
+    "id": "run_1796883982419",
+    "kind": "run",
+    "date": "2026-12-09",
+    "start": "2026-12-10T06:26:22.419Z",
+    "dur": 41,
+    "song": "جمعه ۷",
+    "bpm": 80,
+    "sig": "6/8",
+    "bars": 0,
+    "coach": {
+      "score": 63,
+      "absMs": 63,
+      "meanMs": -53,
+      "heard": 47,
+      "total": 49,
+      "chordPct": 81,
+      "chordN": 47
+    },
+    "full": false,
+    "range": [
+      1,
+      4
+    ]
+  },
+  {
+    "id": "run_1796884029999",
+    "kind": "run",
+    "date": "2026-12-09",
+    "start": "2026-12-10T06:27:09.999Z",
+    "dur": 110,
+    "song": "جمعه ۷",
+    "bpm": 80,
+    "sig": "6/8",
+    "bars": 23,
+    "coach": {
+      "score": 77,
+      "absMs": 47,
+      "meanMs": -32,
+      "heard": 139,
+      "total": 141,
+      "chordPct": 86,
+      "chordN": 133
+    },
+    "full": true
+  },
+  {
+    "id": "run_1796884142062",
+    "kind": "run",
+    "date": "2026-12-09",
+    "start": "2026-12-10T06:29:02.062Z",
+    "dur": 203,
+    "song": "جمعه ۷",
+    "bpm": 80,
+    "sig": "6/8",
+    "bars": 44,
+    "coach": {
+      "score": 75,
+      "absMs": 50,
+      "meanMs": -29,
+      "heard": 262,
+      "total": 265,
+      "chordPct": 46,
+      "chordN": 258
+    },
+    "full": true
+  },
+  {
+    "id": "run_1796884381411",
+    "kind": "run",
+    "date": "2026-12-09",
+    "start": "2026-12-10T06:33:01.411Z",
+    "dur": 19,
+    "song": "خواب سرخ بوسه",
+    "bpm": 110,
+    "sig": "4/4",
+    "bars": 7,
+    "coach": {
+      "score": 41,
+      "absMs": 66,
+      "meanMs": -35,
+      "heard": 30,
+      "total": 46,
+      "chordPct": 60,
+      "chordN": 30
+    },
+    "full": false
+  },
+  {
+    "id": "run_1796884404735",
+    "kind": "run",
+    "date": "2026-12-09",
+    "start": "2026-12-10T06:33:24.735Z",
+    "dur": 208,
+    "song": "خواب سرخ بوسه",
+    "bpm": 95,
+    "sig": "4/4",
+    "bars": 81,
+    "coach": {
+      "score": 49,
+      "absMs": 70,
+      "meanMs": -18,
+      "heard": 398,
+      "total": 488,
+      "chordPct": 73,
+      "chordN": 397
+    },
+    "full": true
+  },
+  {
+    "id": "run_1796884620700",
+    "kind": "run",
+    "date": "2026-12-09",
+    "start": "2026-12-10T06:37:00.700Z",
+    "dur": 174,
+    "song": "خواب سرخ بوسه",
+    "bpm": 120,
+    "sig": "4/4",
+    "bars": 85,
+    "coach": {
+      "score": 40,
+      "absMs": 67,
+      "meanMs": -28,
+      "heard": 323,
+      "total": 515,
+      "chordPct": 73,
+      "chordN": 323
+    },
+    "full": true
   }
 ]
