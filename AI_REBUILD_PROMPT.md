@@ -913,3 +913,7 @@ const url = `https://raw.githubusercontent.com/${cfg.repo}/main/data/sessions.js
 
 ## 2026-12-10f — Take playback shows its length
 - MediaRecorder WebM has no duration (player shows Infinity, starts at the end, can't seek). recPlay now plays recPlayableBlob(key): WebM decoded and re-encoded as mono 16-bit WAV (wavOf), cached in recPlayable (cleared when a take is replaced). MP4/MP3/WAV play as they are.
+
+## 2026-12-10g — ☰ is just the menu; Song settings button; Consistency screen
+- Drawer modes: openDrawer() shows Account + Settings only; openDrawer('song') (new "Song" button on the Play top bar, before Best) shows only the "This song" sections (tempo, timing coach, playback, on screen, this sheet, strum pattern), header "This song".
+- Rail gets "Consistency" → screen-consistency, renderConsistency(): stat cards (current streak of days with any practice, days practised in 30, sessions in 30 + per practice day, time in 30 + per day, best streak); last-30-days bars (minutes, session count on top, dashed daily target, brighter when target met); 26-week heatmap (4 blue levels relative to the daily target, today outlined). Sessions = practiceSessions() of each day's plays.
