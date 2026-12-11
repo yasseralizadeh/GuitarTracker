@@ -94,7 +94,7 @@
   .edge span { position: absolute; top: 50%; width: 6px; height: 56px; margin-top: -28px; border-radius: 4px; background: var(--border2); opacity: .7; }
   .edge-l { left: 0; } .edge-l span { left: 3px; }
   .edge-r { right: 0; top: var(--pl-top-h); display: none; } .edge-r span { right: 3px; }
-  body.on-home .edge-l, body.on-home .rail { display: none; }
+  body.on-home .edge-l { display: none; }
   body.on-play .edge-r { display: block; }
   .rail { position: fixed; z-index: 70; top: 0; bottom: 0; left: 0; width: var(--rail-w); background: var(--bg2); border-right: 1px solid var(--border2); padding: calc(env(safe-area-inset-top) + 14px) 10px 14px; display: flex; flex-direction: column; gap: 4px; transform: translateX(-102%); transition: transform .18s ease; box-shadow: 4px 0 18px rgba(0,0,0,.25); }
   .rail.show, body.rail-pinned .rail { transform: none; }
@@ -150,9 +150,9 @@
   .pf-spot small { color: var(--muted2); }
   /* pinned panels take their own space */
   @media (min-width: 900px) {
-    body.rail-pinned:not(.on-home) main { margin-left: var(--rail-w); }
-    body.rail-pinned:not(.on-home) .screen-play { left: var(--rail-w); }
-    body.rail-pinned:not(.on-home) .edge-l { display: none; }
+    body.rail-pinned main { margin-left: var(--rail-w); }
+    body.rail-pinned .screen-play { left: var(--rail-w); }
+    body.rail-pinned .edge-l { display: none; }
     body.perf-pinned.on-play .screen-play { right: var(--perf-w); }
     body.perf-pinned.on-play .edge-r { display: none; }
   }
@@ -160,6 +160,15 @@
   .drawer .dr-sub { font-family: var(--font-display); font-size: 20px; margin: 18px 0 4px; }
   .drawer:not(.song) .dr-play { display: none; }
   .drawer.song .dr-account, .drawer.song .dr-sub { display: none; }
+  .an-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+  .an-foot { display: flex; justify-content: flex-end; margin: 4px 0 24px; }
+  .an-heat-months { display: grid; gap: 3px; font-size: 10px; color: var(--muted2); margin-bottom: 4px; font-family: var(--font-mono); }
+  .lg-chart .cb-n { font-size: 9px; fill: var(--text); font-family: var(--font-mono); }
+  .song-head { display: grid !important; grid-template-columns: 1fr auto; align-items: center; column-gap: 12px; }
+  .song-head::after { display: none; }
+  .song-head .song-title { grid-column: 1; grid-row: 1; } .song-head .song-meta { grid-column: 1; grid-row: 2; }
+  .song-head .song-bpm { grid-column: 2; grid-row: 1 / span 2; text-align: right; font-family: var(--font-mono); color: var(--muted2); font-size: 11px; }
+  .song-head .song-bpm b { display: block; font-size: 22px; color: var(--accent); font-weight: 400; line-height: 1.1; }
   .cons-heat { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 1fr); gap: 3px; }
   .cons-heat i { width: 100%; aspect-ratio: 1; border-radius: 3px; background: var(--bg3); border: 1px solid var(--border); box-sizing: border-box; }
   .cons-heat i.l1 { background: #1d4f80; border-color: transparent; } .cons-heat i.l2 { background: #2f6fb0; border-color: transparent; }
@@ -579,7 +588,7 @@
   .song-body { padding-bottom: 14px; }
   .song-chart { width: 100%; height: auto; display: block; }
   .sg-grid { stroke: var(--border); stroke-width: 1; }
-  .sg-lbl { fill: var(--muted); font-size: 9px; font-family: var(--font-mono); }
+  .sg-lbl { fill: var(--muted); font-size: 10px; font-family: var(--font-mono); }
   .sg-line { fill: none; stroke: var(--accent); stroke-width: 1.5; opacity: 0.6; }
   .sg-dot { stroke: var(--bg); stroke-width: 1; }
   .sg-dot.good { fill: var(--green); } .sg-dot.ok { fill: var(--amber); } .sg-dot.low { fill: var(--red); } .sg-dot.none { fill: var(--muted); }
@@ -685,7 +694,7 @@
   .mic-hint.show { display: block; }
   .drawer-scrim { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,0.45); display: none; }
   .drawer-scrim.show { display: block; }
-  .drawer { position: fixed; z-index: 61; top: 0; bottom: 0; left: 0; width: min(380px, 88vw); background: var(--bg); border-right: 1px solid var(--border2); overflow-y: auto; padding: calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 20px); transform: translateX(-105%); transition: transform 0.22s ease; }
+  .drawer { position: fixed; z-index: 61; top: 0; bottom: 0; right: 0; width: min(380px, 88vw); background: var(--bg); border-left: 1px solid var(--border2); overflow-y: auto; padding: calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 20px); transform: translateX(105%); transition: transform 0.22s ease; }
   .drawer.show { transform: none; }
   .dr-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
   .dr-sec { border-top: 1px solid var(--border); padding: 12px 0 8px; }
@@ -719,7 +728,6 @@
   <button class="rail-btn" data-s="timer" onclick="showScreen('timer')"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><polyline points="12,9 12,13 14,15"/><line x1="9.5" y1="2" x2="14.5" y2="2"/></svg><span>Timer</span></button>
   <button class="rail-btn" data-s="metronome" onclick="showScreen('metronome')"><svg viewBox="0 0 24 24"><path d="M9 3h6l4 18H5z"/><path d="M12 15l5-9"/></svg><span>Metronome</span></button>
   <button class="rail-btn" data-s="analytics" onclick="showScreen('analytics')"><svg viewBox="0 0 24 24"><polyline points="22,12 18,12 15,21 9,3 6,12 2,12"/></svg><span>Analytics</span></button>
-  <button class="rail-btn" data-s="consistency" onclick="showScreen('consistency')"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/><path d="M7 13h2M11 13h2M15 13h2M7 17h2M11 17h2"/></svg><span>Consistency</span></button>
   <div class="rail-mini" id="rail-mini"></div>
   <button class="rail-pin" id="rail-pin" onclick="pinRail()"><svg viewBox="0 0 24 24"><path d="M9 4h6l-1 5 3 3H7l3-3z"/><path d="M12 12v8"/></svg><span>Pin</span></button>
 </aside>
@@ -901,9 +909,10 @@
 <div class="cal-modal" id="cal-modal"></div>
 <main>
   <header class="app-top" id="app-top">
-    <button class="pl-icon" onclick="openDrawer()" aria-label="Menu"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+    <button class="pl-icon" onclick="event.stopPropagation(); toggleRail()" aria-label="Sections"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
     <span class="app-title" id="app-title"></span>
     <button class="pl-icon app-home" onclick="showScreen('home')" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></button>
+    <button class="pl-icon pl-gear" onclick="openDrawer()" aria-label="Settings" title="Settings and account"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </header>
 
   <!-- HOME: shown when no sheet is open -->
@@ -923,7 +932,7 @@
   <!-- PLAY: the sheet fills the screen; everything else is in the side menu -->
   <section class="screen screen-play" id="screen-play">
     <div class="pl-top">
-      <button class="pl-icon" onclick="openDrawer()" aria-label="Menu"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+      <button class="pl-icon" onclick="event.stopPropagation(); toggleRail()" aria-label="Sections"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
       <div class="pl-tabs" id="pl-tabs"></div>
       <div class="metro-pills" id="sheet-zoom" style="display:none"></div>
       <button class="loop-btn" id="pl-loop" onclick="loopButton()" title="Practice only some bars"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M17 2l3 3-3 3M3 11V9a4 4 0 0 1 4-4h13M7 22l-3-3 3-3M21 13v2a4 4 0 0 1-4 4H4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="pl-loop-lbl">Bars</span><i id="pl-loop-x" onclick="event.stopPropagation();clearLoop()">×</i></button>
@@ -931,6 +940,7 @@
       <button class="best-btn" id="pl-best" onclick="toggleKeepBest()" title="Keep best: record every run and keep your best take of each song at each tempo"><i></i><span>Best</span></button>
       <button class="mic-btn" id="pl-mic" onclick="micButton()" aria-label="Listen while playing"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
       <button class="pl-start" id="pl-start" onclick="playToggle()">Start</button>
+      <button class="pl-icon pl-gear" onclick="openDrawer()" aria-label="Settings" title="Settings and account"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </div>
 
     <div class="strum-stage" id="strum-stage">
@@ -1063,71 +1073,21 @@
 
   <!-- ANALYTICS -->
   <section class="screen" id="screen-analytics">
-    <p class="page-title">Analytics</p>
-
-    <!-- Chart first, window pills control everything below -->
-    <div class="card">
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
-        <div class="label" style="margin:0" id="bar-chart-label">Sessions per day</div>
-        <div class="window-pills">
-          <button class="wpill active" onclick="setChartWindow(7,this)">7d</button>
-          <button class="wpill" onclick="setChartWindow(30,this)">30d</button>
-          <button class="wpill" onclick="setChartWindow(365,this)">1y</button>
-        </div>
-      </div>
-      <div class="bar-chart-wrap">
-        <svg id="bar-chart-svg" width="100%" style="display:block"></svg>
-      </div>
-      <div class="bar-avg-row" id="bar-avg-row"></div>
-    </div>
-
-    <!-- Stats update with window selection -->
-    <div class="stat-grid">
-      <div class="stat-card"><div class="label">Current streak</div><div class="stat-val" id="stat-streak">0</div><div class="stat-unit">days</div></div>
-      <div class="stat-card"><div class="label" id="stat-rate-label">Goal hit rate</div><div class="stat-val" id="stat-rate">0%</div><div class="stat-unit" id="stat-rate-unit">of days</div></div>
-      <div class="stat-card"><div class="label" id="stat-hours-label">Total hours</div><div class="stat-val" id="stat-hours">0</div><div class="stat-unit">hrs practiced</div></div>
-      <div class="stat-card"><div class="label" id="stat-best-label">Best streak</div><div class="stat-val" id="stat-best">0</div><div class="stat-unit">days</div></div>
-    </div>
-
-    <!-- Calendar always shows 91 days -->
-    <div class="card">
-      <div class="label">Past 91 days</div>
-      <div class="calendar-grid" id="cal-grid"></div>
-      <div class="cal-legend">
-        <span><span class="cal-swatch" style="background:var(--green)"></span>goal met</span>
-        <span><span class="cal-swatch" style="background:var(--amber-dim);border:1px solid var(--amber)"></span>partial</span>
-        <span><span class="cal-swatch" style="background:var(--bg3);border:1px solid var(--border2)"></span>none</span>
-      </div>
-    </div>
-
-    <!-- Best takes: the recording kept for each song (and practised sections) -->
-    <div class="card">
-      <div class="label">Recordings · best takes</div>
-      <div class="sheet-status" id="rec-status" style="margin-bottom:6px"></div>
-      <div id="rec-list"></div>
-    </div>
-
-    <!-- Song practice: per song, per BPM, per day -->
+    <div class="an-head"><p class="page-title" style="margin:0">Analytics</p><div class="window-pills" id="an-range"></div></div>
+    <div id="an-stats"></div>
+    <div id="history-list"></div>
+    <div class="card" id="an-heat"></div>
     <div class="card">
       <div class="label">Songs</div>
       <div class="sync-status sheet-status" style="margin-bottom:8px;cursor:pointer" onclick="syncNow()"></div>
       <div id="songs-list"></div>
     </div>
-
-    <!-- Log: every day, its sessions and what was played -->
     <div class="card">
-      <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:12px">
-        <div class="label" style="margin:0">Log</div>
-        <button class="export-btn" onclick="exportCSV()">Export CSV</button>
-      </div>
-      <div id="history-list"></div>
+      <div class="label">Best takes</div>
+      <div class="sheet-status" id="rec-status" style="margin-bottom:6px"></div>
+      <div id="rec-list"></div>
     </div>
-  </section>
-
-  <!-- CONSISTENCY: how regularly you practise -->
-  <section class="screen" id="screen-consistency">
-    <p class="page-title">Consistency</p>
-    <div id="cons-body"></div>
+    <div class="an-foot"><button class="export-btn" onclick="exportCSV()">Export CSV</button></div>
   </section>
 
   <!-- SETTINGS -->
@@ -1526,10 +1486,10 @@ function renderSync() {
 async function syncNow() { showToast('Syncing…'); await fetchSessions(); renderAll(); renderPlayGoal(); showToast(syncState.error ? 'Sync problem: ' + syncState.error : 'Log synced'); }
 
 // ── NAV ──
-const SCREEN_TITLES = { home: 'Guitar practice', play: 'Songs', timer: 'Timer', metronome: 'Metronome', analytics: 'Analytics', settings: 'Settings', consistency: 'Consistency' };
+const SCREEN_TITLES = { home: 'Guitar practice', play: 'Songs', timer: 'Timer', metronome: 'Metronome', analytics: 'Analytics', settings: 'Settings' };
 let currentScreen = 'home';
 function showScreen(name) {
-  if (name === 'history' || name === 'stats') name = 'analytics';
+  if (name === 'history' || name === 'stats' || name === 'consistency') name = 'analytics';
   if (!document.getElementById('screen-' + name)) name = 'home';
   currentScreen = name;
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
@@ -1542,7 +1502,6 @@ function showScreen(name) {
   const m = document.querySelector('main'); if (m) m.scrollTop = 0;
   if (name === 'analytics') { renderAnalytics(); renderHistory(); renderRecordings(); }
   if (name === 'timer')     renderTimerScreen();
-  if (name === 'consistency') renderConsistency();
   if (name === 'home')      renderHome();
   if (name === 'play')      { renderPlayGoal(); measurePlayTop(); renderPerf(); }
 }
@@ -4523,8 +4482,8 @@ function renderSongs() {
     const open = songOpen === g.song;
     return `<div class="song-item ${open ? 'open' : ''}">
       <button class="song-head" onclick="toggleSong(${gi})">
-        <div class="song-title">${esc(g.song)}</div>
-        <div class="song-meta">${g.rs.length} run${g.rs.length === 1 ? '' : 's'} · ${fmtMin(total)} · ${days} day${days === 1 ? '' : 's'} · up to ${topBpm} BPM${goodBpm ? ` · on time up to ${goodBpm} BPM` : ''}</div>
+        <div class="song-title" dir="auto">${esc(g.song)}</div><span class="song-bpm"><b>${topBpm}</b>top BPM</span>
+        <div class="song-meta">${g.rs.length} run${g.rs.length === 1 ? '' : 's'} · ${fmtMin(total)} · ${days} day${days === 1 ? '' : 's'}${goodBpm ? ` · on time up to ${goodBpm} BPM` : ''}</div>
       </button>
       ${open ? `<div class="sheet-btns" style="margin:4px 0 8px"><button class="metro-tap" onclick="renameSongPrompt(${gi})">Rename / merge</button></div>` + songDetail(g) : ''}
     </div>`;
@@ -4791,7 +4750,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-10g';
+const APP_VERSION = '2026-12-10h';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
@@ -5033,7 +4992,7 @@ function dismissMicHint() { document.getElementById('mic-hint').classList.remove
 // ☰ = account and settings only; ⚙ on the Play screen = this song's settings (tempo, coach, playback, pattern)
 function openDrawer(mode) {
   const dr = document.getElementById('drawer'); dr.classList.toggle('song', mode === 'song');
-  const ht = document.getElementById('dr-head-title'); if (ht) ht.textContent = mode === 'song' ? 'This song' : 'Menu';
+  const ht = document.getElementById('dr-head-title'); if (ht) ht.textContent = mode === 'song' ? 'This song' : 'Settings';
   if (mode === 'song') dr.scrollTop = 0;
   fillMicList(); if (typeof checkHeadphones === 'function') checkHeadphones().then(renderBtUi); renderBtUi();
   const af = document.getElementById('dr-autofaster'); if (af) af.checked = autoFaster;
@@ -5673,7 +5632,7 @@ function lastNDays(n) {
   return out;
 }
 function fmtMins(sec) { const m = Math.round(sec / 60); return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : sec > 0 && m === 0 ? '<1m' : `${m}m`; }
-function setLogRange(n) { logRange = n; renderHistory(); }
+function setLogRange(n) { logRange = n; renderHistory(); renderAnalyticsTop(); }
 function setLogDay(d) { logDay = d; renderHistory(); }
 
 function renderHistory() {
@@ -5691,7 +5650,7 @@ function renderHistory() {
   const maxMin = Math.max(10, target * 1.15, ...vals.map(v => v / 60));
   const step = maxMin > 120 ? 60 : maxMin > 60 ? 30 : maxMin > 30 ? 15 : maxMin > 15 ? 10 : 5;
   const top = Math.ceil(maxMin / step) * step;
-  const W = 360, H = 190, L = 30, R = 6, T = 8, B = 22, cw = (W - L - R) / keys.length, bw = Math.max(3, cw * 0.72);
+  const W = Math.max(320, Math.min(760, (box.clientWidth || 360) - 40)), H = Math.round(Math.min(260, Math.max(190, W * 0.4))), L = 30, R = 6, T = 14, B = 22, cw = (W - L - R) / keys.length, bw = Math.max(3, cw * 0.72);
   const y = m => T + (1 - m / top) * (H - T - B);
   let svg = '';
   for (let v = 0; v <= top; v += step) svg += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="sg-grid"/><text x="${L - 4}" y="${y(v) + 3}" class="sg-lbl" text-anchor="end">${v}</text>`;
@@ -5708,6 +5667,7 @@ function renderHistory() {
         svg += `<rect x="${x}" y="${y1}" width="${bw}" height="${Math.max(0.5, y0 - y1)}" fill="${col}" rx="1.5" pointer-events="none"><title>${esc(s)}: ${fmtMins(sec)}</title></rect>`;
         acc += m;
       });
+      if (o.ps.length && bw >= 6) svg += `<text x="${x + bw / 2}" y="${y(acc) - 3}" text-anchor="middle" class="cb-n" pointer-events="none">${o.ps.length}</text>`;
     }
     const showLbl = keys.length <= 14 || i % Math.ceil(keys.length / 10) === 0 || i === keys.length - 1;
     if (showLbl) {
@@ -5746,9 +5706,8 @@ function renderHistory() {
             <button class="session-del" onclick="deleteSession('${s.id}')">×</button></div>`).join('')}</div>`).join('')}</details>` : ''}`;
   }
   box.innerHTML = `<div class="card">
-      <div class="lg-head"><div class="label" style="margin:0">Minutes per day</div>
-        <div class="window-pills">${[[7, '1W'], [14, '2W'], [30, '1M'], [90, '3M']].map(([n, l]) => `<button class="lg-pill ${logRange === n ? 'active' : ''}" onclick="setLogRange(${n})">${l}</button>`).join('')}</div></div>
-      <div class="sheet-status" style="margin-bottom:6px">${fmtMins(rangeTot)} in ${activeDays} day${activeDays === 1 ? '' : 's'} · target reached on ${hitDays} · tap a day</div>
+      <div class="lg-head"><div class="label" style="margin:0">Every day</div></div>
+      <div class="sheet-status" style="margin-bottom:6px">${fmtMins(rangeTot)} in ${activeDays} day${activeDays === 1 ? '' : 's'} · target reached on ${hitDays} · bar = minutes by song, number = sessions · tap a day</div>
       <svg class="lg-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Practice minutes per day by song">${svg}</svg>
       <div class="ls-key lg-legend">${legend}</div>
       <div class="lg-tgt"><span class="input-label" style="margin:0">Daily target</span>
@@ -5757,71 +5716,58 @@ function renderHistory() {
     <div class="card">${detail}</div>`;
 }
 
-// ── CONSISTENCY: days practised, sessions and minutes each day ──
-function renderConsistency() {
-  const box = document.getElementById('cons-body'); if (!box) return;
-  const allS = sessions.filter(s => s.id !== '__goals__' && s.date && (!s.test || testMode));
+// ── ANALYTICS TOP: stat cards for the chosen range, and the 6-month calendar ──
+function practiceDays() {
   const byDay = {};
-  allS.forEach(s => { (byDay[s.date] = byDay[s.date] || []).push(s); });
+  sessions.filter(x => x.id !== '__goals__' && x.date && (!x.test || testMode)).forEach(x => { (byDay[x.date] = byDay[x.date] || []).push(x); });
   const day = {};
-  Object.keys(byDay).forEach(d => { const ps = practiceSessions(byDay[d]); day[d] = { n: ps.length, sec: ps.reduce((a, p) => a + p.durationSec, 0) }; });
+  Object.keys(byDay).forEach(d => { const ps = practiceSessions(byDay[d]); day[d] = { n: ps.length, sec: ps.reduce((a, q) => a + q.durationSec, 0) }; });
+  return day;
+}
+const RANGES = [[7, '1W'], [14, '2W'], [30, '1M'], [90, '3M']];
+function renderAnalyticsTop() {
+  const pills = document.getElementById('an-range');
+  if (pills) pills.innerHTML = RANGES.map(([n, l]) => `<button class="lg-pill ${logRange === n ? 'active' : ''}" onclick="setLogRange(${n})">${l}</button>`).join('');
+  const day = practiceDays();
   const today = new Date(); today.setHours(12, 0, 0, 0);
   const ds = k => { const d = new Date(today); d.setDate(d.getDate() - k); return dateStr(d); };
-  // streaks: consecutive days with any practice (today counts once you play; until then yesterday keeps it alive)
   let cur = 0; for (let k = day[ds(0)] ? 0 : 1; day[ds(k)]; k++) cur++;
-  const keys = Object.keys(day).sort(); let best = 0, run = 0, prev = null;
-  keys.forEach(d => { const t = new Date(d + 'T12:00:00'); run = prev && Math.round((t - prev) / 864e5) === 1 ? run + 1 : 1; best = Math.max(best, run); prev = t; });
-  let d30 = 0, s30 = 0, n30 = 0; for (let k = 0; k < 30; k++) { const x = day[ds(k)]; if (x) { d30++; s30 += x.sec; n30 += x.n; } }
-  const tgt = dailyTarget() * 60;
-  // heatmap: last 26 weeks, columns are weeks (Sunday on top)
-  const weeks = 26, start = new Date(today); start.setDate(start.getDate() - start.getDay() - (weeks - 1) * 7);
-  const lvl = sec => !sec ? '' : sec < tgt * 0.34 ? 'l1' : sec < tgt * 0.67 ? 'l2' : sec < tgt ? 'l3' : 'l4';
+  let best = 0, run = 0, prev = null;
+  Object.keys(day).sort().forEach(d => { const t = new Date(d + 'T12:00:00'); run = prev && Math.round((t - prev) / 864e5) === 1 ? run + 1 : 1; best = Math.max(best, run); prev = t; });
+  const W = logRange; let dN = 0, sec = 0, n = 0; for (let k = 0; k < W; k++) { const x = day[ds(k)]; if (x) { dN++; sec += x.sec; n += x.n; } }
+  const rl = W === 7 ? 'last 7 days' : W === 14 ? 'last 2 weeks' : W === 30 ? 'last 30 days' : 'last 3 months';
+  const st = document.getElementById('an-stats');
+  if (st) st.innerHTML = `<div class="stat-grid">
+      <div class="stat-card"><div class="label">Current streak</div><div class="stat-val">${cur}</div><div class="stat-unit">day${cur === 1 ? '' : 's'} in a row · best ${best}</div></div>
+      <div class="stat-card"><div class="label">Days practised</div><div class="stat-val">${dN}<small style="font-size:16px;color:var(--muted2)">/${W}</small></div><div class="stat-unit">${rl}</div></div>
+      <div class="stat-card"><div class="label">Sessions</div><div class="stat-val">${n}</div><div class="stat-unit">${dN ? (n / dN).toFixed(1) + ' per practice day' : rl}</div></div>
+      <div class="stat-card"><div class="label">Time</div><div class="stat-val">${fmtMins(sec)}</div><div class="stat-unit">${dN ? fmtMins(sec / dN) + ' per practice day' : rl}</div></div>
+    </div>`;
+  // 6 months, one square per day (columns are weeks, Sunday on top), shaded against the daily target
+  const tgt = dailyTarget() * 60, weeks = 26, start = new Date(today); start.setDate(start.getDate() - start.getDay() - (weeks - 1) * 7);
+  const lvl = v => !v ? '' : v < tgt * 0.34 ? 'l1' : v < tgt * 0.67 ? 'l2' : v < tgt ? 'l3' : 'l4';
   let cells = '', months = '', lastM = -1;
   for (let w = 0; w < weeks; w++) {
     const wd = new Date(start); wd.setDate(start.getDate() + w * 7);
-    if (wd.getMonth() !== lastM) { months += `<span style="grid-column:${w + 1}">${wd.toLocaleDateString(undefined, { month: 'short' })}</span>`; lastM = wd.getMonth(); }
+    if (wd.getMonth() !== lastM) { months += `<span style="grid-column:${w + 1} / span 3">${wd.toLocaleDateString(undefined, { month: 'short' })}</span>`; lastM = wd.getMonth(); }
     for (let k = 0; k < 7; k++) {
       const d = new Date(start); d.setDate(start.getDate() + w * 7 + k); const key = dateStr(d), x = day[key];
       const fut = d > today, isT = key === dateStr(today);
-      cells += `<i class="${fut ? 'fut' : lvl(x && x.sec)}${isT ? ' today' : ''}" title="${d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}: ${x ? `${x.n} session${x.n > 1 ? 's' : ''}, ${fmtMins(x.sec)}` : 'no practice'}"></i>`;
+      cells += `<i class="${fut ? 'fut' : lvl(x && x.sec)}${isT ? ' today' : ''}" ${fut ? '' : `onclick="setLogDay('${key}')"`} title="${d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}: ${x ? `${x.n} session${x.n > 1 ? 's' : ''}, ${fmtMins(x.sec)}` : 'no practice'}"></i>`;
     }
   }
-  // last 30 days: minutes per day, sessions written on top, daily target dashed
-  const W = 380, H = 190, L = 26, Rr = 4, T = 18, B = 22, n = 30, bw = (W - L - Rr) / n;
-  const vals = Array.from({ length: n }, (_, i) => { const key = ds(n - 1 - i); return { key, x: day[key] }; });
-  const maxS = Math.max(tgt * 1.15, ...vals.map(v => v.x ? v.x.sec : 0));
-  const y = sec => T + (1 - sec / maxS) * (H - T - B);
-  let bars = '';
-  for (let m = 0; m <= maxS / 60; m += maxS / 60 > 90 ? 30 : 15) bars += `<line x1="${L}" x2="${W - Rr}" y1="${y(m * 60)}" y2="${y(m * 60)}" class="pf-grid" stroke="var(--border)"/><text x="${L - 4}" y="${y(m * 60) + 3}" text-anchor="end">${m}</text>`;
-  vals.forEach((v, i) => {
-    const x0 = L + i * bw + bw * 0.18, w = bw * 0.64;
-    if (v.x) { const h = Math.max(2, H - B - y(v.x.sec)); bars += `<rect x="${x0.toFixed(1)}" y="${(H - B - h).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="${v.x.sec >= tgt ? '#4a90d9' : '#2f6fb0'}"><title>${prettyDate(v.key)}: ${v.x.n} session${v.x.n > 1 ? 's' : ''}, ${fmtMins(v.x.sec)}</title></rect><text x="${(x0 + w / 2).toFixed(1)}" y="${(H - B - h - 4).toFixed(1)}" text-anchor="middle" class="cb-n">${v.x.n}</text>`; }
-    else bars += `<rect x="${x0.toFixed(1)}" y="${H - B - 2}" width="${w.toFixed(1)}" height="2" rx="1" fill="var(--border)"/>`;
-    const dd = new Date(v.key + 'T12:00:00');
-    if ((i === n - 1 || dd.getDay() === 0) && (i === n - 1 || i < n - 4)) bars += i === n - 1 ? `<text x="${W - Rr}" y="${H - 6}" text-anchor="end">Today</text>` : `<text x="${(x0 + w / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle">${prettyDate(v.key)}</text>`;
-  });
-  bars += `<line x1="${L}" x2="${W - Rr}" y1="${y(tgt)}" y2="${y(tgt)}" class="cb-tgt"/><text x="${L + 2}" y="${y(tgt) - 4}" text-anchor="start">target ${dailyTarget()} min</text>`;
-  box.innerHTML = `<div class="stat-grid">
-      <div class="stat-card"><div class="label">Current streak</div><div class="stat-val">${cur}</div><div class="stat-unit">day${cur === 1 ? '' : 's'} in a row</div></div>
-      <div class="stat-card"><div class="label">Last 30 days</div><div class="stat-val">${d30}</div><div class="stat-unit">days practised</div></div>
-      <div class="stat-card"><div class="label">Sessions (30 days)</div><div class="stat-val">${n30}</div><div class="stat-unit">${d30 ? (n30 / d30).toFixed(1) + ' per practice day' : 'none yet'}</div></div>
-      <div class="stat-card"><div class="label">Time (30 days)</div><div class="stat-val">${fmtMins(s30)}</div><div class="stat-unit">${d30 ? fmtMins(s30 / d30) + ' per practice day' : ''} · best streak ${best}</div></div>
-    </div>
-    <div class="card"><div class="label">Every day, last 30 days</div>
-      <svg class="cons-bars" viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Practice minutes per day for the last 30 days, with sessions per day">${bars}</svg>
-      <div class="sheet-status">Bar = minutes that day, number = sessions. Brighter bars reached the daily target.</div></div>
-    <div class="card"><div class="label">Last 6 months</div>
-      <div style="display:grid;grid-template-columns:repeat(${weeks},1fr);gap:3px;font-size:10px;color:var(--muted2);margin-bottom:4px;font-family:var(--font-mono)">${months}</div>
+  const ht = document.getElementById('an-heat');
+  if (ht) ht.innerHTML = `<div class="label">Last 6 months</div>
+      <div class="an-heat-months" style="grid-template-columns:repeat(${weeks},1fr)">${months}</div>
       <div class="cons-heat">${cells}</div>
-      <div class="cons-key">none <i style="background:var(--bg3);border:1px solid var(--border)"></i><i style="background:#1d4f80"></i><i style="background:#2f6fb0"></i><i style="background:#4a90d9"></i><i style="background:#8cc0f2"></i> target or more</div></div>`;
+      <div class="cons-key">none <i style="background:var(--bg3);border:1px solid var(--border)"></i><i style="background:#1d4f80"></i><i style="background:#2f6fb0"></i><i style="background:#4a90d9"></i><i style="background:#8cc0f2"></i> daily target or more · tap a day</div>`;
 }
 
 // ── RENDER ANALYTICS ──
 function renderAnalytics() {
   const allS   = sessions.filter(s => s.id !== '__goals__');
   const dayMap = buildDayMap(allS);
-  renderCalendar(dayMap);
-  renderBarChart(dayMap); // also updates stats for current window
+  renderAnalyticsTop();
   renderSongs();
 }
 
