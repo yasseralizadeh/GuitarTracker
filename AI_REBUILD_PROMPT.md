@@ -894,3 +894,8 @@ const url = `https://raw.githubusercontent.com/${cfg.repo}/main/data/sessions.js
 ## 2026-12-10a — Mic start on iPad + real error in calibration
 - startMic asks getUserMedia first (before awaits, so the tap still counts on iPad Safari), with fallback to {audio:true}; a chosen mic is switched to afterwards. Graph setup moved to startMicGraph; the stream is stopped if setup fails.
 - toggleListen stores micErr; micErrText(err) explains NotAllowed / NotReadable (busy) / NotFound; the calibration "Let's try again" box shows it.
+
+## 2026-12-10b — Best take: pitch decides inside a timing window
+- listen.bestMs (30/50/80/100, default 50; Settings → Timing coach "Best take: timing is good enough within").
+- recBetter: both takes ≤ window → higher pitch wins (tie → lower ms); one inside → it wins; both outside → lower ms wins (tie → pitch). Old takes without ms fall back to score.
+- "Not kept" toast explains which case applied (recWhy).

@@ -777,6 +777,10 @@
             <div>On time means within<small>A bar is green when its strums average within this many milliseconds of the beat.</small></div>
             <select id="ls-goodms" onchange="setGoodMs(this.value)" style="width:auto"><option value="20">±20 ms</option><option value="30">±30 ms</option><option value="50">±50 ms</option></select>
           </div>
+          <div class="metro-opt">
+            <div>Best take: timing is good enough within<small>With ● Best on, a take that averages within this many ms of the beat is judged on <b>pitch</b> (higher pitch wins; same pitch, tighter timing wins). A take inside it always beats one outside it; when both are outside, tighter timing wins.</small></div>
+            <select id="ls-bestms" onchange="setBestMs(this.value)" style="width:auto"><option value="30">30 ms</option><option value="50">50 ms</option><option value="80">80 ms</option><option value="100">100 ms</option></select>
+          </div>
           <div class="metro-opt" style="display:block">
             <div>Using AirPods<small>The microphone can't measure AirPods' own delay, so this amount is added to the calibration while you use them. If bars still lean late (blue) when you feel on the beat, add more; if they lean early (red), take some off.</small></div>
             <div style="display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap">
@@ -3355,7 +3359,23 @@ function recFinish() {
 const recKey = t => t.song + '|' + (t.range ? t.range.join('-') : 'full') + '|' + t.bpm;
 // older takes were stored as song|range (one per song); give them their tempo key
 function recRekey(o, take) { const out = {}; Object.keys(o || {}).forEach(k => { const t = take(o[k]); const nk = t && t.bpm ? recKey(t) : k; if (!out[nk] || recBetter(t, take(out[nk]))) out[nk] = o[k]; }); return out; }
-function recBetter(n, b) { return !b || n.score > b.score; }
+// within the "good enough" timing window, pitch decides; otherwise tighter timing decides
+const bestWin = () => (typeof listen !== 'undefined' && listen.bestMs) || 50;
+function recBetter(n, b) {
+  if (!b) return true;
+  if (typeof n.ms !== 'number' || typeof b.ms !== 'number') return n.score > b.score;
+  const T = bestWin(), ni = n.ms <= T, bi = b.ms <= T;
+  if (ni && bi) return n.pitch !== b.pitch ? n.pitch > b.pitch : n.ms < b.ms;
+  if (ni !== bi) return ni;
+  return n.ms !== b.ms ? n.ms < b.ms : n.pitch > b.pitch;
+}
+function recWhy(n, b) {
+  const T = bestWin();
+  if (typeof n.ms !== 'number' || typeof b.ms !== 'number') return '';
+  if (n.ms <= T && b.ms <= T) return ` Both are within ${T} ms, so pitch decides.`;
+  if (b.ms <= T) return ` Your best is within ${T} ms and this one isn’t.`;
+  return ` Neither is within ${T} ms, so the tighter timing wins.`;
+}
 async function recLoadIndex(force) {
   if (!force && recIndex && Date.now() - recIndexAt < 60000) return recIndex;
   const r = await fetch(`https://api.github.com/repos/${ghRepo()}/contents/recordings/index.json?ref=${GH_REC_BRANCH}&t=${Date.now()}`, { headers: ghHeaders(), cache: 'no-store' });
@@ -3373,7 +3393,7 @@ async function recConsider(take, blob) {
   const local = await recLocalAll();
   const best = [idx[key], local[key] && local[key].take].filter(Boolean).sort((a, b) => recBetter(a, b) ? -1 : 1)[0];
   const label = (take.range ? `bars ${take.range.join('–')}` : 'the song') + ` at ${take.bpm} BPM`;
-  if (!recBetter(take, best)) { showToast(`This take (${take.ms ?? '—'} ms, pitch ${take.pitch}%) isn’t better than your best for ${label} (${best.ms ?? '—'} ms, pitch ${best.pitch}%), so it wasn’t kept.`); return; }
+  if (!recBetter(take, best)) { showToast(`This take (${take.ms ?? '—'} ms, pitch ${take.pitch}%) isn’t better than your best for ${label} (${best.ms ?? '—'} ms, pitch ${best.pitch}%), so it wasn’t kept.${recWhy(take, best)} You can change the window in Settings → Timing coach.`); return; }
   local[key] = { take, blob };
   try { await idbSet('recLocal', local); } catch {}
   recReady.delete(key);
@@ -3649,6 +3669,7 @@ function listenLoad() {
     if (typeof s.muteGuitar === 'boolean') listen.muteGuitar = s.muteGuitar;
     listen.recClick = !!s.recClick; listen.micId = s.micId || '';
     listen.goodMs = [20, 30, 50].includes(s.goodMs) ? s.goodMs : 30; LS_GOOD = listen.goodMs / 1000;
+    listen.bestMs = [30, 50, 80, 100].includes(s.bestMs) ? s.bestMs : 50;
     listen.bt = ['auto', 'on', 'off'].includes(s.bt) ? s.bt : 'auto'; listen.btMs = typeof s.btMs === 'number' ? s.btMs : 180;
     if (typeof s.auto === 'boolean') listen.auto = s.auto;
     if (listen.latency === null) listen.auto = false;
@@ -3656,9 +3677,10 @@ function listenLoad() {
   document.getElementById('ls-mute').checked = listen.muteGuitar;
   const rc = document.getElementById('ls-recclick'); if (rc) rc.checked = !!listen.recClick;
   const gm = document.getElementById('ls-goodms'); if (gm) gm.value = String(listen.goodMs || 30);
+  const bm = document.getElementById('ls-bestms'); if (bm) bm.value = String(listen.bestMs || 50);
   renderListen();
 }
-function listenSave() { localStorage.setItem('gp_listen', JSON.stringify({ latency: listen.latency, muteGuitar: listen.muteGuitar, auto: listen.auto, recClick: !!listen.recClick, micId: listen.micId || '', goodMs: listen.goodMs || 30, bt: listen.bt || 'auto', btMs: listen.btMs ?? 180 })); }
+function listenSave() { localStorage.setItem('gp_listen', JSON.stringify({ latency: listen.latency, muteGuitar: listen.muteGuitar, auto: listen.auto, recClick: !!listen.recClick, micId: listen.micId || '', goodMs: listen.goodMs || 30, bestMs: listen.bestMs || 50, bt: listen.bt || 'auto', btMs: listen.btMs ?? 180 })); }
 
 // ── onset detector ──
 // Works on the 4 kHz+ band: the pick/string attack of every strum is bright and short there, while the
@@ -4281,6 +4303,7 @@ function renderBtUi() {
   const v = document.getElementById('ls-btms'); if (v) v.textContent = (listen.btMs ?? 180) + ' ms';
   const st = document.getElementById('ls-btstate'); if (st) st.textContent = btOn() ? 'Added now' : 'Not added now';
 }
+function setBestMs(v) { listen.bestMs = +v; listenSave(); }
 function setGoodMs(v) { listen.goodMs = +v; LS_GOOD = listen.goodMs / 1000; listenSave(); restoreMarks(); }
 // the microphone to use: the one picked in the menu, else the device's own (not Bluetooth / AirPods)
 const BT_MIC = /airpods|bluetooth|beats|buds|headset|hands-free|handsfree/i;
@@ -4659,7 +4682,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-10a';
+const APP_VERSION = '2026-12-10b';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
