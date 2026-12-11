@@ -4091,7 +4091,7 @@ function calDone(res, how) {
       <p>This device's sound delay is <b>${res.ms} ms</b> (${how}, ${res.heard} measurements, spread ${res.spread} ms). It's saved for this device. </p>
       <div class="cm-btns"><button class="pl-start" onclick="closeCalModal()">Let's play</button></div></div>`;
   } else {
-    const why = res && res.error === 'mic' ? 'The microphone could not start. Allow microphone access for this site and try again.'
+    const why = res && res.error === 'mic' ? (res.why || 'The microphone could not start. Allow microphone access for this site and try again.')
       : how === 'automatic' ? `The microphone heard only ${res ? res.heard : 0} of 8 clicks. Turn the volume up, make sure sound comes from the speaker (not headphones), and keep the room quiet.`
       : `I heard only ${res ? res.heard : 0} strums. Play a little louder, closer to the device, along with each click.`;
     m.innerHTML = `<div class="cm-box"><div class="cm-title">Let's try again</div><p>${why}</p>
@@ -4105,7 +4105,7 @@ async function runCalAuto() {
     <div class="cm-dots" id="cm-dots">${'<i></i>'.repeat(8)}</div></div>`;
   unlockAudio();
   const hadMic = !!micProc;
-  if (!micProc) { await toggleListen(true); if (!micProc) return calDone({ ok: false, error: 'mic' }, 'automatic'); }
+  if (!micProc) { await toggleListen(true); if (!micProc) return calDone({ ok: false, error: 'mic', why: micErrText(micErr) }, 'automatic'); }
   if (metroRunning) stopMetronome();
   const ctx = getAudio(), n = 8, gap = 0.5, t0 = ctx.currentTime + 0.8, clicks = [];
   // a 3 ms burst of noise: broadband and sharp, easy to time
@@ -4164,8 +4164,9 @@ async function setListenAuto(on) {
 async function toggleListen(on) {
   if (!on) { stopMic(); listen.on = false; renderListen(); return; }
   listen.on = true; renderListen();
-  try { await startMic(); }
+  try { await startMic(); micErr = null; }
   catch (err) {
+    micErr = err; console.warn('mic', err);
     listen.on = false; renderListen();
     document.getElementById('ls-status').textContent = '';
     showToast(err && err.name === 'NotAllowedError' ? 'Microphone permission was denied' : 'Microphone not available here');
@@ -4179,13 +4180,33 @@ async function toggleListen(on) {
 async function startMic() {
   if (micProc) return;
   const ctx = getAudio();
-  if (ctx.state === 'suspended') await ctx.resume();
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('this browser has no microphone access');
   const raw = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+  // ask for the mic first, while the tap still counts (iPad Safari), then pick a specific mic if one is chosen
+  const resumed = ctx.state === 'suspended' ? ctx.resume().catch(() => {}) : null;
+  let s0, err0;
+  try { s0 = await navigator.mediaDevices.getUserMedia({ audio: raw }); }
+  catch (e) { err0 = e; if (e && e.name === 'NotAllowedError') throw e; try { s0 = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e2) { throw err0; } }
+  micStream = s0;
+  if (resumed) await resumed;
   const want = await pickMicId();
   try { await checkHeadphones(); } catch {}
-  try { micStream = await navigator.mediaDevices.getUserMedia({ audio: want ? Object.assign({ deviceId: { exact: want } }, raw) : raw }); }
-  catch { micStream = await navigator.mediaDevices.getUserMedia({ audio: raw }); }
+  const cur = micStream.getAudioTracks()[0], curId = cur && cur.getSettings ? cur.getSettings().deviceId : '';
+  if (want && want !== curId) {
+    try { const s1 = await navigator.mediaDevices.getUserMedia({ audio: Object.assign({ deviceId: { exact: want } }, raw) }); micStream.getTracks().forEach(t => t.stop()); micStream = s1; } catch {}
+  }
+  try { return await startMicGraph(ctx); }
+  catch (e) { try { micStream.getTracks().forEach(t => t.stop()); } catch {} micStream = null; throw e; }
+}
+let micErr = null;
+function micErrText(err) {
+  const n = err && err.name;
+  if (n === 'NotAllowedError' || n === 'SecurityError') return 'This site isn’t allowed to use the microphone. On iPad: tap aA in the address bar → Website Settings → Microphone → Allow (or Settings app → Apps → Safari → Microphone). Then reload.';
+  if (n === 'NotReadableError' || n === 'AbortError') return 'The microphone is busy. Close other apps or tabs using it (calls, recorders, an older copy of this app), then try again.';
+  if (n === 'NotFoundError' || n === 'OverconstrainedError') return 'No microphone was found.';
+  return 'The microphone could not start' + (err && err.message ? ' (' + err.message + ')' : '') + '.';
+}
+async function startMicGraph(ctx) {
   const src = ctx.createMediaStreamSource(micStream);
   const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 4000;
   const lp1 = ctx.createBiquadFilter(); lp1.type = 'highpass'; lp1.frequency.value = 4000;   // 2 stages: 24 dB/octave
@@ -4638,7 +4659,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-06a';
+const APP_VERSION = '2026-12-10a';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];

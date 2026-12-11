@@ -890,3 +890,7 @@ const url = `https://raw.githubusercontent.com/${cfg.repo}/main/data/sessions.js
 - Best takes are keyed song|range|bpm: each tempo keeps its own best (higher score wins at the same tempo); takes at different tempos never replace each other.
 - Old song|range keys are re-keyed by their bpm on load (index and local), so existing takes stay.
 - Performance panel lists up to 10 takes for the song (range, then fastest first) with BPM, ms and pitch; Analytics list sorted song → range → BPM desc.
+
+## 2026-12-10a — Mic start on iPad + real error in calibration
+- startMic asks getUserMedia first (before awaits, so the tap still counts on iPad Safari), with fallback to {audio:true}; a chosen mic is switched to afterwards. Graph setup moved to startMicGraph; the stream is stopped if setup fails.
+- toggleListen stores micErr; micErrText(err) explains NotAllowed / NotReadable (busy) / NotFound; the calibration "Let's try again" box shows it.
