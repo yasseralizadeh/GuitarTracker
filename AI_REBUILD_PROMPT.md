@@ -910,3 +910,6 @@ const url = `https://raw.githubusercontent.com/${cfg.repo}/main/data/sessions.js
 
 ## 2026-12-10e — Clean tempo chart follows the open song only
 - Removed the song picker (perfSong / pickPerfSong). The chart and its target are always for the sheet open in the tab; switch tabs to see another song.
+
+## 2026-12-10f — Take playback shows its length
+- MediaRecorder WebM has no duration (player shows Infinity, starts at the end, can't seek). recPlay now plays recPlayableBlob(key): WebM decoded and re-encoded as mono 16-bit WAV (wavOf), cached in recPlayable (cleared when a take is replaced). MP4/MP3/WAV play as they are.
