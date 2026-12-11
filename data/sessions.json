@@ -4859,5 +4859,26 @@
     "date": "2026-12-10",
     "start": "2026-12-11T03:01:22.957Z",
     "durationSec": 459
+  },
+  {
+    "id": "run_1796958082751",
+    "kind": "run",
+    "date": "2026-12-10",
+    "start": "2026-12-11T03:01:22.751Z",
+    "dur": 459,
+    "song": "جمعه ۷",
+    "bpm": 70,
+    "sig": "6/8",
+    "bars": 88,
+    "coach": {
+      "score": 35,
+      "absMs": 87,
+      "meanMs": -67,
+      "heard": 384,
+      "total": 530,
+      "chordPct": 67,
+      "chordN": 376
+    },
+    "full": true
   }
 ]
