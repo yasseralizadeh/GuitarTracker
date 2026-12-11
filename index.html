@@ -4536,23 +4536,19 @@ function jumpToBar(i) {
 }
 // ── Clean tempo over time: every run as a dot by day and tempo; the line is the fastest clean tempo each day ──
 // clean = on average within the Best-take timing window, pitch 75%+, and 80%+ of the notes heard
-let perfSong = null;
 const CLEAN_PITCH = 75, CLEAN_HEARD = 0.8;
 let songTarget = {}; try { songTarget = JSON.parse(localStorage.getItem('gp_songtarget') || '{}') || {}; } catch {}
 function runClean(r) { const c = r.coach; return typeof c.absMs === 'number' && c.absMs <= (listen.bestMs || 50) && typeof c.chordPct === 'number' && c.chordPct >= CLEAN_PITCH && (c.heard || 0) >= CLEAN_HEARD * (c.total || 1); }
 function setSongTarget(song, v) { if (v) songTarget[song] = Math.max(20, Math.min(300, v)); else delete songTarget[song]; try { localStorage.setItem('gp_songtarget', JSON.stringify(songTarget)); } catch {} renderPerf(); }
-function nudgeTarget(d) { const s = perfSong || songName(); const rs = runs.filter(r => r.song === s); const cur = songTarget[s] || Math.ceil((Math.max(60, ...rs.map(r => r.bpm)) + 10) / 10) * 10; setSongTarget(s, d ? cur + d : cur); }
-function pickPerfSong(v) { perfSong = v === songName() ? null : v; renderPerf(); }
+function nudgeTarget(d) { const s = songName(); const rs = runs.filter(r => r.song === s); const cur = songTarget[s] || Math.ceil((Math.max(60, ...rs.map(r => r.bpm)) + 10) / 10) * 10; setSongTarget(s, d ? cur + d : cur); }
 function cleanTempoChart() {
-  const open = songName(), song = perfSong || open;
+  const song = songName();
   const all = runs.filter(r => r.coach && r.bpm && (!r.test || testMode));
-  const songs = [...new Set(all.map(r => r.song).concat([open]))].sort((a, b) => a === open ? -1 : b === open ? 1 : a.localeCompare(b));
   const rs = all.filter(r => r.song === song).sort((a, b) => a.start < b.start ? -1 : 1);
   const tgt = songTarget[song] || null;
   const day0 = rs.length ? new Date(rs[0].date + 'T12:00:00') : null;
   let h = `<div class="pf-sec pf-ct"><div class="label">Clean tempo over time</div>
-    <div class="pf-ct-head"><select onchange="pickPerfSong(this.value)" aria-label="Song">${songs.map(x => `<option value="${esc(x)}"${x === song ? ' selected' : ''}>${esc(x)}${x === open ? ' (open)' : ''}</option>`).join('')}</select>
-    <span class="pf-ct-target">Target ${tgt ? `<button onclick="nudgeTarget(-5)" aria-label="Lower target">&minus;</button><b>${tgt} BPM</b><button onclick="nudgeTarget(5)" aria-label="Raise target">+</button><button onclick="setSongTarget(perfSong || songName(), 0)" title="Remove target" aria-label="Remove target">&times;</button>` : `<button onclick="nudgeTarget(0)">Set</button>`}</span></div>`;
+    <div class="pf-ct-head"><span class="pf-ct-target">Target ${tgt ? `<button onclick="nudgeTarget(-5)" aria-label="Lower target">&minus;</button><b>${tgt} BPM</b><button onclick="nudgeTarget(5)" aria-label="Raise target">+</button><button onclick="setSongTarget(songName(), 0)" title="Remove target" aria-label="Remove target">&times;</button>` : `<button onclick="nudgeTarget(0)">Set</button>`}</span></div>`;
   if (!rs.length) return h + `<div class="sheet-status">No runs with the microphone on for this song yet.</div></div>`;
   const dayN = d => Math.round((new Date(d + 'T12:00:00') - day0) / 864e5);
   const span = Math.max(1, dayN(rs[rs.length - 1].date));
@@ -4751,7 +4747,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-10d';
+const APP_VERSION = '2026-12-10e';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
@@ -4814,7 +4810,7 @@ async function openTab(id, initial) {
   // sheets read before repeat marks were understood: look for "×2"/"×3" now, once
   if (sheetBars.length && !sheetBars.some(b => b.row) && rec.pages && rec.pages.length) findRepeatsLater(id, rec);
   strumSave(); renderStrum(); renderTabs(); loopLoad(); renderPerf(); renderBestBtn();
-  if (currentScreen === 'play' || initial) { songTempoLoad(); perfSong = null; }
+  if (currentScreen === 'play' || initial) songTempoLoad();
   // sheets imported before bars were read "as written": read them once more to pick up per-bar strums and tab
   if (sheetPages.length && !t.readV2) {
     t.readV2 = true; idbSet('tabs', tabs).catch(() => {});

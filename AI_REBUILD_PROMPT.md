@@ -907,3 +907,6 @@ const url = `https://raw.githubusercontent.com/${cfg.repo}/main/data/sessions.js
 - cleanTempoChart(): SVG on calendar days since the song's first mic run; every run a dot at its BPM (filled = clean: absMs ≤ listen.bestMs, chordPct ≥ 75, heard ≥ 80% of total; hollow otherwise); line = fastest clean BPM per day; dashed target line.
 - Song picker (perfSong; null = open song; reset when a song is opened), per-song target in gp_songtarget (Set / −5 / +5 / ×), "Since <date> · N days, M runs", date labels (all practice days if ≤7, else 5 spread), "N BPM to go".
 - Shown in renderPerf after the today cards (also when the open song has no runs yet).
+
+## 2026-12-10e — Clean tempo chart follows the open song only
+- Removed the song picker (perfSong / pickPerfSong). The chart and its target are always for the sheet open in the tab; switch tabs to see another song.
