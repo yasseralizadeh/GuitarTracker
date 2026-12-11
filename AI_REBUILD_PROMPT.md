@@ -899,3 +899,6 @@ const url = `https://raw.githubusercontent.com/${cfg.repo}/main/data/sessions.js
 - listen.bestMs (30/50/80/100, default 50; Settings → Timing coach "Best take: timing is good enough within").
 - recBetter: both takes ≤ window → higher pitch wins (tie → lower ms); one inside → it wins; both outside → lower ms wins (tie → pitch). Old takes without ms fall back to score.
 - "Not kept" toast explains which case applied (recWhy).
+
+## 2026-12-10c — Whole song stops at the end
+- strumTick: with no Bars range and a followed sheet, once the play step passes the last step (playOrder length, or bar count) it stops scheduling and calls stopMusic(false) ~0.6 s after the last bar ends (songEndAt guard; reset in startMetronome). A Bars range still loops.

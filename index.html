@@ -1959,7 +1959,7 @@ function startMetronome() {
   if (metroRunning) return;
   const ctx = getAudio();           // must run inside a user gesture the first time
   metroRunning = true;
-  metroBeatIdx = 0;
+  metroBeatIdx = 0; songEndAt = null;
   if (loopRange && sheetFollowOk() && (sheetStartBar < loopRange.a || sheetStartBar > loopRange.b)) sheetStartBar = loopRange.a;
   strumStep = (strum.on && sheetFollowOk()) ? stepOf(sheetStartBar) * strum.cells.length : 0;
   recArm = recWanted() ? { step: strumStep } : null;
@@ -2287,8 +2287,21 @@ function strumSound(t, dir, accent, chord) {
 }
 
 // called by the metronome scheduler once per cell
+let songEndAt = null;
 function strumTick(t) {
   loopWrap();
+  // whole song (no Bars range): stop after the last bar instead of starting over
+  if (!loopRange && sheetFollowOk()) {
+    const total = playOrder ? playOrder.length : sheetBars.length;
+    if (Math.floor(strumStep / strum.cells.length) >= total) {
+      if (songEndAt === null) {
+        songEndAt = t;
+        const wait = Math.max(0, (t - audioCtx.currentTime) * 1000) + 600;   // let the last notes ring and be heard
+        setTimeout(() => { if (songEndAt === t && metroRunning && strum.on) stopMusic(false); songEndAt = null; }, wait);
+      }
+      return;
+    }
+  }
   const per = strum.cells.length, n = metro.beats;
   const cell = strumStep % per;
   const bar = Math.floor(strumStep / per);
@@ -4682,7 +4695,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-10b';
+const APP_VERSION = '2026-12-10c';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
