@@ -902,3 +902,8 @@ const url = `https://raw.githubusercontent.com/${cfg.repo}/main/data/sessions.js
 
 ## 2026-12-10c — Whole song stops at the end
 - strumTick: with no Bars range and a followed sheet, once the play step passes the last step (playOrder length, or bar count) it stops scheduling and calls stopMusic(false) ~0.6 s after the last bar ends (songEndAt guard; reset in startMetronome). A Bars range still loops.
+
+## 2026-12-10d — Clean tempo over time (performance panel)
+- cleanTempoChart(): SVG on calendar days since the song's first mic run; every run a dot at its BPM (filled = clean: absMs ≤ listen.bestMs, chordPct ≥ 75, heard ≥ 80% of total; hollow otherwise); line = fastest clean BPM per day; dashed target line.
+- Song picker (perfSong; null = open song; reset when a song is opened), per-song target in gp_songtarget (Set / −5 / +5 / ×), "Since <date> · N days, M runs", date labels (all practice days if ≤7, else 5 spread), "N BPM to go".
+- Shown in renderPerf after the today cards (also when the open song has no runs yet).

@@ -120,6 +120,14 @@
   .pf-days .pf-t { font-size: 10px; fill: var(--muted2); font-family: var(--font-mono); }
   .pf-days .pf-v { font-size: 11px; fill: var(--text); font-family: var(--font-mono); }
   .pf-days .pf-grid { stroke: var(--border); }
+  .pf-ct-head { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 4px; }
+  .pf-ct-head select { flex: 1; min-width: 120px; font-size: 12px; padding: 4px 6px; background: var(--bg3); color: var(--text); border: 1px solid var(--border); border-radius: 8px; }
+  .pf-ct-target { display: flex; gap: 4px; align-items: center; font-size: 12px; color: var(--muted2); }
+  .pf-ct-target button { min-width: 26px; padding: 2px 6px; font-size: 12px; background: var(--bg3); color: var(--text); border: 1px solid var(--border); border-radius: 6px; cursor: pointer; }
+  .pf-ct-target b { font-family: var(--font-mono); color: var(--text); min-width: 52px; text-align: center; font-weight: 500; }
+  .pf-ct .ct-clean { fill: #3d8fe0; } .pf-ct .ct-other { fill: none; stroke: var(--muted2); stroke-width: 1.1; }
+  .pf-ct .ct-line { fill: none; stroke: #3d8fe0; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .pf-ct .ct-target { stroke: var(--muted2); stroke-width: 1.5; stroke-dasharray: 6 4; }
   .pf-ladder { display: flex; gap: 6px; align-items: flex-end; margin: 6px 0; }
   .pl-step { flex: 1; text-align: center; }
   .pl-step i { display: flex; align-items: center; justify-content: center; border-radius: 6px; font-style: normal; font-size: 11px; color: var(--muted2); border: 1px solid var(--border2); }
@@ -4526,6 +4534,53 @@ function jumpToBar(i) {
   strumStep = stepOf(i) * strum.cells.length; sheetStartBar = i; sheetFollow(stepOf(i)); renderLane(stepOf(i));
   showToast(`Starts from bar ${i + 1}${sheetBars[i] ? ' (' + sheetBars[i].chord + ')' : ''}`);
 }
+// ── Clean tempo over time: every run as a dot by day and tempo; the line is the fastest clean tempo each day ──
+// clean = on average within the Best-take timing window, pitch 75%+, and 80%+ of the notes heard
+let perfSong = null;
+const CLEAN_PITCH = 75, CLEAN_HEARD = 0.8;
+let songTarget = {}; try { songTarget = JSON.parse(localStorage.getItem('gp_songtarget') || '{}') || {}; } catch {}
+function runClean(r) { const c = r.coach; return typeof c.absMs === 'number' && c.absMs <= (listen.bestMs || 50) && typeof c.chordPct === 'number' && c.chordPct >= CLEAN_PITCH && (c.heard || 0) >= CLEAN_HEARD * (c.total || 1); }
+function setSongTarget(song, v) { if (v) songTarget[song] = Math.max(20, Math.min(300, v)); else delete songTarget[song]; try { localStorage.setItem('gp_songtarget', JSON.stringify(songTarget)); } catch {} renderPerf(); }
+function nudgeTarget(d) { const s = perfSong || songName(); const rs = runs.filter(r => r.song === s); const cur = songTarget[s] || Math.ceil((Math.max(60, ...rs.map(r => r.bpm)) + 10) / 10) * 10; setSongTarget(s, d ? cur + d : cur); }
+function pickPerfSong(v) { perfSong = v === songName() ? null : v; renderPerf(); }
+function cleanTempoChart() {
+  const open = songName(), song = perfSong || open;
+  const all = runs.filter(r => r.coach && r.bpm && (!r.test || testMode));
+  const songs = [...new Set(all.map(r => r.song).concat([open]))].sort((a, b) => a === open ? -1 : b === open ? 1 : a.localeCompare(b));
+  const rs = all.filter(r => r.song === song).sort((a, b) => a.start < b.start ? -1 : 1);
+  const tgt = songTarget[song] || null;
+  const day0 = rs.length ? new Date(rs[0].date + 'T12:00:00') : null;
+  let h = `<div class="pf-sec pf-ct"><div class="label">Clean tempo over time</div>
+    <div class="pf-ct-head"><select onchange="pickPerfSong(this.value)" aria-label="Song">${songs.map(x => `<option value="${esc(x)}"${x === song ? ' selected' : ''}>${esc(x)}${x === open ? ' (open)' : ''}</option>`).join('')}</select>
+    <span class="pf-ct-target">Target ${tgt ? `<button onclick="nudgeTarget(-5)" aria-label="Lower target">&minus;</button><b>${tgt} BPM</b><button onclick="nudgeTarget(5)" aria-label="Raise target">+</button><button onclick="setSongTarget(perfSong || songName(), 0)" title="Remove target" aria-label="Remove target">&times;</button>` : `<button onclick="nudgeTarget(0)">Set</button>`}</span></div>`;
+  if (!rs.length) return h + `<div class="sheet-status">No runs with the microphone on for this song yet.</div></div>`;
+  const dayN = d => Math.round((new Date(d + 'T12:00:00') - day0) / 864e5);
+  const span = Math.max(1, dayN(rs[rs.length - 1].date));
+  const W = 320, L = 30, Rr = 10, T = 12, B = 30, H = 200;
+  const bpms = rs.map(r => r.bpm).concat(tgt ? [tgt] : []);
+  let lo = Math.floor((Math.min(...bpms) - 5) / 10) * 10, hi = Math.ceil((Math.max(...bpms) + 5) / 10) * 10; if (hi - lo < 20) hi = lo + 20;
+  const x = n => L + (span === 0 ? 0.5 : n / span) * (W - L - Rr), y = b => T + (1 - (b - lo) / (hi - lo)) * (H - T - B);
+  const jit = i => (((Math.sin(i * 99.13) * 43758.5453) % 1) + 1) % 1 - 0.5;
+  const dw = Math.min(14, (W - L - Rr) / (span + 1) * 0.6);
+  let g = '';
+  for (let b = lo; b <= hi; b += (hi - lo > 60 ? 20 : 10)) g += `<line x1="${L}" x2="${W - Rr}" y1="${y(b)}" y2="${y(b)}" class="pf-grid"/><text x="${L - 4}" y="${y(b) + 3}" class="pf-t" text-anchor="end">${b}</text>`;
+  if (tgt) g += `<line x1="${L}" x2="${W - Rr}" y1="${y(tgt)}" y2="${y(tgt)}" class="ct-target"/><text x="${W - Rr}" y="${y(tgt) - 4}" class="pf-v" text-anchor="end">Target ${tgt}</text>`;
+  const dots = rs.map((r, i) => { const c = runClean(r); return `<circle cx="${(x(dayN(r.date)) + jit(i) * dw).toFixed(1)}" cy="${(y(r.bpm) + jit(i + 7) * 3).toFixed(1)}" r="${c ? 3.4 : 3}" class="${c ? 'ct-clean' : 'ct-other'}" fill-opacity="${c ? 0.75 : 1}"><title>${prettyDate(r.date)} · ${r.bpm} BPM · ${r.coach.absMs ?? '—'} ms · pitch ${r.coach.chordPct ?? '—'}%</title></circle>`; }).join('');
+  const best = new Map(); rs.filter(runClean).forEach(r => best.set(r.date, Math.max(best.get(r.date) || 0, r.bpm)));
+  const bp = [...best.entries()].sort((a, b) => a[0] < b[0] ? -1 : 1).map(([d, b]) => [x(dayN(d)), y(b), b]);
+  const line = bp.length > 1 ? `<polyline points="${bp.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')}" class="ct-line"/>` : '';
+  const ends = bp.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4.2" fill="#3d8fe0" stroke="var(--bg2)" stroke-width="2"/>`).join('');
+  const lastB = bp[bp.length - 1];
+  const lbl = lastB ? `<text x="${Math.min(lastB[0], W - Rr - 2)}" y="${lastB[1] - 8}" class="pf-v" text-anchor="${lastB[0] > W - 60 ? 'end' : 'middle'}">${lastB[2]}</text>` : '';
+  // dates along the bottom: every practice day when there are few, otherwise about five evenly spaced
+  const played = [...new Set(rs.map(r => r.date))];
+  const marks = played.length <= 7 ? played : Array.from({ length: 5 }, (_, k) => played[Math.round(k * (played.length - 1) / 4)]);
+  const xl = [...new Set(marks)].map((d, k, a) => `<text x="${x(dayN(d))}" y="${H - 12}" class="pf-t" text-anchor="${span === 0 ? 'middle' : k === 0 && x(dayN(d)) < L + 14 ? 'start' : k === a.length - 1 && x(dayN(d)) > W - Rr - 14 ? 'end' : 'middle'}">${d === dateStr(new Date()) ? 'Today' : prettyDate(d)}</text>`).join('');
+  h += `<svg class="pf-days" viewBox="0 0 ${W} ${H + 6}" width="100%" role="img" aria-label="Fastest clean tempo per day for ${esc(song)}">${g}${dots}${line}${ends}${lbl}${xl}
+    <text x="${L}" y="${H + 2}" class="pf-t">Since ${prettyDate(rs[0].date)} · ${played.length} day${played.length > 1 ? 's' : ''}, ${rs.length} runs</text></svg>
+    <div class="sheet-status">Line: fastest clean tempo each day. Filled dot = clean run (within ${listen.bestMs || 50} ms, pitch ${CLEAN_PITCH}%+, ${CLEAN_HEARD * 100}%+ heard); hollow = the rest.${tgt && lastB ? (lastB[2] >= tgt ? ' Target reached.' : ` ${tgt - lastB[2]} BPM to go.`) : ''}</div></div>`;
+  return h;
+}
 function renderPerf() {
   const box = document.getElementById('perf-body');
   if (!box || currentScreen !== 'play') return;
@@ -4542,7 +4597,7 @@ function renderPerf() {
   });
   const dl = [...days.values()].sort((a, b) => a.date < b.date ? -1 : 1).map(d => ({ date: d.date, bpm: d.bpm, ms: d.msW ? Math.round(d.ms / d.msW) : null, p: d.pW ? Math.round(d.p / d.pW) : null }));
   if (!dl.length) {
-    box.innerHTML = h + `<div class="pf-sec sheet-status">Play this song with the microphone on. Each day you'll see your timing (milliseconds off the beat), pitch, and tempo here.</div><div class="pf-sec" id="pf-takes"></div>`;
+    box.innerHTML = h + cleanTempoChart() + `<div class="pf-sec sheet-status">Play this song with the microphone on. Each day you'll see your timing (milliseconds off the beat), pitch, and tempo here.</div><div class="pf-sec" id="pf-takes"></div>`;
     renderPerfTakes(song);
     return;
   }
@@ -4557,6 +4612,7 @@ function renderPerf() {
   h += `<div class="pf-today">
     <div><span>Timing ${isToday ? 'today' : prettyDate(cur.date)}</span><b>${cur.ms === null ? '—' : cur.ms + ' ms'}</b>${prev ? delta(cur.ms, prev.ms, true, ' ms') : ''}</div>
     <div><span>Pitch ${isToday ? 'today' : prettyDate(cur.date)}</span><b>${cur.p === null ? '—' : cur.p + '%'}</b>${prev ? delta(cur.p, prev.p, false, ' points') : ''}</div></div>`;
+  h += cleanTempoChart();
   // progress by day: three small charts on the same days
   const last = dl.slice(-14);
   h += `<div class="pf-sec"><div class="label">Progress by day</div>${dayCharts(last)}</div>`;
@@ -4695,7 +4751,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-10c';
+const APP_VERSION = '2026-12-10d';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
@@ -4758,7 +4814,7 @@ async function openTab(id, initial) {
   // sheets read before repeat marks were understood: look for "×2"/"×3" now, once
   if (sheetBars.length && !sheetBars.some(b => b.row) && rec.pages && rec.pages.length) findRepeatsLater(id, rec);
   strumSave(); renderStrum(); renderTabs(); loopLoad(); renderPerf(); renderBestBtn();
-  if (currentScreen === 'play' || initial) songTempoLoad();
+  if (currentScreen === 'play' || initial) { songTempoLoad(); perfSong = null; }
   // sheets imported before bars were read "as written": read them once more to pick up per-bar strums and tab
   if (sheetPages.length && !t.readV2) {
     t.readV2 = true; idbSet('tabs', tabs).catch(() => {});
