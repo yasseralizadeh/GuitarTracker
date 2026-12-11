@@ -450,13 +450,6 @@
     "durationSec": 301
   },
   {
-    "id": "__goals__",
-    "sessions": 5,
-    "minutes": 10,
-    "seconds": 0,
-    "updatedAt": 1796001643320
-  },
-  {
     "id": "run_1796002079497",
     "kind": "run",
     "date": "2026-11-29",
@@ -753,5 +746,14 @@
     "sig": "6/8",
     "bars": 11,
     "coach": null
+  },
+  {
+    "id": "__goals__",
+    "sessions": 1,
+    "minutes": 30,
+    "seconds": 0,
+    "daily": 30,
+    "gap": 5,
+    "updatedAt": 1796956221696
   }
 ]
