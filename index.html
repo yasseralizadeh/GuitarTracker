@@ -160,6 +160,27 @@
   .drawer .dr-sub { font-family: var(--font-display); font-size: 20px; margin: 18px 0 4px; }
   .drawer:not(.song) .dr-play { display: none; }
   .drawer.song .dr-account, .drawer.song .dr-sub { display: none; }
+  .mw-player { position: sticky; top: calc(env(safe-area-inset-top) + 58px); z-index: 5; box-shadow: 0 6px 14px rgba(0,0,0,.25); }
+  .mw-player .metro-dots { margin: 6px 0 8px; }
+  .mw-player .metro-bpm input[type=number] { font-size: 40px !important; }
+  .mw-player input[type=range] { margin: 4px 0 8px !important; }
+  .mw-tone { display: flex; gap: 4px; flex-wrap: wrap; }
+  .mp-listen.on { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+  .mp-under { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; color: var(--muted2); font-family: var(--font-mono); }
+  .mp-now { color: var(--accent); font-size: 14px; }
+  .mp-switch { margin-top: 8px !important; padding-top: 8px !important; }
+  body.mp-off #mp-player, body.mp-off .mw-right { display: none; }
+  .mw-player .metro-play { white-space: nowrap; padding: 7px 14px; }
+  .mw-tone .wpill { white-space: nowrap; }
+  @media (max-width: 979px) { #screen-metronome .mw-left { display: contents; } }
+  @media (min-width: 980px) {
+    #screen-metronome.screen { max-width: 1120px; }
+    #screen-metronome .mw { display: grid; grid-template-columns: minmax(360px, 440px) minmax(0, 1fr); gap: 16px; align-items: start; max-width: 1180px; margin: 0 auto; }
+    #screen-metronome .mw-left { position: sticky; top: calc(env(safe-area-inset-top) + 66px); }
+    #screen-metronome .mw-player { box-shadow: none; }
+    #screen-metronome .mw-player { position: static; }
+    body.mp-off #screen-metronome .mw { grid-template-columns: minmax(360px, 440px); justify-content: center; }
+  }
   .mp-lane { display: flex; gap: 3px; margin: 6px 0 8px; flex-wrap: wrap; }
   .mp-lane .mpc { flex: 1 0 28px; max-width: 48px; height: 46px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg3); color: var(--text); font-size: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; font-family: inherit; padding: 0; line-height: 1; }
   .mp-lane .mpc small { font-size: 9px; color: var(--muted2); font-family: var(--font-mono); margin-top: 3px; }
@@ -999,15 +1020,18 @@
   <!-- METRONOME (standalone) -->
   <section class="screen" id="screen-metronome">
     <p class="page-title">Metronome</p>
-    <!-- METRONOME -->
-    <div class="card metro-card" id="metro-card">
+    <div class="mw">
+    <div class="mw-left">
+    <!-- PLAYER: stays at the top while scrolling -->
+    <div class="card metro-card mw-player" id="metro-card">
       <div class="metro-head">
-        <div class="label" style="margin:0">Metronome</div>
-        <button class="metro-play" id="metro-play" onclick="toggleMetronome()">Start</button>
+        <div class="mw-tone" id="mp-tone"></div>
+        <div style="display:flex;gap:6px;margin-left:auto">
+          <button class="metro-play mp-listen" id="mp-listen" onclick="toggleMetronome(true)" title="Hear the pattern on guitar at this tempo">▶ Listen</button>
+          <button class="metro-play" id="metro-play" onclick="toggleMetronome(false)" title="Clicks and the pattern lane, no guitar: you play">Start</button>
+        </div>
       </div>
-
       <div class="metro-dots" id="metro-dots"></div>
-
       <div class="metro-bpm-row">
         <button class="metro-step" onclick="adjustBpm(-5)">&minus;5</button>
         <div class="metro-bpm">
@@ -1019,7 +1043,16 @@
         <button class="metro-step" onclick="adjustBpm(5)">+5</button>
       </div>
       <input type="range" id="metro-slider" min="30" max="240" step="1" value="100" oninput="setBpm(this.value)">
-
+      <div id="mp-player">
+        <div class="mp-lane" id="mp-lane"></div>
+        <div class="mp-under"><span id="mp-sig-note"></span><span class="mp-now" id="mp-now"></span></div>
+      </div>
+      <div class="metro-opt mp-switch">
+        <div>Strumming pattern<small>Off = plain metronome</small></div>
+        <label class="sw"><input type="checkbox" id="mp-on" onchange="setMpOn(this.checked)"><span class="sw-track"></span><span class="sw-thumb"></span></label>
+      </div>
+    </div>
+    <div class="card metro-card">
       <div class="metro-sig">
         <div class="input-label">Time signature</div>
         <div class="sig-pick">
@@ -1039,28 +1072,22 @@
                  onchange="setGroup(this.value)" onkeydown="if(event.key==='Enter')this.blur()">
         </div>
       </div>
-
       <div class="metro-row">
         <span class="input-label">Volume</span>
         <input type="range" id="metro-volume" min="5" max="100" step="1" value="60" style="flex:1;margin:0" oninput="setMetroVolume(this.value)">
         <button class="metro-tap" onclick="tapTempo()">Tap tempo</button>
       </div>
-
       <div class="metro-opt">
         <div>Accents<small>Louder on beat 1, medium on each group start</small></div>
         <label class="sw"><input type="checkbox" id="metro-accent" onchange="setMetroOpt('accent', this.checked)"><span class="sw-track"></span><span class="sw-thumb"></span></label>
       </div>
       <div class="sheet-status" style="margin-top:8px">Starting the metronome also starts a practice session; stopping it saves the session.</div>
     </div>
-
-    <!-- STRUMMING PATTERNS to practise with the metronome -->
+    </div>
+    <div class="mw-right">
+    <!-- STRUMMING PATTERN: edit it, chords, popular patterns -->
     <div class="card" id="mp-card">
-      <div class="metro-opt" style="margin-top:0">
-        <div>Strum a pattern with the metronome<small>When on, Start plays the pattern below on the chords you choose.</small></div>
-        <label class="sw"><input type="checkbox" id="mp-on" onchange="setMpOn(this.checked)"><span class="sw-track"></span><span class="sw-thumb"></span></label>
-      </div>
-      <div class="input-label" style="margin-top:12px">Your pattern <span id="mp-sig-note" style="text-transform:none;letter-spacing:0"></span></div>
-      <div class="mp-lane" id="mp-lane"></div>
+      <div class="input-label" style="margin-top:0">Edit the pattern <span style="text-transform:none;letter-spacing:0">· pick a brush, then tap cells in the lane above</span></div>
       <div class="mp-tools">
         <div class="metro-pills" id="mp-brush"></div>
         <div class="sig-pick" style="margin-left:auto"><button class="sig-step" onclick="mpCells(-1)" aria-label="Fewer cells">&minus;</button><span class="mp-n" id="mp-n"></span><button class="sig-step" onclick="mpCells(1)" aria-label="More cells">+</button></div>
@@ -1073,10 +1100,11 @@
         <button class="export-btn" onclick="mpToSong()">Use in my open song</button>
         <button class="export-btn" onclick="mpFromSong()">Copy from my open song</button>
       </div>
-
       <div class="input-label" style="margin-top:16px">Popular patterns</div>
       <div class="metro-pills" id="mp-sigs" style="margin-bottom:8px"></div>
       <div class="mp-lib" id="mp-lib"></div>
+    </div>
+    </div>
     </div>
   </section>
 
@@ -1869,8 +1897,11 @@ function renderMetro() {
   renderTempoUI();
   const btn = document.getElementById('metro-play');
   const plain = metroRunning && (!strum.on || !!mpatSwap);
-  btn.textContent = plain ? 'Stop' : 'Start';
-  btn.classList.toggle('on', plain);
+  const practising = plain && !(mpatSwap && mpListen), listening = plain && !!mpatSwap && mpListen;
+  btn.textContent = practising ? '■ Stop' : (mpat.on ? 'Practice' : 'Start');
+  btn.classList.toggle('on', practising);
+  const lb = document.getElementById('mp-listen');
+  if (lb) { lb.style.display = mpat.on ? '' : 'none'; lb.textContent = listening ? '■ Stop' : '▶ Listen'; lb.classList.toggle('on', listening); }
   if (typeof renderStrum === 'function' && document.getElementById('strum-lane') && strum.cells.length && !mpatSwap) renderStrum();
   if (typeof renderMp === 'function') renderMp();
 }
@@ -1975,11 +2006,16 @@ function tapTempo() {
 }
 
 // ── engine ──
-function toggleMetronome() {
-  if (metroRunning && (!strum.on || mpatSwap)) { stopMetronome(); endSessionIfMusic(); return; }
+function toggleMetronome(listenMode) {
+  const want = !!listenMode;
+  if (metroRunning && (!strum.on || mpatSwap)) {
+    const same = !mpatSwap || mpListen === want;
+    stopMetronome(); if (same) { endSessionIfMusic(); return; }
+  }
   if (metroRunning) stopMetronome();
   strum.on = false;
   unlockAudio();
+  mpListen = want;
   if (mpat.on && mpat.cells.length) mpBegin();
   startMetronome();
   startSessionForMusic();
@@ -2139,14 +2175,14 @@ const MP_LIB = [
   { sig: '7/8', genre: 'Balkan / prog', name: '2 + 2 + 3', pat: 'D! U D! U D! U D', d: 'Accent each group start.' },
   { sig: '9/8', genre: 'Turkish / Balkan', name: '2 + 2 + 2 + 3', pat: 'D! U D! U D! U D! U D', d: 'Karsilama-style grouping.' },
 ];
-let mpat = { on: false, cells: strumParse('D! - D U - U D U'), chords: 'G', brush: 'D', lib: '' };
-try { const m = JSON.parse(localStorage.getItem('gp_mpat') || 'null'); if (m) { mpat.on = !!m.on; if (m.cells) mpat.cells = strumParse(m.cells); mpat.chords = m.chords || 'G'; mpat.brush = m.brush || 'D'; mpat.lib = m.lib || ''; } } catch {}
-let mpatSwap = null;     // the song's pattern, put aside while the Metronome plays a practice pattern
+let mpat = { on: true, cells: strumParse('D! - D U - U D U'), chords: 'G', brush: 'D', lib: '' };
+try { const m = JSON.parse(localStorage.getItem('gp_mpat') || 'null'); if (m) { mpat.on = m.on !== false; if (m.cells) mpat.cells = strumParse(m.cells); mpat.chords = m.chords || 'G'; mpat.brush = m.brush || 'D'; mpat.lib = m.lib || ''; } } catch {}
+let mpatSwap = null, mpListen = false;   // mpListen: the app plays the guitar (Listen); otherwise only clicks and the lane (Start = you play)     // the song's pattern, put aside while the Metronome plays a practice pattern
 function mpSave() { try { localStorage.setItem('gp_mpat', JSON.stringify({ on: mpat.on, cells: strumString(mpat.cells), chords: mpat.chords, brush: mpat.brush, lib: mpat.lib })); } catch {} }
 function mpSig() { return metro.beats + '/' + metro.denom; }
 function mpBegin() { if (mpatSwap) return; mpatSwap = { cells: strum.cells, chords: strum.chords }; strum.cells = mpat.cells; strum.chords = mpat.chords; strum.on = true; }
 function mpEnd() { if (!mpatSwap) return; strum.cells = mpatSwap.cells; strum.chords = mpatSwap.chords; mpatSwap = null; strum.on = false; document.querySelectorAll('.mpc.now').forEach(e => e.classList.remove('now')); }
-function setMpOn(v) { mpat.on = !!v; mpSave(); if (metroRunning && (!!mpatSwap) !== mpat.on) { toggleMetronome(); toggleMetronome(); } renderMp(); }
+function setMpOn(v) { mpat.on = !!v; mpSave(); if (metroRunning && (!!mpatSwap) !== mpat.on) { const l = mpListen; stopMetronome(); toggleMetronome(l && mpat.on); } renderMp(); renderMetro(); }
 function setMpChords(v) { mpat.chords = String(v).trim().replace(/\s+/g, ' ') || 'G'; mpSave(); if (mpatSwap) strum.chords = mpat.chords; renderMp(); }
 function mpBrush(k) { mpat.brush = k; mpSave(); renderMp(); }
 function mpPaint(i) {
@@ -2167,7 +2203,7 @@ function mpPick(i) {
   mpat.cells.splice(0, mpat.cells.length, ...strumParse(it.pat)); mpat.lib = it.sig + '|' + it.name;
   if (!mpat.on) mpat.on = true;
   mpSave(); renderMp();
-  if (metroRunning && !mpatSwap) { toggleMetronome(); toggleMetronome(); }
+  if (metroRunning && !mpatSwap) { stopMetronome(); toggleMetronome(false); }
 }
 let mpLibSig = null;
 function mpShowSig(sg) { mpLibSig = sg; renderMp(); }
@@ -2183,6 +2219,9 @@ const MP_GLYPH = { D: '↓', U: '↑', '-': '·' };
 function renderMp() {
   const lane = document.getElementById('mp-lane'); if (!lane) return;
   document.getElementById('mp-on').checked = mpat.on;
+  document.body.classList.toggle('mp-off', !mpat.on);
+  const tn = document.getElementById('mp-tone');
+  if (tn) tn.innerHTML = mpat.on ? Object.entries(GTR_TONES).map(([k, l]) => `<button class="wpill ${gtrTone === k ? 'active' : ''}" onclick="setGtrTone('${k}')">${l}</button>`).join('') : '<div class="label" style="margin:0">Metronome</div>';
   const per = mpat.cells.length, cpb = per / metro.beats;
   lane.innerHTML = mpat.cells.map((c, i) => {
     const g = c.f ? c.f : MP_GLYPH[c.k]; const onBeat = Number.isInteger(cpb) && i % cpb === 0;
@@ -2191,7 +2230,8 @@ function renderMp() {
   document.getElementById('mp-brush').innerHTML = [['D', '↓ Down'], ['U', '↑ Up'], ['-', '· Rest'], ['B', 'Accent'], ['p', 'p'], ['i', 'i'], ['m', 'm'], ['a', 'a']].map(([k, l]) =>
     `<button class="wpill ${mpat.brush === k ? 'active' : ''}" onclick="mpBrush('${k}')">${l}</button>`).join('');
   document.getElementById('mp-n').textContent = per + ' cell' + (per === 1 ? '' : 's');
-  document.getElementById('mp-sig-note').textContent = `· ${mpSig()}, ` + (Number.isInteger(cpb) ? `${cpb} cell${cpb === 1 ? '' : 's'} per click` : `${+cpb.toFixed(2)} cells per click (uneven)`) + ' · tap a cell to paint it';
+  document.getElementById('mp-sig-note').textContent = `${mpSig()} · ` + (Number.isInteger(cpb) ? `${cpb} cell${cpb === 1 ? '' : 's'} per click` : `${+cpb.toFixed(2)} cells per click`) + (mpat.lib ? ' · ' + mpat.lib.split('|')[1] : '');
+  if (!mpatSwap) document.getElementById('mp-now').textContent = mpat.chords.split(/\s+/)[0] || '';
   const ci = document.getElementById('mp-chords'); if (document.activeElement !== ci) ci.value = mpat.chords;
   const sigs = [...new Set(MP_LIB.map(x => x.sig))];
   const show = mpLibSig && sigs.includes(mpLibSig) ? mpLibSig : (sigs.includes(mpSig()) ? mpSig() : '4/4');
@@ -2309,38 +2349,51 @@ function strumNoise(ctx) {
 // with the comb notch of plucking near the bridge), a darker 3-tap loop filter, and decay times that
 // fall from ~3 s on the bass strings to ~1.3 s on the trebles. A wooden-body EQ and a short room
 // reverb follow. Down strums sweep the thumb across the strings, up strums brush the top four.
+// Three voices: classical (nylon, fingertips), acoustic (steel strings, pick: brighter, longer ring), electric (clean
+// pickup tone with a little drive and a speaker cabinet, longest sustain).
+const GTR_TONES = { classical: 'Classical', acoustic: 'Acoustic', electric: 'Electric' };
+let gtrTone = 'classical'; try { const v = localStorage.getItem('gp_gtrtone'); if (GTR_TONES[v]) gtrTone = v; } catch {}
+const GTR_V = {
+  classical: { sm: 0.78, pluck: 0.2, lo: 1.3, hi: 3.2, loop: [0.25, 0.5, 0.25], lpD: 3000, lpU: 3400, lpA: 4200 },
+  acoustic:  { sm: 0.45, pluck: 0.12, lo: 2.0, hi: 4.2, loop: [0.12, 0.76, 0.12], lpD: 6000, lpU: 6500, lpA: 8000 },
+  electric:  { sm: 0.3, pluck: 0.1, lo: 2.6, hi: 5.0, loop: [0.06, 0.88, 0.06], lpD: 5000, lpU: 5200, lpA: 6500 },
+};
+function setGtrTone(v) { if (!GTR_TONES[v]) return; gtrTone = v; try { localStorage.setItem('gp_gtrtone', v); } catch {} guitarBus = null; if (typeof renderMp === 'function') renderMp(); }
 const ksCache = {};
 function ksBuffer(ctx, midi) {
-  if (ksCache[midi]) return ksCache[midi];
+  const V = GTR_V[gtrTone] || GTR_V.classical, ck = gtrTone + midi;
+  if (ksCache[ck]) return ksCache[ck];
   const sr = ctx.sampleRate, f = 440 * Math.pow(2, (midi - 69) / 12);
   const len = Math.floor(sr * 3), N = Math.max(3, Math.round(sr / f) - 1);   // 3-tap filter adds one sample of delay
   const buf = ctx.createBuffer(1, len, sr), y = buf.getChannelData(0);
   // fingertip pluck: two-pole smoothed noise, then the notch of plucking ~1/5 of the way from the bridge
   const raw = new Float32Array(N);
   let p1 = 0, p2 = 0;
-  for (let i = 0; i < N; i++) { const r = Math.random() * 2 - 1; p1 = 0.78 * p1 + 0.22 * r; p2 = 0.78 * p2 + 0.22 * p1; raw[i] = p2; }
-  const P = Math.max(1, Math.round(N * 0.2));
+  for (let i = 0; i < N; i++) { const r = Math.random() * 2 - 1; p1 = V.sm * p1 + (1 - V.sm) * r; p2 = V.sm * p2 + (1 - V.sm) * p1; raw[i] = p2; }
+  const P = Math.max(1, Math.round(N * V.pluck));
   let mean = 0;
   for (let i = 0; i < N; i++) { y[i] = raw[i] - raw[(i + P) % N]; mean += y[i]; }
   mean /= N; for (let i = 0; i < N; i++) y[i] -= mean;
   // per-period loss for the wanted ring time (T60)
-  const t60 = Math.max(1.3, Math.min(3.2, 3.2 - (midi - 40) * 0.075));
-  const g = Math.pow(10, -3 / (t60 * f));
+  const t60 = Math.max(V.lo, Math.min(V.hi, V.hi - (midi - 40) * 0.075));
+  const g = Math.pow(10, -3 / (t60 * f)), [k0, k1, k2] = V.loop;
   for (let i = N; i < len; i++) {
     const a = y[i - N], b = y[i - N - 1 < 0 ? 0 : i - N - 1], c = y[i - N - 2 < 0 ? 0 : i - N - 2];
-    y[i] = g * (0.25 * a + 0.5 * b + 0.25 * c);
+    y[i] = g * (k0 * a + k1 * b + k2 * c);
   }
   let peak = 0; for (let i = 0; i < len; i++) peak = Math.max(peak, Math.abs(y[i]));
   if (peak > 0) for (let i = 0; i < len; i++) y[i] /= peak;
   buf._midi = midi;
-  ksCache[midi] = buf;
+  ksCache[ck] = buf;
   return buf;
 }
 
 // wooden body + small room, built once per audio context, shared by all strums
 let guitarBus = null;
 function getGuitarBus(ctx) {
-  if (guitarBus && guitarBus.ctx === ctx) return guitarBus;
+  if (guitarBus && guitarBus.ctx === ctx && guitarBus.tone === gtrTone) return guitarBus;
+  if (gtrTone === 'electric') return getElectricBus(ctx);
+  if (gtrTone === 'acoustic') return getAcousticBus(ctx);
   const input = ctx.createGain();
   const body1 = ctx.createBiquadFilter(); body1.type = 'peaking'; body1.frequency.value = 102; body1.Q.value = 1.6; body1.gain.value = 6;
   const body2 = ctx.createBiquadFilter(); body2.type = 'peaking'; body2.frequency.value = 215; body2.Q.value = 1.8; body2.gain.value = 4;
@@ -2360,7 +2413,43 @@ function getGuitarBus(ctx) {
     const wet = ctx.createGain(); wet.gain.value = 0.16;
     soft.connect(verb); verb.connect(wet); wet.connect(ctx.destination);
   } catch {}
-  guitarBus = { ctx, input };
+  guitarBus = { ctx, input, tone: 'classical' };
+  return guitarBus;
+}
+function roomVerb(ctx, from, wetAmt, secs) {
+  try {
+    const sr = ctx.sampleRate, L = Math.floor(sr * secs), ir = ctx.createBuffer(2, L, sr);
+    for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let lp = 0; for (let i = 0; i < L; i++) { lp = 0.5 * lp + 0.5 * (Math.random() * 2 - 1); d[i] = lp * Math.pow(1 - i / L, 2) * Math.exp(-i / (sr * 0.3)); } }
+    const verb = ctx.createConvolver(); verb.buffer = ir; const wet = ctx.createGain(); wet.gain.value = wetAmt;
+    from.connect(verb); verb.connect(wet); wet.connect(ctx.destination);
+  } catch {}
+}
+// steel-string flat-top: bigger low body, a bright top end and string shimmer
+function getAcousticBus(ctx) {
+  const input = ctx.createGain();
+  const body = ctx.createBiquadFilter(); body.type = 'peaking'; body.frequency.value = 110; body.Q.value = 1.2; body.gain.value = 5;
+  const mud = ctx.createBiquadFilter(); mud.type = 'peaking'; mud.frequency.value = 400; mud.Q.value = 1; mud.gain.value = -4;
+  const air = ctx.createBiquadFilter(); air.type = 'highshelf'; air.frequency.value = 4000; air.gain.value = 3;
+  const out = ctx.createGain(); out.gain.value = 0.8;
+  input.connect(body); body.connect(mud); mud.connect(air); air.connect(out); out.connect(ctx.destination);
+  roomVerb(ctx, air, 0.14, 1.0);
+  guitarBus = { ctx, input, tone: 'acoustic' };
+  return guitarBus;
+}
+// electric: pickup resonance, gentle overdrive, 4x12-ish cabinet roll-off, a touch of room
+function getElectricBus(ctx) {
+  const input = ctx.createGain();
+  const pick = ctx.createBiquadFilter(); pick.type = 'peaking'; pick.frequency.value = 2400; pick.Q.value = 1.4; pick.gain.value = 5;
+  const pre = ctx.createGain(); pre.gain.value = 2.2;
+  const drive = ctx.createWaveShaper(); const k = 2.5, n = 1024, cv = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const x = i * 2 / n - 1; cv[i] = Math.tanh(k * x) / Math.tanh(k); }
+  drive.curve = cv; drive.oversample = '2x';
+  const cab = ctx.createBiquadFilter(); cab.type = 'lowpass'; cab.frequency.value = 4800; cab.Q.value = 0.8;
+  const low = ctx.createBiquadFilter(); low.type = 'highpass'; low.frequency.value = 80;
+  const out = ctx.createGain(); out.gain.value = 0.42;
+  input.connect(pick); pick.connect(pre); pre.connect(drive); drive.connect(low); low.connect(cab); cab.connect(out); out.connect(ctx.destination);
+  roomVerb(ctx, cab, 0.12, 0.8);
+  guitarBus = { ctx, input, tone: 'electric' };
   return guitarBus;
 }
 let strumVoices = [];          // strings still ringing; a new strum damps them like a real hand would
@@ -2380,7 +2469,8 @@ function strumSound(t, dir, accent, chord) {
     const bus = getGuitarBus(ctx);
     const tone = ctx.createBiquadFilter();
     tone.type = 'lowpass';
-    tone.frequency.setValueAtTime(accent ? 4200 : down ? 3000 : 3400, t);
+    const V = GTR_V[gtrTone] || GTR_V.classical;
+    tone.frequency.setValueAtTime(accent ? V.lpA : down ? V.lpD : V.lpU, t);
     tone.Q.value = 0.4;
     tone.connect(bus.input);
     order.forEach((midi, i) => {
@@ -2435,7 +2525,7 @@ function strumTick(t) {
   const plan = barPlan(bar);
   const c = plan ? plan.cells[cell] : strum.cells[cell];
   const notes = plan ? plan.notes.filter(x => x.slot === cell) : [];
-  const silent = listen.on && listen.muteGuitar;
+  const silent = (listen.on && listen.muteGuitar) || (mpatSwap && !mpListen);
   if (c.k !== '-' && !c.f) {                       // a strum (a stroke mark with no finger letter)
     if (!silent) strumSound(t, c.k, c.a, chord);
     lsExpect(t, bar, cell, chord && chordPcs(chord) ? chord : null);
@@ -2566,6 +2656,7 @@ function flashStrum(cell, bar, chord, nChords, beatIdx) {
   if (mpatSwap) {
     document.querySelectorAll('.mpc.now').forEach(e => e.classList.remove('now'));
     const m = document.querySelector(`.mpc[data-i="${cell}"]`); if (m) m.classList.add('now');
+    const nw = document.getElementById('mp-now'); if (nw) nw.textContent = chord || '';
     if (beatIdx >= 0) flashBeat(beatIdx);
     return;
   }
@@ -4894,7 +4985,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-13a';
+const APP_VERSION = '2026-12-13b';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
@@ -5523,7 +5614,7 @@ function pluckNote(t, midi, accent) {
   const ctx = audioCtx, bus = getGuitarBus(ctx);
   const src = ctx.createBufferSource(), g = ctx.createGain(), tone = ctx.createBiquadFilter();
   src.buffer = ksBuffer(ctx, midi);
-  tone.type = 'lowpass'; tone.frequency.value = accent ? 4500 : 3500;
+  { const V = GTR_V[gtrTone] || GTR_V.classical; tone.type = 'lowpass'; tone.frequency.value = (accent ? V.lpA : V.lpU) * 1.07; }
   const peak = Math.max(0.0002, (metro.volume / 100) * 0.6);
   g.gain.setValueAtTime(0.0001, t);
   g.gain.linearRampToValueAtTime(peak, t + 0.004);
