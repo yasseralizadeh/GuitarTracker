@@ -160,6 +160,21 @@
   .drawer .dr-sub { font-family: var(--font-display); font-size: 20px; margin: 18px 0 4px; }
   .drawer:not(.song) .dr-play { display: none; }
   .drawer.song .dr-account, .drawer.song .dr-sub { display: none; }
+  .mp-lane { display: flex; gap: 3px; margin: 6px 0 8px; flex-wrap: wrap; }
+  .mp-lane .mpc { flex: 1 0 28px; max-width: 48px; height: 46px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg3); color: var(--text); font-size: 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; font-family: inherit; padding: 0; line-height: 1; }
+  .mp-lane .mpc small { font-size: 9px; color: var(--muted2); font-family: var(--font-mono); margin-top: 3px; }
+  .mp-lane .mpc.acc { color: var(--accent); font-weight: 700; } .mp-lane .mpc.beat { border-color: var(--border2); }
+  .mp-lane .mpc.rest { color: var(--muted); } .mp-lane .mpc.now { background: var(--accent); color: var(--bg); }
+  .mp-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .mp-n { min-width: 64px; text-align: center; font-family: var(--font-mono); font-size: 12px; color: var(--muted2); }
+  .mp-lib { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+  .mp-item { text-align: left; background: var(--bg3); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; color: var(--text); cursor: pointer; font-family: inherit; }
+  .mp-item.active { border-color: var(--accent); }
+  .mp-item .g { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted2); }
+  .mp-item .n { font-size: 14px; margin: 2px 0 6px; }
+  .mp-item .p b { color: var(--accent); font-weight: 700; }
+  .mp-item .p { font-family: var(--font-mono); font-size: 14px; letter-spacing: .12em; color: var(--muted2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mp-item .d { font-size: 11px; color: var(--muted2); margin-top: 4px; line-height: 1.4; }
   .an-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
   .an-foot { display: flex; justify-content: flex-end; margin: 4px 0 24px; }
   .an-heat-months { display: grid; gap: 3px; font-size: 10px; color: var(--muted2); margin-bottom: 4px; font-family: var(--font-mono); }
@@ -1037,6 +1052,32 @@
       </div>
       <div class="sheet-status" style="margin-top:8px">Starting the metronome also starts a practice session; stopping it saves the session.</div>
     </div>
+
+    <!-- STRUMMING PATTERNS to practise with the metronome -->
+    <div class="card" id="mp-card">
+      <div class="metro-opt" style="margin-top:0">
+        <div>Strum a pattern with the metronome<small>When on, Start plays the pattern below on the chords you choose.</small></div>
+        <label class="sw"><input type="checkbox" id="mp-on" onchange="setMpOn(this.checked)"><span class="sw-track"></span><span class="sw-thumb"></span></label>
+      </div>
+      <div class="input-label" style="margin-top:12px">Your pattern <span id="mp-sig-note" style="text-transform:none;letter-spacing:0"></span></div>
+      <div class="mp-lane" id="mp-lane"></div>
+      <div class="mp-tools">
+        <div class="metro-pills" id="mp-brush"></div>
+        <div class="sig-pick" style="margin-left:auto"><button class="sig-step" onclick="mpCells(-1)" aria-label="Fewer cells">&minus;</button><span class="mp-n" id="mp-n"></span><button class="sig-step" onclick="mpCells(1)" aria-label="More cells">+</button></div>
+      </div>
+      <div class="metro-row">
+        <span class="input-label">Chords</span>
+        <input type="text" id="mp-chords" class="strum-chords-in" placeholder="G   or   Am F C G" maxlength="120" autocapitalize="off" autocomplete="off" spellcheck="false" onchange="setMpChords(this.value)" onkeydown="if(event.key==='Enter')this.blur()">
+      </div>
+      <div class="metro-row" style="gap:8px;flex-wrap:wrap">
+        <button class="export-btn" onclick="mpToSong()">Use in my open song</button>
+        <button class="export-btn" onclick="mpFromSong()">Copy from my open song</button>
+      </div>
+
+      <div class="input-label" style="margin-top:16px">Popular patterns</div>
+      <div class="metro-pills" id="mp-sigs" style="margin-bottom:8px"></div>
+      <div class="mp-lib" id="mp-lib"></div>
+    </div>
   </section>
 
   <!-- TIMER -->
@@ -1827,10 +1868,11 @@ function renderMetro() {
 
   renderTempoUI();
   const btn = document.getElementById('metro-play');
-  const plain = metroRunning && !strum.on;
+  const plain = metroRunning && (!strum.on || !!mpatSwap);
   btn.textContent = plain ? 'Stop' : 'Start';
   btn.classList.toggle('on', plain);
-  if (typeof renderStrum === 'function' && document.getElementById('strum-lane') && strum.cells.length) renderStrum();
+  if (typeof renderStrum === 'function' && document.getElementById('strum-lane') && strum.cells.length && !mpatSwap) renderStrum();
+  if (typeof renderMp === 'function') renderMp();
 }
 
 // ── tempo ──
@@ -1934,10 +1976,11 @@ function tapTempo() {
 
 // ── engine ──
 function toggleMetronome() {
-  if (metroRunning && !strum.on) { stopMetronome(); endSessionIfMusic(); return; }
+  if (metroRunning && (!strum.on || mpatSwap)) { stopMetronome(); endSessionIfMusic(); return; }
   if (metroRunning) stopMetronome();
   strum.on = false;
   unlockAudio();
+  if (mpat.on && mpat.cells.length) mpBegin();
   startMetronome();
   startSessionForMusic();
 }
@@ -1949,7 +1992,7 @@ function startMetronome() {
   metroBeatIdx = 0; songEndAt = null;
   if (loopRange && sheetFollowOk() && (sheetStartBar < loopRange.a || sheetStartBar > loopRange.b)) sheetStartBar = loopRange.a;
   strumStep = (strum.on && sheetFollowOk()) ? stepOf(sheetStartBar) * strum.cells.length : 0;
-  recArm = recWanted() ? { step: strumStep } : null;
+  recArm = recWanted() && !mpatSwap ? { step: strumStep } : null;
   checkHeadphones();
   metroNextTime = ctx.currentTime + 0.08;
   lsReset();
@@ -1969,6 +2012,7 @@ function stopMetronome() {
   document.querySelectorAll('.metro-dot.on, .s-cell.now').forEach(d => d.classList.remove('on', 'now'));
   document.querySelectorAll('#strum-chordstrip .wpill.active, .sheet-hl').forEach(d => d.classList.contains('sheet-hl') ? d.remove() : d.classList.remove('active'));
   sheetStartBar = 0;
+  mpEnd();
   renderMetro();
 }
 
@@ -2064,6 +2108,99 @@ function fingerNote(chord, f) {
   return v[Math.max(0, v.length - k)];
 }
 
+// ── Practice patterns on the Metronome screen (separate from the open song's pattern) ──
+// Cells per bar = the metronome's clicks per bar × subdivision. Tokens: D/U strokes, - rest, ! accent, p/i/m/a fingers.
+const MP_LIB = [
+  { sig: '4/4', genre: 'Folk / pop', name: 'Old faithful', pat: 'D! - D U - U D U', d: 'The most common pop and folk strum.' },
+  { sig: '4/4', genre: 'Pop', name: 'Driving pop', pat: 'D! - D U D U D U', d: 'Busier version for choruses.' },
+  { sig: '4/4', genre: 'Rock', name: 'Straight eighths', pat: 'D! U D U D! U D U', d: 'Even down-ups; accent beats 1 and 3.' },
+  { sig: '4/4', genre: 'Ballad', name: 'Quarter downs', pat: 'D! - D - D - D -', d: 'One down per beat; good for slow songs.' },
+  { sig: '4/4', genre: 'Reggae / ska', name: 'Offbeat skank', pat: '- U! - U! - U! - U!', d: 'Only the “and” of each beat, short and crisp.' },
+  { sig: '4/4', genre: 'Country', name: 'Boom-chick', pat: 'p - D - p - D -', d: 'Bass note, then strum.' },
+  { sig: '4/4', genre: 'Funk', name: 'Sixteenth groove', pat: 'D! - U - - U D - D - U - - U D U', d: '16 cells; keep the hand moving.' },
+  { sig: '4/4', genre: 'Latin', name: 'Bossa feel (fingers)', pat: 'p - m - p m - p - m - p m - p -', d: '16 cells; thumb steady, fingers syncopated.' },
+  { sig: '4/4', genre: 'Fingerstyle', name: 'Arpeggio', pat: 'p i m a m i m i', d: 'Bass, then the strings upward and back.' },
+  { sig: '4/4', genre: 'Fingerstyle', name: 'Travis picking', pat: 'p m p i p m p i', d: 'Alternating thumb with fingers between.' },
+  { sig: '3/4', genre: 'Waltz', name: 'Boom-chick-chick', pat: 'p - D - D -', d: 'Bass on 1, strums on 2 and 3.' },
+  { sig: '3/4', genre: 'Folk', name: 'Folk waltz', pat: 'D! - D U D U', d: 'Down on 1, down-ups after.' },
+  { sig: '3/4', genre: 'Ballad', name: 'Three downs', pat: 'D! - D - D -', d: 'Simple and steady.' },
+  { sig: '3/4', genre: 'Fingerstyle', name: 'Waltz arpeggio', pat: 'p i m a m i', d: 'One finger per eighth.' },
+  { sig: '6/8', genre: 'Persian', name: 'Shesh-hasht (dum · tak dum tak ·)', pat: 'D! - U D! U -', d: 'The 6/8 dance feel; downs on 1 and 4.' },
+  { sig: '6/8', genre: 'Ballad', name: 'Two big beats', pat: 'D! - - D - -', d: 'Downs on 1 and 4 only; feel it in two.' },
+  { sig: '6/8', genre: 'Pop ballad', name: 'Down down up', pat: 'D! D U D! D U', d: 'Most common 6/8 strum.' },
+  { sig: '6/8', genre: 'Celtic', name: 'Jig', pat: 'D! U D D! U D', d: 'Down-up-down twice; keep it bouncy.' },
+  { sig: '6/8', genre: 'Rock', name: 'All downs', pat: 'D! D D D! D D', d: 'Every eighth down, accent 1 and 4.' },
+  { sig: '6/8', genre: 'Fingerstyle', name: 'Folk arpeggio', pat: 'p i m a m i', d: 'The classic 6/8 picking pattern.' },
+  { sig: '12/8', genre: 'Blues', name: 'Slow blues', pat: 'D! - U D - U D! - U D - U', d: 'Shuffle feel: long-short in each beat.' },
+  { sig: '12/8', genre: 'Doo-wop', name: 'Triplet downs', pat: 'D! D D D! D D D! D D D! D D', d: 'Three downs per beat.' },
+  { sig: '2/4', genre: 'March / polka', name: 'Boom-chick', pat: 'p - D -', d: 'Bass, strum.' },
+  { sig: '2/4', genre: 'Folk', name: 'Down down-up', pat: 'D! - D U', d: 'Quick and light.' },
+  { sig: '5/4', genre: 'Jazz / prog', name: '3 + 2', pat: 'D! - D U D - D! - D U', d: 'Groups of 3 beats then 2.' },
+  { sig: '7/8', genre: 'Balkan / prog', name: '2 + 2 + 3', pat: 'D! U D! U D! U D', d: 'Accent each group start.' },
+  { sig: '9/8', genre: 'Turkish / Balkan', name: '2 + 2 + 2 + 3', pat: 'D! U D! U D! U D! U D', d: 'Karsilama-style grouping.' },
+];
+let mpat = { on: false, cells: strumParse('D! - D U - U D U'), chords: 'G', brush: 'D', lib: '' };
+try { const m = JSON.parse(localStorage.getItem('gp_mpat') || 'null'); if (m) { mpat.on = !!m.on; if (m.cells) mpat.cells = strumParse(m.cells); mpat.chords = m.chords || 'G'; mpat.brush = m.brush || 'D'; mpat.lib = m.lib || ''; } } catch {}
+let mpatSwap = null;     // the song's pattern, put aside while the Metronome plays a practice pattern
+function mpSave() { try { localStorage.setItem('gp_mpat', JSON.stringify({ on: mpat.on, cells: strumString(mpat.cells), chords: mpat.chords, brush: mpat.brush, lib: mpat.lib })); } catch {} }
+function mpSig() { return metro.beats + '/' + metro.denom; }
+function mpBegin() { if (mpatSwap) return; mpatSwap = { cells: strum.cells, chords: strum.chords }; strum.cells = mpat.cells; strum.chords = mpat.chords; strum.on = true; }
+function mpEnd() { if (!mpatSwap) return; strum.cells = mpatSwap.cells; strum.chords = mpatSwap.chords; mpatSwap = null; strum.on = false; document.querySelectorAll('.mpc.now').forEach(e => e.classList.remove('now')); }
+function setMpOn(v) { mpat.on = !!v; mpSave(); if (metroRunning && (!!mpatSwap) !== mpat.on) { toggleMetronome(); toggleMetronome(); } renderMp(); }
+function setMpChords(v) { mpat.chords = String(v).trim().replace(/\s+/g, ' ') || 'G'; mpSave(); if (mpatSwap) strum.chords = mpat.chords; renderMp(); }
+function mpBrush(k) { mpat.brush = k; mpSave(); renderMp(); }
+function mpPaint(i) {
+  const c = mpat.cells[i], b = mpat.brush; if (!c) return;
+  if (b === 'B') { if (c.k === '-' && !c.f) return showToast('Accent only applies to a stroke or finger'); c.a = !c.a; }
+  else if (/^[pima]$/.test(b)) { c.f = c.f === b ? undefined : b; if (!c.f) delete c.f; c.k = '-'; }
+  else { c.k = b; delete c.f; if (b === '-') c.a = false; }
+  mpat.lib = ''; mpSave(); renderMp();
+}
+function mpCells(d) {
+  const n = Math.max(1, Math.min(STRUM_MAX_CELLS, mpat.cells.length + d));
+  while (mpat.cells.length < n) mpat.cells.push({ k: '-', a: false });
+  mpat.cells.length = n; mpat.lib = ''; mpSave(); renderMp();
+}
+function mpPick(i) {
+  const it = MP_LIB[i]; const [n, dd] = it.sig.split('/').map(Number);
+  if (mpSig() !== it.sig) setSignature(n, dd, true);      // leave the song's own pattern alone
+  mpat.cells.splice(0, mpat.cells.length, ...strumParse(it.pat)); mpat.lib = it.sig + '|' + it.name;
+  if (!mpat.on) mpat.on = true;
+  mpSave(); renderMp();
+  if (metroRunning && !mpatSwap) { toggleMetronome(); toggleMetronome(); }
+}
+let mpLibSig = null;
+function mpShowSig(sg) { mpLibSig = sg; renderMp(); }
+function mpToSong() {
+  if (!activeTab && !(typeof sheetBars !== 'undefined' && sheetBars.length)) { /* still fine: the play screen's pattern */ }
+  const target = mpatSwap ? mpatSwap : strum;
+  target.cells = strumParse(strumString(mpat.cells));
+  if (!mpatSwap) { strumStep = 0; strumSave(); renderStrum(); }
+  showToast('Pattern copied to the Play screen’s strum pattern');
+}
+function mpFromSong() { const src = mpatSwap ? mpatSwap.cells : strum.cells; mpat.cells.splice(0, mpat.cells.length, ...strumParse(strumString(src))); mpat.lib = ''; mpSave(); renderMp(); }
+const MP_GLYPH = { D: '↓', U: '↑', '-': '·' };
+function renderMp() {
+  const lane = document.getElementById('mp-lane'); if (!lane) return;
+  document.getElementById('mp-on').checked = mpat.on;
+  const per = mpat.cells.length, cpb = per / metro.beats;
+  lane.innerHTML = mpat.cells.map((c, i) => {
+    const g = c.f ? c.f : MP_GLYPH[c.k]; const onBeat = Number.isInteger(cpb) && i % cpb === 0;
+    return `<button class="mpc${c.a ? ' acc' : ''}${c.k === '-' && !c.f ? ' rest' : ''}${onBeat ? ' beat' : ''}" data-i="${i}" onclick="mpPaint(${i})">${g}${c.a && c.f ? '!' : ''}<small>${onBeat ? i / cpb + 1 : ''}</small></button>`;
+  }).join('');
+  document.getElementById('mp-brush').innerHTML = [['D', '↓ Down'], ['U', '↑ Up'], ['-', '· Rest'], ['B', 'Accent'], ['p', 'p'], ['i', 'i'], ['m', 'm'], ['a', 'a']].map(([k, l]) =>
+    `<button class="wpill ${mpat.brush === k ? 'active' : ''}" onclick="mpBrush('${k}')">${l}</button>`).join('');
+  document.getElementById('mp-n').textContent = per + ' cell' + (per === 1 ? '' : 's');
+  document.getElementById('mp-sig-note').textContent = `· ${mpSig()}, ` + (Number.isInteger(cpb) ? `${cpb} cell${cpb === 1 ? '' : 's'} per click` : `${+cpb.toFixed(2)} cells per click (uneven)`) + ' · tap a cell to paint it';
+  const ci = document.getElementById('mp-chords'); if (document.activeElement !== ci) ci.value = mpat.chords;
+  const sigs = [...new Set(MP_LIB.map(x => x.sig))];
+  const show = mpLibSig && sigs.includes(mpLibSig) ? mpLibSig : (sigs.includes(mpSig()) ? mpSig() : '4/4');
+  document.getElementById('mp-sigs').innerHTML = sigs.map(sg => `<button class="wpill ${sg === show ? 'active' : ''}" onclick="mpShowSig('${sg}')">${sg}${sg === mpSig() ? ' ·' : ''}</button>`).join('');
+  document.getElementById('mp-lib').innerHTML = MP_LIB.map((it, i) => it.sig !== show ? '' :
+    `<button class="mp-item ${mpat.lib === it.sig + '|' + it.name ? 'active' : ''}" onclick="mpPick(${i})"><div class="g">${it.genre} · ${it.sig}</div><div class="n">${it.name}</div>
+      <div class="p">${strumParse(it.pat).map(c => c.a ? `<b>${c.f || MP_GLYPH[c.k]}</b>` : (c.f || MP_GLYPH[c.k])).join(' ')}</div><div class="d">${it.d}</div></button>`).join('');
+}
+
 function strumLoad() {
   strum.cells = strumParse(STRUM_PRESETS[0].pat);
   try {
@@ -2086,6 +2223,7 @@ function strumLoad() {
   renderStrum();
 }
 function strumSave() {
+  if (mpatSwap) return;
   localStorage.setItem('gp_strum', JSON.stringify({
     cells: strumString(strum.cells), chords: strum.chords, rtl: strum.rtl, click: strum.click, brush: strum.brush,
     byLen: strum.byLen || {}, chordsOpen: !!strum.chordsOpen }));
@@ -2425,6 +2563,12 @@ function renderStrum() {
 
 function flashStrum(cell, bar, chord, nChords, beatIdx) {
   if (!metroRunning || !strum.on) return;
+  if (mpatSwap) {
+    document.querySelectorAll('.mpc.now').forEach(e => e.classList.remove('now'));
+    const m = document.querySelector(`.mpc[data-i="${cell}"]`); if (m) m.classList.add('now');
+    if (beatIdx >= 0) flashBeat(beatIdx);
+    return;
+  }
   document.querySelectorAll('.s-cell.now').forEach(e => e.classList.remove('now'));
   const el = document.querySelector(`.s-cell[data-i="${cell}"]`);
   if (el) el.classList.add('now');
@@ -3215,7 +3359,7 @@ async function analyzeSheet(blobs, status, texts) {
 }
 
 // ── follow-along on the sheet ──
-function sheetFollowOk() { return sheetBars.length > 0 && strumChordList().length === sheetBars.length; }
+function sheetFollowOk() { return !mpatSwap && sheetBars.length > 0 && strumChordList().length === sheetBars.length; }
 function sheetFollow(bar) {
   document.querySelectorAll('.sheet-hl').forEach(e => e.remove());
   if (!sheetFollowOk() || bar < 0) return;
@@ -4412,7 +4556,7 @@ function coachTotals() {
   return t;
 }
 function runBegin() {
-  if (!strum.on) return;
+  if (!strum.on || mpatSwap) return;
   runSeg = { t0: Date.now(), bpm: metro.bpm, sig: `${metro.beats}/${metro.denom}`, step0: strumStep,
              coach: listen.on && !!micProc, c0: coachTotals(), song: songName() };
 }
@@ -4750,7 +4894,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-10h';
+const APP_VERSION = '2026-12-13a';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];

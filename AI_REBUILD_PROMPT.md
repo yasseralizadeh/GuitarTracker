@@ -923,3 +923,7 @@ const url = `https://raw.githubusercontent.com/${cfg.repo}/main/data/sessions.js
 - Old bar chart / stat grid / 91-day calendar removed from the page (their functions remain but are unused).
 - Top bars: the left ☰ toggles the sections rail (Home, Songs, Timer, Metronome, Analytics, Pin), on every screen including Home; a gear at the far right opens the drawer as Settings (Account + Settings). The drawer now slides in from the right; Song settings still open from the "Song" button.
 - Pinned rail now also applies on Home.
+
+## 2026-12-13a — Strumming patterns on the Metronome screen
+- New card under the metronome: "Strum a pattern with the metronome" switch, an editable lane (brushes ↓ ↑ · Accent p i m a; −/+ cells), a chords field (default G), "Use in my open song" / "Copy from my open song", and "Popular patterns": MP_LIB grouped by signature (4/4, 3/4, 6/8, 12/8, 2/4, 5/4, 7/8, 9/8) with genre, name, pattern (accents in colour) and a one-line tip. Tapping one sets the metronome signature (setSignature(..., true), leaving the song's pattern alone) and loads it.
+- Practice pattern state `mpat` (gp_mpat) is separate from the song's `strum`. toggleMetronome with mpat.on → mpBegin(): the song's cells/chords are put aside in mpatSwap and strum plays mpat; stopMetronome → mpEnd() restores them. While swapped: strumSave is skipped, sheetFollowOk() is false, no run is logged and no take is recorded; flashStrum highlights the metronome lane cell.
