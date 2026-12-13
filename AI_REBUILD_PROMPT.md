@@ -933,3 +933,7 @@ const url = `https://raw.githubusercontent.com/${cfg.repo}/main/data/sessions.js
 - Pattern switch is on by default (mpat.on defaults true); off hides the lane and the editor/library (body.mp-off) and Start is a plain metronome.
 - ▶ Listen = toggleMetronome(true): the app strums the pattern (mpListen true). Practice = toggleMetronome(false): clicks + highlighted lane, guitar silent (strumTick silent when mpatSwap && !mpListen). Pressing the other button switches modes.
 - Guitar voices (gtrTone, gp_gtrtone, used everywhere incl. the Play screen): classical (nylon: smoothed pluck, dark loop filter, wood body EQ), acoustic (steel: brighter pluck and loop, longer ring, body + air shelf), electric (bright, long sustain, pickup peak, tanh drive, cab low-pass). ksBuffer cached per voice+note; getGuitarBus rebuilds when the voice changes.
+
+## 2026-12-13c — Practice pattern refits when the time signature changes
+- Bug: choosing 6/8 with the signature buttons kept the 8-cell 4/4 practice pattern; 8 cells over 6 clicks only line up on beats 1 and 4, so the other clicks and dots were skipped.
+- mpFit(oldBeats), called from setSignature (user changes) and before Practice/Listen starts: a library pattern is replaced by the first library pattern of the new signature; a custom pattern is resized to keep its cells per click. While a practice pattern plays, the song's pattern is not refitted. The lane note warns when the cell count doesn't divide into the clicks.
