@@ -5685,5 +5685,26 @@
     },
     "full": false,
     "synced": true
+  },
+  {
+    "id": "run_1797198629332",
+    "kind": "run",
+    "date": "2026-12-13",
+    "start": "2026-12-13T21:50:29.332Z",
+    "dur": 59,
+    "song": "جمعه ۷",
+    "bpm": 90,
+    "sig": "6/8",
+    "bars": 14,
+    "coach": {
+      "score": 55,
+      "absMs": 61,
+      "meanMs": -7,
+      "heard": 69,
+      "total": 84,
+      "chordPct": 52,
+      "chordN": 64
+    },
+    "full": false
   }
 ]
