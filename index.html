@@ -195,6 +195,10 @@
   .mp-item .n { font-size: 14px; margin: 2px 0 6px; }
   .mp-item .p b { color: var(--accent); font-weight: 700; }
   .mp-item .p { font-family: var(--font-mono); font-size: 14px; letter-spacing: .12em; color: var(--muted2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mp-item.mine { border-style: dashed; }
+  .mp-item .g { display: flex; justify-content: space-between; align-items: center; }
+  .mp-del { font-size: 16px; line-height: 1; padding: 0 4px; color: var(--muted2); cursor: pointer; }
+  .mp-del:hover { color: var(--red, #e5484d); }
   .mp-item .d { font-size: 11px; color: var(--muted2); margin-top: 4px; line-height: 1.4; }
   .an-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
   .an-foot { display: flex; justify-content: flex-end; margin: 4px 0 24px; }
@@ -1096,6 +1100,10 @@
         <span class="input-label">Chords</span>
         <input type="text" id="mp-chords" class="strum-chords-in" placeholder="G   or   Am F C G" maxlength="120" autocapitalize="off" autocomplete="off" spellcheck="false" onchange="setMpChords(this.value)" onkeydown="if(event.key==='Enter')this.blur()">
       </div>
+      <div class="metro-row" style="gap:8px">
+        <input type="text" id="mp-name" class="strum-chords-in" placeholder="Name it, e.g. My 6/8 groove" maxlength="40" autocomplete="off" onkeydown="if(event.key==='Enter')mpSaveMine()">
+        <button class="export-btn" style="white-space:nowrap" onclick="mpSaveMine()">Save to my patterns</button>
+      </div>
       <div class="metro-row" style="gap:8px;flex-wrap:wrap">
         <button class="export-btn" onclick="mpToSong()">Use in my open song</button>
         <button class="export-btn" onclick="mpFromSong()">Copy from my open song</button>
@@ -1961,11 +1969,11 @@ function adjustBpm(d) { setBpm(metro.bpm + d); }
 
 // ── time signature ──
 function setSignature(n, d, keepStrum) {
-  const oldBeats = metro.beats;
+  const oldBeats = metro.beats, oldDen = metro.denom;
   metro.beats = clampInt(n, 1, METRO_MAX_BEATS, metro.beats);
   if (!keepStrum && typeof strumFitToSignature === 'function' && strum.cells.length && !mpatSwap) strumFitToSignature(oldBeats);
   if (METRO_DENOMS.includes(Number(d))) metro.denom = Number(d);
-  if (!keepStrum && typeof mpFit === 'function') mpFit(oldBeats);
+  if (!keepStrum && typeof mpFit === 'function') mpFit(oldBeats, oldDen);
   metro.group = '';
   if (metroBeatIdx >= metro.beats) metroBeatIdx = 0;
   metroSave();
@@ -2176,23 +2184,45 @@ const MP_LIB = [
   { sig: '7/8', genre: 'Balkan / prog', name: '2 + 2 + 3', pat: 'D! U D! U D! U D', d: 'Accent each group start.' },
   { sig: '9/8', genre: 'Turkish / Balkan', name: '2 + 2 + 2 + 3', pat: 'D! U D! U D! U D! U D', d: 'Karsilama-style grouping.' },
 ];
-let mpat = { on: true, cells: strumParse('D! - D U - U D U'), chords: 'G', brush: 'D', lib: '' };
+let mpat = { on: true, cells: strumParse('D! - D U - U D U'), chords: 'G', brush: 'D', lib: '4/4|Old faithful' };
 try { const m = JSON.parse(localStorage.getItem('gp_mpat') || 'null'); if (m) { mpat.on = m.on !== false; if (m.cells) mpat.cells = strumParse(m.cells); mpat.chords = m.chords || 'G'; mpat.brush = m.brush || 'D'; mpat.lib = m.lib || ''; } } catch {}
+// your own saved patterns, shown first in the library under their time signature
+let mpMine = []; try { mpMine = JSON.parse(localStorage.getItem('gp_mpmine') || '[]') || []; } catch {}
+const mpAll = () => mpMine.map(x => Object.assign({ genre: 'My pattern', d: '', mine: true }, x)).concat(MP_LIB);
+function mpSaveMine() {
+  const inp = document.getElementById('mp-name');
+  const pat = strumString(mpat.cells), sig = mpSig();
+  let name = (inp.value || '').trim();
+  if (!name) { const k = mpMine.filter(x => x.sig === sig).length + 1; name = `My ${sig} pattern ${k}`; }
+  const same = mpMine.find(x => x.sig === sig && x.name.toLowerCase() === name.toLowerCase());
+  if (same) same.pat = pat; else mpMine.unshift({ sig, name, pat });
+  try { localStorage.setItem('gp_mpmine', JSON.stringify(mpMine)); } catch {}
+  mpat.lib = sig + '|' + name; mpLibSig = sig; mpSave(); inp.value = '';
+  showToast(`Saved “${name}” to your ${sig} patterns`); renderMp();
+}
+function mpDeleteMine(ev, j) {
+  ev.stopPropagation();
+  const it = mpMine[j]; if (!it) return;
+  mpMine.splice(j, 1); try { localStorage.setItem('gp_mpmine', JSON.stringify(mpMine)); } catch {}
+  if (mpat.lib === it.sig + '|' + it.name) mpat.lib = '';
+  showToast(`Removed “${it.name}”`); renderMp();
+}
 let mpatSwap = null, mpListen = false;   // mpListen: the app plays the guitar (Listen); otherwise only clicks and the lane (Start = you play)     // the song's pattern, put aside while the Metronome plays a practice pattern
 function mpSave() { try { localStorage.setItem('gp_mpat', JSON.stringify({ on: mpat.on, cells: strumString(mpat.cells), chords: mpat.chords, brush: mpat.brush, lib: mpat.lib })); } catch {} }
 function mpSig() { return metro.beats + '/' + metro.denom; }
 // keep the practice pattern lined up with the clicks when the time signature changes: a pattern from the library
 // is swapped for the first one of the new signature; your own pattern keeps its cells per click
-function mpFit(oldBeats) {
+function mpFit(oldBeats, oldDen) {
   const n = metro.beats, len = mpat.cells.length, libSig = mpat.lib ? mpat.lib.split('|')[0] : null;
   if (len % n === 0 && (!libSig || libSig === mpSig())) return;
   if (!oldBeats) oldBeats = libSig ? +libSig.split('/')[0] : n;
-  const first = MP_LIB.find(x => x.sig === mpSig());
+  const first = mpAll().find(x => x.sig === mpSig());
   let cells;
   if (libSig && first) { cells = strumParse(first.pat); mpat.lib = first.sig + '|' + first.name; }
   else {
     if (len % n === 0 && !libSig) return;
-    const cpb = Math.max(1, Math.round(len / Math.max(1, oldBeats))), L = Math.min(STRUM_MAX_CELLS, n * cpb);
+    // same note length per cell: 2 cells per quarter-note click in 4/4 = 1 cell per eighth-note click in 6/8
+    const cpb = Math.max(1, Math.round(len / Math.max(1, oldBeats) * (oldDen || metro.denom) / metro.denom)), L = Math.min(STRUM_MAX_CELLS, n * cpb);
     cells = Array.from({ length: L }, (_, i) => Object.assign({}, mpat.cells[i % len])); mpat.lib = '';
   }
   mpat.cells.splice(0, mpat.cells.length, ...cells); mpSave();
@@ -2216,7 +2246,7 @@ function mpCells(d) {
   mpat.cells.length = n; mpat.lib = ''; mpSave(); renderMp();
 }
 function mpPick(i) {
-  const it = MP_LIB[i]; const [n, dd] = it.sig.split('/').map(Number);
+  const it = mpAll()[i]; const [n, dd] = it.sig.split('/').map(Number);
   if (mpSig() !== it.sig) setSignature(n, dd, true);      // leave the song's own pattern alone
   mpat.cells.splice(0, mpat.cells.length, ...strumParse(it.pat)); mpat.lib = it.sig + '|' + it.name;
   if (!mpat.on) mpat.on = true;
@@ -2251,11 +2281,11 @@ function renderMp() {
   document.getElementById('mp-sig-note').textContent = `${mpSig()} · ` + (Number.isInteger(cpb) ? `${cpb} cell${cpb === 1 ? '' : 's'} per click` : `${per} cells don’t divide into ${metro.beats} clicks, so some clicks are skipped`) + (mpat.lib ? ' · ' + mpat.lib.split('|')[1] : '');
   if (!mpatSwap) document.getElementById('mp-now').textContent = mpat.chords.split(/\s+/)[0] || '';
   const ci = document.getElementById('mp-chords'); if (document.activeElement !== ci) ci.value = mpat.chords;
-  const sigs = [...new Set(MP_LIB.map(x => x.sig))];
+  const ALL = mpAll(), sigs = [...new Set(MP_LIB.map(x => x.sig).concat(mpMine.map(x => x.sig)))];
   const show = mpLibSig && sigs.includes(mpLibSig) ? mpLibSig : (sigs.includes(mpSig()) ? mpSig() : '4/4');
   document.getElementById('mp-sigs').innerHTML = sigs.map(sg => `<button class="wpill ${sg === show ? 'active' : ''}" onclick="mpShowSig('${sg}')">${sg}${sg === mpSig() ? ' ·' : ''}</button>`).join('');
-  document.getElementById('mp-lib').innerHTML = MP_LIB.map((it, i) => it.sig !== show ? '' :
-    `<button class="mp-item ${mpat.lib === it.sig + '|' + it.name ? 'active' : ''}" onclick="mpPick(${i})"><div class="g">${it.genre} · ${it.sig}</div><div class="n">${it.name}</div>
+  document.getElementById('mp-lib').innerHTML = ALL.map((it, i) => it.sig !== show ? '' :
+    `<button class="mp-item${it.mine ? ' mine' : ''} ${mpat.lib === it.sig + '|' + it.name ? 'active' : ''}" onclick="mpPick(${i})"><div class="g">${it.genre} · ${it.sig}${it.mine ? `<span class="mp-del" role="button" aria-label="Remove" title="Remove" onclick="mpDeleteMine(event, ${i})">×</span>` : ''}</div><div class="n">${esc(it.name)}</div>
       <div class="p">${strumParse(it.pat).map(c => c.a ? `<b>${c.f || MP_GLYPH[c.k]}</b>` : (c.f || MP_GLYPH[c.k])).join(' ')}</div><div class="d">${it.d}</div></button>`).join('');
 }
 
@@ -5003,7 +5033,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-13c';
+const APP_VERSION = '2026-12-13d';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];

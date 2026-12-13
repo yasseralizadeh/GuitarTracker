@@ -937,3 +937,7 @@ const url = `https://raw.githubusercontent.com/${cfg.repo}/main/data/sessions.js
 ## 2026-12-13c — Practice pattern refits when the time signature changes
 - Bug: choosing 6/8 with the signature buttons kept the 8-cell 4/4 practice pattern; 8 cells over 6 clicks only line up on beats 1 and 4, so the other clicks and dots were skipped.
 - mpFit(oldBeats), called from setSignature (user changes) and before Practice/Listen starts: a library pattern is replaced by the first library pattern of the new signature; a custom pattern is resized to keep its cells per click. While a practice pattern plays, the song's pattern is not refitted. The lane note warns when the cell count doesn't divide into the clicks.
+
+## 2026-12-13d — My patterns
+- Name field + "Save to my patterns" in the pattern editor: saves the current lane under the current signature to gp_mpmine (same name + signature overwrites; no name → "My 6/8 pattern N"). Saved patterns are listed first in Popular patterns for their signature (dashed border, "My pattern", × to remove); tapping one loads it like a library pattern. mpAll() = mine + MP_LIB.
+- mpFit keeps the note length per cell when resizing a custom pattern (cells per click × oldDen / newDen): 2 per quarter in 4/4 → 1 per eighth in 6/8. The default practice pattern is marked as the library "Old faithful".
