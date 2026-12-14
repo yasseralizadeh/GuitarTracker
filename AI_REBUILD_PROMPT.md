@@ -948,3 +948,7 @@ const url = `https://raw.githubusercontent.com/${cfg.repo}/main/data/sessions.js
 
 ## 2026-12-13f — Making a pattern: three numbered steps, tap to change
 - Pattern editor card now opens with 1) "+ New empty pattern" (mpNew: a bar of rests, 2 eighths per click in n/4, 1 per click in n/8) or start from any library pattern; 2) tap each step in the player lane — default brush 'C' cycles ↓ → ↑ → rest (lane cells dashed while stopped); Length −/+ in eighths etc.; accents and fingers are under a "Accents and fingers" disclosure with "Tap to change" to go back; 3) name + Save.
+
+## 2026-12-14a — Calibrate is easy to find
+- ⚙ Settings drawer gets a "Microphone timing" section: calibration status (.cal-line) + Calibrate.
+- Song settings → Timing coach: status + Calibrate now sit right under "Listen while playing" and show even when listening is off (before, they were inside the hidden listen body). renderListen fills every .cal-line.
