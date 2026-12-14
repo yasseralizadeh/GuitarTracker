@@ -945,3 +945,6 @@ const url = `https://raw.githubusercontent.com/${cfg.repo}/main/data/sessions.js
 ## 2026-12-13e — Musical names instead of "cells"
 - stepNote/stepWords name a pattern step by its note value from steps per bar, beats and the denominator: 8 in 4/4 = "8 eighths, 2 eighth notes per click"; 6 in 6/8 = "6 eighths, 1 eighth note per click"; 16 = sixteenths; 12 in 4/4 = eighth-note triplets; uneven = "N steps … some clicks are skipped".
 - UI text says "steps" (Metronome editor counter and note, Song settings "Steps per bar", sheet "Steps"). Internal names (cells) unchanged.
+
+## 2026-12-13f — Making a pattern: three numbered steps, tap to change
+- Pattern editor card now opens with 1) "+ New empty pattern" (mpNew: a bar of rests, 2 eighths per click in n/4, 1 per click in n/8) or start from any library pattern; 2) tap each step in the player lane — default brush 'C' cycles ↓ → ↑ → rest (lane cells dashed while stopped); Length −/+ in eighths etc.; accents and fingers are under a "Accents and fingers" disclosure with "Tap to change" to go back; 3) name + Save.

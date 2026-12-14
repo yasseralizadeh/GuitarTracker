@@ -195,6 +195,12 @@
   .mp-item .n { font-size: 14px; margin: 2px 0 6px; }
   .mp-item .p b { color: var(--accent); font-weight: 700; }
   .mp-item .p { font-family: var(--font-mono); font-size: 14px; letter-spacing: .12em; color: var(--muted2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mp-make { display: flex; flex-direction: column; gap: 12px; margin-bottom: 14px; }
+  .mp-step { display: grid; grid-template-columns: 26px 1fr; gap: 10px; font-size: 13px; line-height: 1.5; }
+  .mp-step > b { width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: var(--bg); display: flex; align-items: center; justify-content: center; font-size: 13px; }
+  .mp-cyc { font-family: var(--font-mono); color: var(--accent); white-space: nowrap; }
+  .mp-more summary { cursor: pointer; font-size: 12px; color: var(--muted2); margin-top: 8px; }
+  .mp-lane.editing .mpc { border-color: var(--accent); border-style: dashed; }
   .mp-item.mine { border-style: dashed; }
   .mp-item .g { display: flex; justify-content: space-between; align-items: center; }
   .mp-del { font-size: 16px; line-height: 1; padding: 0 4px; color: var(--muted2); cursor: pointer; }
@@ -1091,18 +1097,26 @@
     <div class="mw-right">
     <!-- STRUMMING PATTERN: edit it, chords, popular patterns -->
     <div class="card" id="mp-card">
-      <div class="input-label" style="margin-top:0">Edit the pattern <span style="text-transform:none;letter-spacing:0">· pick a brush, then tap the steps in the lane above</span></div>
-      <div class="mp-tools">
-        <div class="metro-pills" id="mp-brush"></div>
-        <div class="sig-pick" style="margin-left:auto"><button class="sig-step" onclick="mpCells(-1)" aria-label="One step fewer">&minus;</button><span class="mp-n" id="mp-n"></span><button class="sig-step" onclick="mpCells(1)" aria-label="One step more">+</button></div>
+      <div class="mp-make">
+        <div class="mp-step"><b>1</b><div>Start from an empty bar, or tap any pattern below to start from it.
+          <div style="margin-top:6px"><button class="export-btn" onclick="mpNew()">+ New empty pattern</button></div></div></div>
+        <div class="mp-step"><b>2</b><div>Tap each step in the lane <span class="mp-where"></span>. Every tap changes it: <span class="mp-cyc">↓ → ↑ → ·</span> (rest).
+          <div class="mp-tools" style="margin-top:6px">
+            <span class="input-label" style="margin:0">Length</span>
+            <div class="sig-pick" style="margin:0"><button class="sig-step" onclick="mpCells(-1)" aria-label="One step fewer">&minus;</button><span class="mp-n" id="mp-n"></span><button class="sig-step" onclick="mpCells(1)" aria-label="One step more">+</button></div>
+          </div>
+          <details class="mp-more"><summary>Accents and fingers (p i m a)</summary>
+            <div class="sheet-status" style="margin:4px 0">Pick one, tap steps, then pick “Tap to change” again to go back.</div>
+            <div class="metro-pills" id="mp-brush"></div></details></div></div>
+        <div class="mp-step"><b>3</b><div>Name it and save. It appears first under its time signature.
+          <div class="metro-row" style="gap:8px;margin-top:6px">
+            <input type="text" id="mp-name" class="strum-chords-in" placeholder="Name, e.g. Crazy pattern" maxlength="40" autocomplete="off" onkeydown="if(event.key==='Enter')mpSaveMine()">
+            <button class="metro-play" style="white-space:nowrap;min-width:0" onclick="mpSaveMine()">Save</button>
+          </div></div></div>
       </div>
       <div class="metro-row">
         <span class="input-label">Chords</span>
         <input type="text" id="mp-chords" class="strum-chords-in" placeholder="G   or   Am F C G" maxlength="120" autocapitalize="off" autocomplete="off" spellcheck="false" onchange="setMpChords(this.value)" onkeydown="if(event.key==='Enter')this.blur()">
-      </div>
-      <div class="metro-row" style="gap:8px">
-        <input type="text" id="mp-name" class="strum-chords-in" placeholder="Name it, e.g. My 6/8 groove" maxlength="40" autocomplete="off" onkeydown="if(event.key==='Enter')mpSaveMine()">
-        <button class="export-btn" style="white-space:nowrap" onclick="mpSaveMine()">Save to my patterns</button>
       </div>
       <div class="metro-row" style="gap:8px;flex-wrap:wrap">
         <button class="export-btn" onclick="mpToSong()">Use in my open song</button>
@@ -2196,8 +2210,8 @@ const MP_LIB = [
   { sig: '7/8', genre: 'Balkan / prog', name: '2 + 2 + 3', pat: 'D! U D! U D! U D', d: 'Accent each group start.' },
   { sig: '9/8', genre: 'Turkish / Balkan', name: '2 + 2 + 2 + 3', pat: 'D! U D! U D! U D! U D', d: 'Karsilama-style grouping.' },
 ];
-let mpat = { on: true, cells: strumParse('D! - D U - U D U'), chords: 'G', brush: 'D', lib: '4/4|Old faithful' };
-try { const m = JSON.parse(localStorage.getItem('gp_mpat') || 'null'); if (m) { mpat.on = m.on !== false; if (m.cells) mpat.cells = strumParse(m.cells); mpat.chords = m.chords || 'G'; mpat.brush = m.brush || 'D'; mpat.lib = m.lib || ''; } } catch {}
+let mpat = { on: true, cells: strumParse('D! - D U - U D U'), chords: 'G', brush: 'C', lib: '4/4|Old faithful' };
+try { const m = JSON.parse(localStorage.getItem('gp_mpat') || 'null'); if (m) { mpat.on = m.on !== false; if (m.cells) mpat.cells = strumParse(m.cells); mpat.chords = m.chords || 'G'; mpat.brush = ['B', 'p', 'i', 'm', 'a'].includes(m.brush) ? m.brush : 'C'; mpat.lib = m.lib || ''; } } catch {}
 // your own saved patterns, shown first in the library under their time signature
 let mpMine = []; try { mpMine = JSON.parse(localStorage.getItem('gp_mpmine') || '[]') || []; } catch {}
 const mpAll = () => mpMine.map(x => Object.assign({ genre: 'My pattern', d: '', mine: true }, x)).concat(MP_LIB);
@@ -2247,10 +2261,20 @@ function setMpChords(v) { mpat.chords = String(v).trim().replace(/\s+/g, ' ') ||
 function mpBrush(k) { mpat.brush = k; mpSave(); renderMp(); }
 function mpPaint(i) {
   const c = mpat.cells[i], b = mpat.brush; if (!c) return;
-  if (b === 'B') { if (c.k === '-' && !c.f) return showToast('Accent only applies to a stroke or finger'); c.a = !c.a; }
+  if (b === 'C' || !b) { if (c.f) { delete c.f; c.k = 'D'; } else c.k = c.k === 'D' ? 'U' : c.k === 'U' ? '-' : 'D'; if (c.k === '-') c.a = false; }
+  else if (b === 'B') { if (c.k === '-' && !c.f) return showToast('Accent only applies to a stroke or finger'); c.a = !c.a; }
   else if (/^[pima]$/.test(b)) { c.f = c.f === b ? undefined : b; if (!c.f) delete c.f; c.k = '-'; }
   else { c.k = b; delete c.f; if (b === '-') c.a = false; }
   mpat.lib = ''; mpSave(); renderMp();
+}
+// a fresh bar of rests for the current time signature (2 eighths per click in n/4, 1 per click in n/8)
+function mpNew() {
+  const n = metro.beats * (metro.denom === 4 ? 2 : 1);
+  mpat.cells.splice(0, mpat.cells.length, ...Array.from({ length: Math.min(STRUM_MAX_CELLS, n) }, () => ({ k: '-', a: false })));
+  mpat.lib = ''; mpat.brush = 'C'; mpSave(); renderMp();
+  const nm = document.getElementById('mp-name'); if (nm) nm.value = '';
+  showToast('Empty bar ready: tap each step in the lane to set ↓, ↑ or rest');
+  const l = document.getElementById('mp-lane'); if (l) l.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 function mpCells(d) {
   const n = Math.max(1, Math.min(STRUM_MAX_CELLS, mpat.cells.length + d));
@@ -2287,7 +2311,9 @@ function renderMp() {
     const g = c.f ? c.f : MP_GLYPH[c.k]; const onBeat = Number.isInteger(cpb) && i % cpb === 0;
     return `<button class="mpc${c.a ? ' acc' : ''}${c.k === '-' && !c.f ? ' rest' : ''}${onBeat ? ' beat' : ''}" data-i="${i}" onclick="mpPaint(${i})">${g}${c.a && c.f ? '!' : ''}<small>${onBeat ? i / cpb + 1 : ''}</small></button>`;
   }).join('');
-  document.getElementById('mp-brush').innerHTML = [['D', '↓ Down'], ['U', '↑ Up'], ['-', '· Rest'], ['B', 'Accent'], ['p', 'p'], ['i', 'i'], ['m', 'm'], ['a', 'a']].map(([k, l]) =>
+  const wh = document.querySelector('.mp-where'); if (wh) wh.textContent = window.innerWidth >= 980 ? 'on the left, under the tempo' : 'at the top, under the tempo';
+  lane.classList.toggle('editing', !metroRunning);
+  document.getElementById('mp-brush').innerHTML = [['C', 'Tap to change ↓↑·'], ['B', 'Accent'], ['p', 'p'], ['i', 'i'], ['m', 'm'], ['a', 'a']].map(([k, l]) =>
     `<button class="wpill ${mpat.brush === k ? 'active' : ''}" onclick="mpBrush('${k}')">${l}</button>`).join('');
   const sw = stepWords(per, metro.beats, metro.denom);
   document.getElementById('mp-n').textContent = sw.n;
@@ -5046,7 +5072,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-13e';
+const APP_VERSION = '2026-12-13f';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
