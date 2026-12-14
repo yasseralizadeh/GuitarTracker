@@ -941,3 +941,7 @@ const url = `https://raw.githubusercontent.com/${cfg.repo}/main/data/sessions.js
 ## 2026-12-13d — My patterns
 - Name field + "Save to my patterns" in the pattern editor: saves the current lane under the current signature to gp_mpmine (same name + signature overwrites; no name → "My 6/8 pattern N"). Saved patterns are listed first in Popular patterns for their signature (dashed border, "My pattern", × to remove); tapping one loads it like a library pattern. mpAll() = mine + MP_LIB.
 - mpFit keeps the note length per cell when resizing a custom pattern (cells per click × oldDen / newDen): 2 per quarter in 4/4 → 1 per eighth in 6/8. The default practice pattern is marked as the library "Old faithful".
+
+## 2026-12-13e — Musical names instead of "cells"
+- stepNote/stepWords name a pattern step by its note value from steps per bar, beats and the denominator: 8 in 4/4 = "8 eighths, 2 eighth notes per click"; 6 in 6/8 = "6 eighths, 1 eighth note per click"; 16 = sixteenths; 12 in 4/4 = eighth-note triplets; uneven = "N steps … some clicks are skipped".
+- UI text says "steps" (Metronome editor counter and note, Song settings "Steps per bar", sheet "Steps"). Internal names (cells) unchanged.
