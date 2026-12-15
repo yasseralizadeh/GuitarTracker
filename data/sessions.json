@@ -6223,5 +6223,17 @@
     "bars": 0,
     "coach": null,
     "synced": true
+  },
+  {
+    "id": "run_1797316567393",
+    "kind": "run",
+    "date": "2026-12-14",
+    "start": "2026-12-15T06:36:07.393Z",
+    "dur": 15,
+    "song": "جمعه ۷",
+    "bpm": 60,
+    "sig": "6/8",
+    "bars": 1,
+    "coach": null
   }
 ]
