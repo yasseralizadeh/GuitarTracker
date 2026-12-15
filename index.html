@@ -2075,7 +2075,7 @@ function stopMetronome() {
   metroRunning = false;
   document.querySelectorAll('.metro-dot.on, .s-cell.now').forEach(d => d.classList.remove('on', 'now'));
   document.querySelectorAll('#strum-chordstrip .wpill.active, .sheet-hl').forEach(d => d.classList.contains('sheet-hl') ? d.remove() : d.classList.remove('active'));
-  sheetStartBar = 0;
+  sheetStartBar = loopRange && sheetFollowOk() ? loopRange.a : 0;
   mpEnd();
   renderMetro();
 }
@@ -5077,7 +5077,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-14a';
+const APP_VERSION = '2026-12-14b';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
@@ -5186,7 +5186,9 @@ function playBegin() {
   hideTapToStart(); hideResult();
   strum.on = true;
   countTotal = countLeft = Math.max(0, playOpts.countIn) * metro.beats;
-  if (sheetFollowOk()) sheetFollow(stepOf(sheetStartBar));
+  // with a Bars range, playing (and the count-in highlight) starts at the range's first bar in reading order
+  if (loopRange && sheetFollowOk() && (sheetStartBar < loopRange.a || sheetStartBar > loopRange.b)) sheetStartBar = loopRange.a;
+  if (sheetFollowOk()) { sheetFollow(stepOf(sheetStartBar)); try { renderLane(stepOf(sheetStartBar)); } catch {} }
   startMetronome();
   startSessionForMusic();
   checkSoundRunning();

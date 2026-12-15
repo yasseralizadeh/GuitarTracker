@@ -952,3 +952,6 @@ const url = `https://raw.githubusercontent.com/${cfg.repo}/main/data/sessions.js
 ## 2026-12-14a — Calibrate is easy to find
 - ⚙ Settings drawer gets a "Microphone timing" section: calibration status (.cal-line) + Calibrate.
 - Song settings → Timing coach: status + Calibrate now sit right under "Listen while playing" and show even when listening is off (before, they were inside the hidden listen body). renderListen fills every .cal-line.
+
+## 2026-12-14b — Bars range: count-in shows the range's first bar
+- playBegin clamps sheetStartBar to loopRange.a before highlighting, so the count-in highlight and the bottom lane show the first bar of the range (in reading order, also for right-to-left sheets). stopMetronome keeps sheetStartBar at loopRange.a (not 0) when a range is set. Before, a second Start after Stop showed the count-in on the song's first bar and then jumped into the range.
