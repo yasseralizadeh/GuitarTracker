@@ -1105,7 +1105,7 @@
       <div class="mp-make">
         <div class="mp-step"><b>1</b><div>Start from an empty bar, or tap any pattern below to start from it.
           <div style="margin-top:6px"><button class="export-btn" onclick="mpNew()">+ New empty pattern</button></div></div></div>
-        <div class="mp-step"><b>2</b><div>Tap each step in the lane <span class="mp-where"></span>. Every tap changes it: <span class="mp-cyc">↓ → ↑ → ·</span> (rest).
+        <div class="mp-step"><b>2</b><div>Tap each step in the lane <span class="mp-where"></span>. Every tap changes it: <span class="mp-cyc">↓ → ↑ → ⇅ → ·</span> (⇅ = quick down-up in one step, · = rest).
           <div class="mp-tools" style="margin-top:6px">
             <span class="input-label" style="margin:0">Length</span>
             <div class="sig-pick" style="margin:0"><button class="sig-step" onclick="mpCells(-1)" aria-label="One step fewer">&minus;</button><span class="mp-n" id="mp-n"></span><button class="sig-step" onclick="mpCells(1)" aria-label="One step more">+</button></div>
@@ -2157,7 +2157,8 @@ function strumParse(pat) {
     if (/^[pima]$/.test(t)) { f = t; t = '-'; }                    // a finger with no stroke mark
     else if (t.length > 1 && /[pima]$/.test(t)) { f = t.slice(-1); t = t.slice(0, -1); }
     const k = t.toUpperCase();
-    const c = { k: (k === 'D' || k === 'U') ? k : '-', a: a && (k === 'D' || k === 'U' || !!f) };
+    const isS = k === 'D' || k === 'U' || k === 'DU' || k === 'UD';
+    const c = { k: isS ? k : '-', a: a && (isS || !!f) };
     if (f) c.f = f;
     return c;
   });
@@ -2266,7 +2267,7 @@ function setMpChords(v) { mpat.chords = String(v).trim().replace(/\s+/g, ' ') ||
 function mpBrush(k) { mpat.brush = k; mpSave(); renderMp(); }
 function mpPaint(i) {
   const c = mpat.cells[i], b = mpat.brush; if (!c) return;
-  if (b === 'C' || !b) { if (c.f) { delete c.f; c.k = 'D'; } else c.k = c.k === 'D' ? 'U' : c.k === 'U' ? '-' : 'D'; if (c.k === '-') c.a = false; }
+  if (b === 'C' || !b) { if (c.f) { delete c.f; c.k = 'D'; } else c.k = c.k === 'D' ? 'U' : c.k === 'U' ? 'DU' : c.k === 'DU' ? '-' : 'D'; if (c.k === '-') c.a = false; }
   else if (b === 'B') { if (c.k === '-' && !c.f) return showToast('Accent only applies to a stroke or finger'); c.a = !c.a; }
   else if (/^[pima]$/.test(b)) { c.f = c.f === b ? undefined : b; if (!c.f) delete c.f; c.k = '-'; }
   else { c.k = b; delete c.f; if (b === '-') c.a = false; }
@@ -2304,7 +2305,7 @@ function mpToSong() {
   showToast('Pattern copied to the Play screen’s strum pattern');
 }
 function mpFromSong() { const src = mpatSwap ? mpatSwap.cells : strum.cells; mpat.cells.splice(0, mpat.cells.length, ...strumParse(strumString(src))); mpat.lib = ''; mpSave(); renderMp(); }
-const MP_GLYPH = { D: '↓', U: '↑', '-': '·' };
+const MP_GLYPH = { D: '↓', U: '↑', DU: '⇅', UD: '⇵', '-': '·' };
 function renderMp() {
   const lane = document.getElementById('mp-lane'); if (!lane) return;
   document.getElementById('mp-on').checked = mpat.on;
@@ -2318,7 +2319,7 @@ function renderMp() {
   }).join('');
   const wh = document.querySelector('.mp-where'); if (wh) wh.textContent = window.innerWidth >= 980 ? 'on the left, under the tempo' : 'at the top, under the tempo';
   lane.classList.toggle('editing', !metroRunning);
-  document.getElementById('mp-brush').innerHTML = [['C', 'Tap to change ↓↑·'], ['B', 'Accent'], ['p', 'p'], ['i', 'i'], ['m', 'm'], ['a', 'a']].map(([k, l]) =>
+  document.getElementById('mp-brush').innerHTML = [['C', 'Tap to change ↓↑⇅·'], ['B', 'Accent'], ['p', 'p'], ['i', 'i'], ['m', 'm'], ['a', 'a']].map(([k, l]) =>
     `<button class="wpill ${mpat.brush === k ? 'active' : ''}" onclick="mpBrush('${k}')">${l}</button>`).join('');
   const sw = stepWords(per, metro.beats, metro.denom);
   document.getElementById('mp-n').textContent = sw.n;
@@ -2619,7 +2620,10 @@ function strumTick(t) {
   const notes = plan ? plan.notes.filter(x => x.slot === cell) : [];
   const silent = (listen.on && listen.muteGuitar) || (mpatSwap && !mpListen);
   if (c.k !== '-' && !c.f) {                       // a strum (a stroke mark with no finger letter)
-    if (!silent) strumSound(t, c.k, c.a, chord);
+    if (c.k.length === 2) {                         // ⇅: two quick strokes in one step, the second half-way through it
+      const half = strumStepSeconds() / 2;
+      if (!silent) { strumSound(t, c.k[0], c.a, chord); strumSound(t + half, c.k[1], false, chord); }
+    } else if (!silent) strumSound(t, c.k, c.a, chord);
     lsExpect(t, bar, cell, chord && chordPcs(chord) ? chord : null);
   }
   if (notes.length) {                               // tab notes are played exactly as written
@@ -2657,6 +2661,7 @@ function strumStepSeconds() { return (60 / metro.bpm) * (metro.beats / strum.cel
 
 // ── drawing ──
 function strumSvg(k) {
+  if (k === 'DU' || k === 'UD') return '<svg viewBox="0 0 24 34"><path class="arr" d="M7 4 V30 M2 23 L7 30 L12 23 M17 30 V4 M12 11 L17 4 L22 11"/></svg>';
   if (k === 'D') return '<svg viewBox="0 0 24 34"><path class="arr" d="M12 4 V30 M5 22 L12 30 L19 22"/></svg>';
   if (k === 'U') return '<svg viewBox="0 0 24 34"><path class="arr" d="M12 30 V4 M5 12 L12 4 L19 12"/></svg>';
   return '<svg viewBox="0 0 24 34"><circle class="dot" cx="12" cy="17" r="2.4"/></svg>';
@@ -2681,11 +2686,11 @@ function renderLane(bar) {
     if (ns.length && !c.f) {
       // the bar's own stroke mark, else the pattern at the top of the sheet, else alternate down/up
       const pc = strum.cells[i], k = c.k !== '-' ? c.k : (pc && pc.k !== '-' ? pc.k : (pickN % 2 === 0 ? 'D' : 'U'));
-      pick = `<span class="s-pick">${k === 'D' ? '⊓' : 'V'}</span>`; pickN++;
+      pick = `<span class="s-pick">${k[0] === 'D' ? '⊓' : 'V'}</span>`; pickN++;
     }
     const face = ns.length && (c.k === '-' || c.f)
       ? `<span class="s-note">${ns.map(x => `${x.f}<small>${TAB_NAMES[x.s]}</small>`).join(' ')}</span>${fing}${pick}`
-      : c.f ? `<span class="s-fing big">${c.f}</span>${c.k !== '-' ? `<span class="s-dir">${c.k === 'D' ? '↓' : '↑'}</span>` : ''}`
+      : c.f ? `<span class="s-fing big">${c.f}</span>${c.k !== '-' ? `<span class="s-dir">${MP_GLYPH[c.k] || ''}</span>` : ''}`
       : strumSvg(c.k) + (ns.length ? `<span class="s-note sm">${ns.map(x => x.f).join(' ')}</span>` : '');
     return `<div class="s-cell ro ${beat ? 'beat' : ''} ${c.a ? 'acc' : ''}" data-i="${i}">` +
            face + `<span class="s-lbl">${lbl}</span></div>`;
@@ -2730,7 +2735,7 @@ function renderStrum() {
   hint.textContent = `${n}/${metro.denom}: ${sw.n} per bar, ` + (even ? sw.per + '.' : `so the beat click only lands on some steps.`) +
     ' Bold arrows are accents.';
 
-  document.getElementById('strum-brush').innerHTML = [['D', '↓ Down'], ['U', '↑ Up'], ['-', '· Rest'], ['B', 'Bold']].map(([k, l]) =>
+  document.getElementById('strum-brush').innerHTML = [['D', '↓ Down'], ['U', '↑ Up'], ['DU', '⇅ Down-up'], ['-', '· Rest'], ['B', 'Bold']].map(([k, l]) =>
     `<button class="wpill ${strum.brush === k ? 'active' : ''}" onclick="setStrumBrush('${k}')">${l}</button>`).join('');
   document.getElementById('strum-presets').innerHTML = STRUM_PRESETS.map((p, i) =>
     `<button class="wpill ${strumString(strum.cells) === strumString(strumParse(p.pat)) ? 'active' : ''}" onclick="applyStrumPreset(${i})">${p.name}</button>`).join('');
@@ -3116,7 +3121,7 @@ async function applySheetAnalysis(blobs) {
     });
     document.getElementById('sheet-cells').value = strip.n;
     document.getElementById('sheet-sig').value = sig.join('/');
-    parts.push('strum ' + strum.cells.map(c => ({ D: '↓', U: '↑', '-': '·' })[c.k] + (c.f || '') + (c.a ? '!' : '')).join(' '));
+    parts.push('strum ' + strum.cells.map(c => ({ D: '↓', U: '↑', DU: '⇅', UD: '⇵', '-': '·' })[c.k] + (c.f || '') + (c.a ? '!' : '')).join(' '));
     const reps = rowsOfBars(bars).filter(r => r.bars[0].rep > 1).length;
     if (reps) parts.push(`${reps} line${reps > 1 ? 's' : ''} repeated (×)`);
     parts.push(sig.join('/'));
@@ -5077,7 +5082,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-14b';
+const APP_VERSION = '2026-12-15a';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
@@ -5449,7 +5454,9 @@ function readBarDetails(id, pageBars, n, rtl) {
 
 // ── reading bars from the PDF's text layer (sheets made by the chord-sheet tool) ──
 // Each bar's whole system (strokes, finger letters, tab, chord name, lyrics) is the vertical extent of its bar line.
-const TXT_STROKE = { 'V': 'U', '∨': 'U', '↑': 'U', '⊓': 'D', '∏': 'D', '↓': 'D', '·': '-', '•': '-' };
+const TXT_STROKE = { 'V': 'U', '∨': 'U', '↑': 'U', '⊓': 'D', '∏': 'D', '↓': 'D', '⇅': 'DU', '⇵': 'DU', '↕': 'DU', '↑↓': 'DU', '↓↑': 'DU', '·': '-', '•': '-' };
+// heavy arrows mean the same stroke, accented
+const TXT_HEAVY = { '⬇': 'D', '⇓': 'D', '🡇': 'D', '🡓': 'D', '🠗': 'D', '⬆': 'U', '⇑': 'U', '🡅': 'U', '🡑': 'U', '🠕': 'U' };
 function barSystem(id, b) {
   const W = id.width, H = id.height, d = id.data;
   const darkAt = (x, y) => { for (let dx = -3; dx <= 0; dx++) { const xx = x + dx; if (xx < 0) continue; const i = (y * W + xx) * 4; if (d[i] + d[i + 1] + d[i + 2] < 420) return true; } return false; };
@@ -5487,11 +5494,14 @@ function cellsFromText(T, fx0, fx1, fy0, fy1, n, rtl) {
   for (const t of T) {
     if (!inBox(t)) continue;
     const slot = slotOf(t.x + t.w / 2);
+    if (t.s in TXT_HEAVY) { any++; cells[slot].k = TXT_HEAVY[t.s]; cells[slot].a = true; continue; }
     if (t.s in TXT_STROKE) {
       any++;
       const key = slot + t.s; seen[key] = (seen[key] || 0) + 1;
-      cells[slot].k = TXT_STROKE[t.s];
-      if (seen[key] > 1) cells[slot].a = true;            // drawn twice = bold = accent
+      const k = TXT_STROKE[t.s], prev = cells[slot].k;
+      // an up and a down arrow side by side in one step (or one ⇅ glyph) = a quick down-up
+      cells[slot].k = (prev === 'D' && k === 'U') || (prev === 'U' && k === 'D') || prev === 'DU' && k !== '-' ? 'DU' : k;
+      if (seen[key] > 1 && cells[slot].k.length === 1) cells[slot].a = true;            // drawn twice = bold = accent
     } else if (/^[pima]$/.test(t.s)) { any++; cells[slot].f = t.s; }
   }
   return any ? cells : null;
@@ -5535,7 +5545,7 @@ function readBarsFromText(id, pageBars, T, n, rtl) {
   return systems;
 }
 // only for sheets drawn with stroke marks (V ⊓); arrow sheets keep the pixel reader, which also sees grey cells and bold arrows
-function textModeFor(T) { return !!T && T.filter(t => t.s === 'V' || t.s === '⊓' || t.s === '∨').length >= 4; }
+function textModeFor(T) { return !!T && T.filter(t => t.s === 'V' || t.s === '⊓' || t.s === '∨' || t.s === '↓' || t.s === '↑' || t.s === '⇅' || t.s in TXT_HEAVY).length >= 4; }
 
 // ── repeat marks: "×2" / "×3" at the end of a line means play that line 2 / 3 times ──
 function rowsOfBars(list) {

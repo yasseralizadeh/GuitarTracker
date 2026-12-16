@@ -955,3 +955,8 @@ const url = `https://raw.githubusercontent.com/${cfg.repo}/main/data/sessions.js
 
 ## 2026-12-14b — Bars range: count-in shows the range's first bar
 - playBegin clamps sheetStartBar to loopRange.a before highlighting, so the count-in highlight and the bottom lane show the first bar of the range (in reading order, also for right-to-left sheets). stopMetronome keeps sheetStartBar at loopRange.a (not 0) when a range is set. Before, a second Start after Stop showed the count-in on the song's first bar and then jumped into the range.
+
+## 2026-12-15a — ⇅ down-up in one step
+- New stroke value k = 'DU' (and 'UD'): token "DU" / "DU!" in strumParse/strumString. strumTick plays the first stroke on the step and the second half a step later (strumStepSeconds()/2; accent only on the first); the timing coach expects the first.
+- Shown as ⇅ (strumSvg draws a down and an up arrow side by side; MP_GLYPH; play-lane finger direction). Metronome editor tap cycles ↓ → ↑ → ⇅ → ·; Song settings brushes get "⇅ Down-up".
+- Sheet text reader: ⇅ / ⇵ / ↕ / "↑↓" glyphs, or an ↑ and a ↓ in the same step, become DU; heavy arrows (⬇ ⇓ … ⬆ ⇑ …) = accented D/U; arrows now also switch on text mode.
