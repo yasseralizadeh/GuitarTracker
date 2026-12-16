@@ -6427,5 +6427,26 @@
     "date": "2026-12-15",
     "start": "2026-12-16T06:54:21.273Z",
     "durationSec": 9
+  },
+  {
+    "id": "run_1797404060503",
+    "kind": "run",
+    "date": "2026-12-15",
+    "start": "2026-12-16T06:54:20.503Z",
+    "dur": 10,
+    "song": "جمعه ۹",
+    "bpm": 80,
+    "sig": "6/8",
+    "bars": 1,
+    "coach": {
+      "score": 47,
+      "absMs": 49,
+      "meanMs": 44,
+      "heard": 5,
+      "total": 8,
+      "chordPct": 50,
+      "chordN": 4
+    },
+    "full": false
   }
 ]
