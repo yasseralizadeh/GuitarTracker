@@ -6569,5 +6569,11 @@
     "bars": 1,
     "coach": null,
     "synced": true
+  },
+  {
+    "id": "459a7da9-bd2f-43c9-a497-8dba06b0ecac",
+    "date": "2026-12-15",
+    "start": "2026-12-16T07:25:45.652Z",
+    "durationSec": 54
   }
 ]
