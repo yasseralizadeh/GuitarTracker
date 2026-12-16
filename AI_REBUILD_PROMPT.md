@@ -960,3 +960,7 @@ const url = `https://raw.githubusercontent.com/${cfg.repo}/main/data/sessions.js
 - New stroke value k = 'DU' (and 'UD'): token "DU" / "DU!" in strumParse/strumString. strumTick plays the first stroke on the step and the second half a step later (strumStepSeconds()/2; accent only on the first); the timing coach expects the first.
 - Shown as ⇅ (strumSvg draws a down and an up arrow side by side; MP_GLYPH; play-lane finger direction). Metronome editor tap cycles ↓ → ↑ → ⇅ → ·; Song settings brushes get "⇅ Down-up".
 - Sheet text reader: ⇅ / ⇵ / ↕ / "↑↓" glyphs, or an ↑ and a ↓ in the same step, become DU; heavy arrows (⬇ ⇓ … ⬆ ⇑ …) = accented D/U; arrows now also switch on text mode.
+
+## 2026-12-15b — Arrow bars are strummed, not picked
+- cellsFromText flags cells.arrows when the strip uses ↓ ↑ ⇅ (or heavy arrows); the bar gets b.arrows. Such bars no longer receive the top pattern's p i m a (neither at import in applySheetAnalysis nor at play time in barPlan), so ⇅ plays two strums instead of one plucked string. ⊓ / V bars still take the pattern's fingers (picking direction).
+- Sheets with arrow glyphs in their text layer that were read before this are read once more on open (tab flag readV3).

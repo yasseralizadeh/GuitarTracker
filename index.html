@@ -3027,7 +3027,7 @@ async function importSheet(file) {
     prevTabForImport = activeTab;
     const nm = file.name.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\.[a-z0-9]+$/i, '').replace(/_+/g, ' ').trim() || 'Song';
     activeTab = 't' + Date.now();
-    tabs.push({ id: activeTab, name: nm, readV2: true });
+    tabs.push({ id: activeTab, name: nm, readV2: true, readV3: true });
     sheetName = nm; document.getElementById('sheet-name').value = nm;
     renderTabs();
     const blobs = [];
@@ -3113,7 +3113,7 @@ async function applySheetAnalysis(blobs) {
     strum.byLen = {};
     // the pattern's finger letters (p i m a) carry over to bars that only show stroke marks
     if (strum.cells.some(c => c.f)) bars.forEach(b => {
-      if (!b.cells || b.tabOnly) return;
+      if (!b.cells || b.tabOnly || b.arrows) return;      // a bar written with ↓ ↑ ⇅ arrows is strummed, not picked
       const cs = strumParse(b.cells);
       if (cs.length !== strum.cells.length || cs.some(c => c.f)) return;
       cs.forEach((c, i) => { const f = strum.cells[i].f; if (f && c.k !== '-') c.f = f; });
@@ -5082,7 +5082,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-15a';
+const APP_VERSION = '2026-12-15b';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
@@ -5150,6 +5150,11 @@ async function openTab(id, initial) {
   if (sheetPages.length && !t.readV2) {
     t.readV2 = true; idbSet('tabs', tabs).catch(() => {});
     if (!sheetBars.some(b => b.cells || b.notes)) applySheetAnalysis(sheetPages.map(p => p.src)).catch(() => {});
+  }
+  // sheets with ↓ ↑ ⇅ strum arrows read before 2026-12-15b got the pattern's finger letters copied onto those bars: read once more
+  else if (sheetPages.length && !t.readV3 && sheetTexts && sheetTexts.some(T => T && T.some(x => /[↓↑⇅⇵↕]/.test(x.s)))) {
+    t.readV3 = true; idbSet('tabs', tabs).catch(() => {});
+    applySheetAnalysis(sheetPages.map(p => p.src)).catch(() => {});
   }
 }
 async function closeTab(id) {
@@ -5504,6 +5509,7 @@ function cellsFromText(T, fx0, fx1, fy0, fy1, n, rtl) {
       if (seen[key] > 1 && cells[slot].k.length === 1) cells[slot].a = true;            // drawn twice = bold = accent
     } else if (/^[pima]$/.test(t.s)) { any++; cells[slot].f = t.s; }
   }
+  if (any) cells.arrows = T.some(t => inBox(t) && (t.s in TXT_HEAVY || /[↓↑⇅⇵↕]/.test(t.s)));
   return any ? cells : null;
 }
 function notesFromText(T, fx0, fx1, staff, H, W, n, rtl) {
@@ -5530,7 +5536,7 @@ function readBarsFromText(id, pageBars, T, n, rtl) {
     systems.push(sys);
     const fx0 = b._x0 / W, fx1 = b._x1 / W;
     const cells = cellsFromText(T, fx0, fx1, sys.y0 / H, Math.min(sys.y1, b._yc - b._h * 0.45) / H, n, rtl);
-    if (cells) b.cells = strumString(cells);
+    if (cells) { b.cells = strumString(cells); if (cells.arrows) b.arrows = true; }   // ↓ ↑ ⇅ = strums; ⊓ V = picking direction
     const staff = findStaffIn(id, b._x0 + 3, b._x1 - 3, sys.y0, sys.y1);
     if (staff) {
       const notes = notesFromText(T, fx0, fx1, staff, H, W, n, rtl);
@@ -5709,7 +5715,7 @@ function barPlan(bar) {
   let cells = b.cells ? strumParse(b.cells) : strum.cells;
   if (cells.length !== strum.cells.length) return null;
   // a bar that shows only stroke marks uses the pattern's finger letters (p i m a), slot by slot
-  if (b.cells && !b.tabOnly && !cells.some(c => c.f) && strum.cells.some(c => c.f))
+  if (b.cells && !b.tabOnly && !b.arrows && !cells.some(c => c.f) && strum.cells.some(c => c.f))
     cells = cells.map((c, i) => (c.k !== '-' && strum.cells[i].f) ? Object.assign({}, c, { f: strum.cells[i].f }) : c);
   return { cells, notes: b.notes || [] };
 }
