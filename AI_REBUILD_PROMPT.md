@@ -964,3 +964,7 @@ const url = `https://raw.githubusercontent.com/${cfg.repo}/main/data/sessions.js
 ## 2026-12-15b — Arrow bars are strummed, not picked
 - cellsFromText flags cells.arrows when the strip uses ↓ ↑ ⇅ (or heavy arrows); the bar gets b.arrows. Such bars no longer receive the top pattern's p i m a (neither at import in applySheetAnalysis nor at play time in barPlan), so ⇅ plays two strums instead of one plucked string. ⊓ / V bars still take the pattern's fingers (picking direction).
 - Sheets with arrow glyphs in their text layer that were read before this are read once more on open (tab flag readV3).
+
+## 2026-12-16a — Arrow bars: lane and sound never show/play fingers
+- barPlan: a bar with b.arrows, or any ⇅ (two-letter k) step, is treated as strummed: its cells are stripped of finger letters (also undoing fingers an older read baked in), and the pattern's p i m a are not carried in. renderLane and playback both use barPlan, so the bottom lane matches the bar.
+- Re-read once on open (tab flag readV4) for sheets with arrow glyphs in the text layer or ⇅ in stored bars.

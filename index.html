@@ -3027,7 +3027,7 @@ async function importSheet(file) {
     prevTabForImport = activeTab;
     const nm = file.name.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\.[a-z0-9]+$/i, '').replace(/_+/g, ' ').trim() || 'Song';
     activeTab = 't' + Date.now();
-    tabs.push({ id: activeTab, name: nm, readV2: true, readV3: true });
+    tabs.push({ id: activeTab, name: nm, readV2: true, readV4: true });
     sheetName = nm; document.getElementById('sheet-name').value = nm;
     renderTabs();
     const blobs = [];
@@ -5082,7 +5082,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-15b';
+const APP_VERSION = '2026-12-16a';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
@@ -5152,8 +5152,8 @@ async function openTab(id, initial) {
     if (!sheetBars.some(b => b.cells || b.notes)) applySheetAnalysis(sheetPages.map(p => p.src)).catch(() => {});
   }
   // sheets with ↓ ↑ ⇅ strum arrows read before 2026-12-15b got the pattern's finger letters copied onto those bars: read once more
-  else if (sheetPages.length && !t.readV3 && sheetTexts && sheetTexts.some(T => T && T.some(x => /[↓↑⇅⇵↕]/.test(x.s)))) {
-    t.readV3 = true; idbSet('tabs', tabs).catch(() => {});
+  else if (sheetPages.length && !t.readV4 && ((sheetTexts && sheetTexts.some(T => T && T.some(x => /[↓↑⇅⇵↕]/.test(x.s)))) || sheetBars.some(b => /DU|UD/.test(b.cells || '')))) {
+    t.readV4 = true; idbSet('tabs', tabs).catch(() => {});
     applySheetAnalysis(sheetPages.map(p => p.src)).catch(() => {});
   }
 }
@@ -5714,8 +5714,11 @@ function barPlan(bar) {
   if (!b || (!b.cells && !b.notes)) return null;
   let cells = b.cells ? strumParse(b.cells) : strum.cells;
   if (cells.length !== strum.cells.length) return null;
-  // a bar that shows only stroke marks uses the pattern's finger letters (p i m a), slot by slot
-  if (b.cells && !b.tabOnly && !b.arrows && !cells.some(c => c.f) && strum.cells.some(c => c.f))
+  // a bar written with strum arrows (↓ ↑ ⇅) is strummed: no finger letters, even if an older read copied them in
+  const strummed = b.cells && !b.tabOnly && (b.arrows || cells.some(c => c.k.length === 2));
+  if (strummed) cells = cells.map(c => ({ k: c.k, a: c.a }));
+  // a bar that shows only stroke marks (⊓ V) uses the pattern's finger letters (p i m a), slot by slot
+  else if (b.cells && !b.tabOnly && !cells.some(c => c.f) && strum.cells.some(c => c.f))
     cells = cells.map((c, i) => (c.k !== '-' && strum.cells[i].f) ? Object.assign({}, c, { f: strum.cells[i].f }) : c);
   return { cells, notes: b.notes || [] };
 }
