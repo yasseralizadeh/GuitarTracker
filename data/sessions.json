@@ -6658,6 +6658,7 @@
     "bpm": 80,
     "sig": "6/8",
     "bars": 6,
-    "coach": null
+    "coach": null,
+    "synced": true
   }
 ]
