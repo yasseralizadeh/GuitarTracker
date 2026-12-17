@@ -6696,5 +6696,26 @@
     "sig": "6/8",
     "bars": 78,
     "coach": null
+  },
+  {
+    "id": "run_1797485905607",
+    "kind": "run",
+    "date": "2026-12-16",
+    "start": "2026-12-17T05:38:25.607Z",
+    "dur": 356,
+    "song": "جمعه ۰ ۱",
+    "bpm": 80,
+    "sig": "6/8",
+    "bars": 78,
+    "coach": {
+      "score": 51,
+      "absMs": 71,
+      "meanMs": -58,
+      "heard": 374,
+      "total": 436,
+      "chordPct": 86,
+      "chordN": 372
+    },
+    "full": true
   }
 ]
