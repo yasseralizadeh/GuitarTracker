@@ -6806,5 +6806,26 @@
       "chordN": 319
     },
     "full": true
+  },
+  {
+    "id": "run_1797575585961",
+    "kind": "run",
+    "date": "2026-12-17",
+    "start": "2026-12-18T06:33:05.961Z",
+    "dur": 317,
+    "song": "جمعه ۰ ۱",
+    "bpm": 90,
+    "sig": "6/8",
+    "bars": 78,
+    "coach": {
+      "score": 41,
+      "absMs": 72,
+      "meanMs": 14,
+      "heard": 302,
+      "total": 436,
+      "chordPct": 74,
+      "chordN": 301
+    },
+    "full": true
   }
 ]
