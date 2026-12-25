@@ -7187,5 +7187,27 @@
     "date": "2026-12-24",
     "start": "2026-12-25T07:01:01.705Z",
     "durationSec": 19
+  },
+  {
+    "id": "run_1798182081542",
+    "kind": "run",
+    "date": "2026-12-24",
+    "start": "2026-12-25T07:01:21.542Z",
+    "dur": 24,
+    "song": "جمعه",
+    "bpm": 90,
+    "sig": "6/8",
+    "bars": 5,
+    "coach": {
+      "score": 45,
+      "absMs": 63,
+      "meanMs": 27,
+      "heard": 21,
+      "total": 31,
+      "chordPct": 63,
+      "chordN": 19
+    },
+    "sing": true,
+    "full": false
   }
 ]
