@@ -1970,6 +1970,9 @@ function setBpm(v) {
 // ── each song remembers its own tempo; after a 90+ run (timing and pitch) it moves up 5 BPM ──
 let songTempo = {};
 try { songTempo = JSON.parse(localStorage.getItem('gp_songtempo') || '{}'); } catch {}
+// per-song settings saved under a version's name ("جمعه ۷") move to the song's one name; the faster tempo / higher target wins
+function canonKeys(o, key) { const out = {}; let ch = false; Object.keys(o || {}).forEach(k => { const c = canonSong(k); if (c !== k) ch = true; out[c] = out[c] === undefined ? o[k] : Math.max(+out[c] || 0, +o[k] || 0); }); if (ch) try { localStorage.setItem(key, JSON.stringify(out)); } catch {} return out; }
+songTempo = canonKeys(songTempo, 'gp_songtempo');
 function songTempoSave() {
   if (typeof currentScreen === 'undefined' || currentScreen !== 'play' || !sheetPages.length) return;
   songTempo[songName()] = metro.bpm;
@@ -4802,8 +4805,27 @@ let runs = [];
 let runSeg = null, runSplitTimer = null;
 let sheetName = '';
 
+// One song, many versions: "Song (29 Nov)", "Song 11", "Song (11)", "جمعه ۷", "جمعه ۱۱" are all "Song" / "جمعه".
+// Removes invisible direction marks, anything in brackets, and a trailing version number (Western, Persian or Arabic digits,
+// optionally after v / ver / version / نسخه / # / - / _). A name that is only a number is kept as it is.
+function canonSong(name) {
+  let n = String(name || '').replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\s*[(（\[][^)）\]]*[)）\]]\s*/g, ' ').replace(/\s+/g, ' ').trim();
+  for (let i = 0; i < 2; i++) {
+    const m = n.replace(/[\s\-_#.]*(?:v|ver|version|نسخه)?\.?\s*[0-9۰-۹٠-٩]+$/i, '').trim();
+    if (m && m !== n) n = m; else break;
+  }
+  return n || String(name || '').trim();
+}
+// file older runs (and runs synced from other devices) under the song's one name; renamed runs are synced again
+function canonRuns() {
+  let n = 0;
+  runs.forEach(r => { if (r.kind === 'run' || r.song) { const c = canonSong(r.song); if (c && c !== r.song) { r.song = c; r.synced = false; n++; } } });
+  if (n) { runsSave(); setTimeout(() => { try { syncPending(); } catch {} }, 4000); }
+  return n;
+}
 function runsLoad() {
   try { runs = JSON.parse(localStorage.getItem('gp_runs') || '[]').filter(r => r && r.id && r.song); } catch { runs = []; }
+  canonRuns();
 }
 function runsSave() { try { localStorage.setItem('gp_runs', JSON.stringify(runs)); } catch {} }
 // merge runs found in sessions.json (synced from other devices) with this device's runs
@@ -4812,11 +4834,12 @@ function runsMergeRemote(remote) {
   let added = 0;
   remote.forEach(r => { if (!have.has(r.id)) { runs.push(Object.assign(r, { synced: true })); added++; } else { const m = runs.find(x => x.id === r.id); if (m && !m.synced) { m.synced = true; added++; } } });
   if (added) runsSave();
+  canonRuns();
 }
 
 function songName() {
   // versions of one sheet ("Song (29 Nov)", "Song (21 Nov)") log as the same song
-  if (sheetPages.length && sheetName) return sheetName.replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\s*[(（][^)）]*[)）]\s*/g, ' ').replace(/\s+/g, ' ').trim() || sheetName;
+  if (sheetPages.length && sheetName) return canonSong(sheetName);
   const ch = strumChordList();
   if (ch.length) return 'Chords: ' + ch.slice(0, 4).join(' ') + (ch.length > 4 ? ' …' : '');
   return 'Strum pattern ' + strumString(strum.cells).replace(/ /g, '');
@@ -4984,6 +5007,7 @@ function jumpToBar(i) {
 // clean = on average within the Best-take timing window, pitch 75%+, and 80%+ of the notes heard
 const CLEAN_PITCH = 75, CLEAN_HEARD = 0.8;
 let songTarget = {}; try { songTarget = JSON.parse(localStorage.getItem('gp_songtarget') || '{}') || {}; } catch {}
+songTarget = canonKeys(songTarget, 'gp_songtarget');
 function runClean(r) { const c = r.coach; return typeof c.absMs === 'number' && c.absMs <= (listen.bestMs || 50) && typeof c.chordPct === 'number' && c.chordPct >= CLEAN_PITCH && (c.heard || 0) >= CLEAN_HEARD * (c.total || 1); }
 function setSongTarget(song, v) { if (v) songTarget[song] = Math.max(20, Math.min(300, v)); else delete songTarget[song]; try { localStorage.setItem('gp_songtarget', JSON.stringify(songTarget)); } catch {} renderPerf(); }
 function nudgeTarget(d) { const s = songName(); const rs = runs.filter(r => r.song === s); const cur = songTarget[s] || Math.ceil((Math.max(60, ...rs.map(r => r.bpm)) + 10) / 10) * 10; setSongTarget(s, d ? cur + d : cur); }
@@ -5099,7 +5123,7 @@ async function renderPerfTakes(song) {
   let idx = {}; try { idx = await recLoadIndex(); } catch {}
   const local = await recLocalAll();
   const all = Object.assign({}, idx); Object.keys(local).forEach(k => { all[k] = Object.assign({}, local[k].take, { local: true }); });
-  const keys = Object.keys(all).filter(k => all[k].song === song).sort((a, b) => ((all[a].saved ? 1 : 0) - (all[b].saved ? 1 : 0)) || ((all[a].sing ? 1 : 0) - (all[b].sing ? 1 : 0)) || ((all[a].range ? all[a].range[0] : 0) - (all[b].range ? all[b].range[0] : 0)) || (all[b].bpm - all[a].bpm));
+  const keys = Object.keys(all).filter(k => canonSong(all[k].song) === song).sort((a, b) => ((all[a].saved ? 1 : 0) - (all[b].saved ? 1 : 0)) || ((all[a].sing ? 1 : 0) - (all[b].sing ? 1 : 0)) || ((all[a].range ? all[a].range[0] : 0) - (all[b].range ? all[b].range[0] : 0)) || (all[b].bpm - all[a].bpm));
   if (!keys.length) { box.innerHTML = `<div class="label">Best take</div><div class="sheet-status">${keepBest ? 'None kept yet. A full run (or a full Bars range) with the mic on is recorded and kept if it’s your best.' : 'Turn on ● Best at the top to keep your best recording of this song.'}</div>`; return; }
   box.innerHTML = `<div class="label">Takes</div>` + keys.slice(0, 14).map((k, i) => {
     const t = all[k];
@@ -5213,7 +5237,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-24b';
+const APP_VERSION = '2026-12-24c';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];

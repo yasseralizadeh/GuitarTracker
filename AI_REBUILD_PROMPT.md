@@ -978,3 +978,7 @@ const url = `https://raw.githubusercontent.com/${cfg.repo}/main/data/sessions.js
 ## 2026-12-24b — Bar marks no longer cover the lyrics
 - Sheet marks (.sheet-mark.v2) now span the bar's box: a 4 px coloured line along the bottom of the bar (green on time / red early / blue late / grey not heard; pink ring if the chord sounded wrong), and the tuner badge (three bars + ms) small and semi-transparent at the bar's end corner (left on right-to-left sheets), at the chord-row height (top 46%).
 - While playing (body.is-playing, set in start/stopMetronome) only the line shows; the badges fade in when you stop, for studying.
+
+## 2026-12-24c — Numbered sheet versions are one song
+- canonSong(name): strips direction marks, anything in ( ) / （ ） / [ ], and a trailing version number (0-9, ۰-۹, ٠-٩, optionally after v / ver / version / نسخه / # / - / _), up to twice; a name that is only a number stays. songName() uses it, so "جمعه ۷", "جمعه ۱۱", "جمعه (11)", "Song (29 Nov)" log as one song.
+- canonRuns() on load and after merging runs from GitHub: runs under a version name are renamed to the song name and marked unsynced so the shared log is updated. Takes are matched by canonSong(take.song). Remembered tempo (gp_songtempo) and targets (gp_songtarget) are re-keyed the same way (higher value wins).
