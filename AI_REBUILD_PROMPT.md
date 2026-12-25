@@ -991,3 +991,7 @@ const url = `https://raw.githubusercontent.com/${cfg.repo}/main/data/sessions.js
 
 ## 2026-12-24f — Takes newest first
 - takeOrder sorts by recording date, newest first (no group headings); the panel shows date and time; tags (singing · video · saved · part) remain. Analytics: songs A–Z, takes newest first within each.
+
+## 2026-12-24g — Melody (tab-only) lines in the middle of a page
+- findTabOnlyBars: when the sheet's rows are known (text-mode systems from the stroke strip), a staff is "claimed" by a chord row only if it lies inside that row's system; a staff outside every row is always its own melody bars. The older rule (staff within ~6 chord-name heights under a chord row = that row's tab) is used only when no systems are known. Before, a melody line right under a lyric row was swallowed and never played.
+- Tested by inserting a copy of the top melody line between two rows of the Jome page: found as 4 tab bars in reading order with their notes.

@@ -5248,7 +5248,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-24f';
+const APP_VERSION = '2026-12-24g';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
@@ -5839,7 +5839,12 @@ function findTabOnlyBars(id, chordBars, page, rtl, n, systems, T) {
   }
   const L = lines.map(l => (l.y0 + l.y1) / 2);
   const rows = [...new Map(chordBars.map(b => [b._yc, b._h])).entries()].sort((a, b) => a[0] - b[0]);
-  const claimed = top => rows.some(([yc, h]) => top > yc && top < yc + 6 * h) || (systems || []).some(sy => top >= sy.y0 - 2 && top <= sy.y1 + 2);
+  // A staff belongs to a chord row only if it sits inside that row. When the sheet's rows are known (the stroke strip
+  // marks each row), anything outside every row is its own melody line, even right under a lyric line in mid-page.
+  // Without that, the older rule: a staff starting within ~6 chord-name heights under a chord row is that row's tab.
+  const claimed = top => systems && systems.length
+    ? systems.some(sy => top >= sy.y0 - 2 && top <= sy.y1 + 2)
+    : rows.some(([yc, h]) => top > yc && top < yc + 6 * h);
   const out = [];
   for (let i = 0; i + 6 <= L.length; i++) {
     const g = L.slice(i, i + 6), sp = (g[5] - g[0]) / 5;
