@@ -534,6 +534,16 @@
   .best-btn.on { color: #ff6b6b; border-color: #ff6b6b; }
   .best-btn.on i { background: #ff6b6b; border-color: #ff6b6b; }
   .best-btn.rec i { animation: recPulse 1s ease-in-out infinite; }
+  .sing-btn.on, .cam-btn.on { color: #c9a0ff; border-color: #c9a0ff; }
+  .sing-btn.rec svg { animation: recPulse 1s ease-in-out infinite; }
+  .cam-btn { padding: 0 10px; }
+  .save-btn { color: var(--bg); background: #c9a0ff; border-color: #c9a0ff; }
+  .tag-sing { color: #c9a0ff; }
+  .pf-sing { width: 100%; font-size: 12px; font-family: var(--font-mono); border-collapse: collapse; margin: 4px 0 6px; }
+  .pf-sing th { font-weight: 400; color: var(--muted2); text-align: right; padding: 3px 4px; font-size: 11px; }
+  .pf-sing td { text-align: right; padding: 4px; border-top: 1px solid var(--border); }
+  .pf-sing td:first-child, .pf-sing th:first-child { text-align: left; }
+  .pf-sing small { display: block; font-size: 10px; }
   @keyframes recPulse { 50% { opacity: .25; } }
   .rec-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px dashed var(--border); font-size: 12px; }
   .rec-row .rr-name { flex: 1; min-width: 0; }
@@ -988,6 +998,9 @@
       <div class="metro-pills" id="sheet-zoom" style="display:none"></div>
       <button class="loop-btn" id="pl-loop" onclick="loopButton()" title="Practice only some bars"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M17 2l3 3-3 3M3 11V9a4 4 0 0 1 4-4h13M7 22l-3-3 3-3M21 13v2a4 4 0 0 1-4 4H4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="pl-loop-lbl">Bars</span><i id="pl-loop-x" onclick="event.stopPropagation();clearLoop()">×</i></button>
       <button class="loop-btn" id="pl-songset" onclick="openDrawer('song')" title="This song's settings: tempo, timing coach, playback, strum pattern" aria-label="Song settings"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Song</span></button>
+      <button class="best-btn sing-btn" id="pl-sing" onclick="toggleSing()" title="Singing too: sung runs are their own category, and your last sung take is always kept so you can save it"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Sing</span></button>
+      <button class="best-btn cam-btn" id="pl-cam" onclick="toggleSingVideo()" title="Also film sung runs with the camera (no preview on screen)" aria-label="Record video"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg></button>
+      <button class="best-btn save-btn" id="pl-savelast" onclick="saveLastTake()" title="Save your last sung take"><span>Save take</span></button>
       <button class="best-btn" id="pl-best" onclick="toggleKeepBest()" title="Keep best: record every run and keep your best take of each song at each tempo"><i></i><span>Best</span></button>
       <button class="mic-btn" id="pl-mic" onclick="micButton()" aria-label="Listen while playing"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
       <button class="pl-start" id="pl-start" onclick="playToggle()">Start</button>
@@ -1973,7 +1986,7 @@ function passesRule(absMs, heard, total, pitch) {
     heard / total >= 0.8 && absMs <= (listen.goodMs || 30) && pitch >= PITCH_GOAL;
 }
 function maybeSpeedUp() {
-  if (!autoFaster || !sheetFollowOk()) return;
+  if (!autoFaster || !sheetFollowOk() || singMode) return;
   const t = coachTotals(), p = chordPct();
   const absMs = t.hits ? Math.round(t.abs / t.hits * 1000) : null;
   if (!passesRule(absMs, t.hits, t.n, p)) return;
@@ -3610,13 +3623,52 @@ async function checkHeadphones() {
 if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) navigator.mediaDevices.addEventListener('devicechange', checkHeadphones);
 let recArm = null, recorder = null, recChunks = [], recInfo = null, recIndex = null, recIndexAt = 0;
 const GH_REC_BRANCH = 'recordings';
-function recWanted() { return keepBest && listen.auto && listen.muteGuitar && sheetFollowOk(); }
+// Singing: sung runs are scored and kept as their own category; the last sung take is always held so it can be saved
+let singMode = localStorage.getItem('gp_sing') === '1', singVideo = localStorage.getItem('gp_singvideo') === '1';
+let lastTake = null;                        // { take, blob, saved } — the most recent sung take (also in IndexedDB)
+idbGet('recLast').then(v => { if (v && v.blob) { lastTake = v; renderBestBtn(); } }).catch(() => {});
+function recWanted() { return (keepBest || singMode) && listen.auto && listen.muteGuitar && sheetFollowOk(); }
 function renderBestBtn() {
   const b = document.getElementById('pl-best'); if (!b) return;
+  const recOn = !!(recorder && recorder.state === 'recording');
   b.classList.toggle('on', keepBest);
-  b.classList.toggle('rec', !!(recorder && recorder.state === 'recording'));
+  b.classList.toggle('rec', recOn && keepBest);
   b.style.display = sheetPages.length ? '' : 'none';
+  const sg = document.getElementById('pl-sing'), cm = document.getElementById('pl-cam'), sv = document.getElementById('pl-savelast');
+  if (sg) { sg.classList.toggle('on', singMode); sg.classList.toggle('rec', recOn && singMode); sg.style.display = sheetPages.length ? '' : 'none'; }
+  if (cm) { cm.classList.toggle('on', singVideo); cm.style.display = sheetPages.length && singMode ? '' : 'none'; }
+  if (sv) sv.style.display = sheetPages.length && lastTake && !lastTake.saved && lastTake.take.song === songName() && !metroRunning ? '' : 'none';
 }
+function micReadyForTakes() {
+  if (!listen.muteGuitar) { setListenOpt('muteGuitar', true); const cb = document.getElementById('ls-mute'); if (cb) cb.checked = true; }
+  if (!listen.auto) { if (listen.latency === null) { openCalModal(); } else setListenAuto(true); }
+}
+function toggleSing() {
+  singMode = !singMode; localStorage.setItem('gp_sing', singMode ? '1' : '0');
+  if (singMode) {
+    micReadyForTakes();
+    showToast('Singing on: sung runs are recorded, scored as their own category, and your last take is kept so you can save it.' + (singVideo ? ' Video is on too.' : ''));
+    recLoadIndex().catch(() => {});
+  } else { showToast('Singing off'); camStop(); }
+  renderBestBtn(); if (currentScreen === 'play') renderPerf();
+}
+function toggleSingVideo() {
+  singVideo = !singVideo; localStorage.setItem('gp_singvideo', singVideo ? '1' : '0');
+  showToast(singVideo ? 'Video on: sung runs are filmed with the front camera. Nothing is shown on screen while you play.' : 'Video off: sung runs are recorded as sound only');
+  if (!singVideo) camStop();
+  renderBestBtn();
+}
+// camera for sung takes: small picture (360p, 24 fps), started at Start so it's ready by the first bar
+let camStream = null, camStarting = null;
+function camStart() {
+  if (camStream || camStarting || !(singMode && singVideo) || !navigator.mediaDevices) return camStarting;
+  camStarting = navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 24, max: 30 } } })
+    .then(st => { camStream = st; if (!metroRunning) camStop(); })
+    .catch(e => { console.warn('camera', e); showToast('The camera isn’t available, so this take is sound only' + (e && e.name === 'NotAllowedError' ? ' (allow the camera for this site)' : '')); })
+    .finally(() => { camStarting = null; });
+  return camStarting;
+}
+function camStop() { if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; } }
 function toggleKeepBest() {
   keepBest = !keepBest;
   localStorage.setItem('gp_keepbest', keepBest ? '1' : '0');
@@ -3628,6 +3680,12 @@ function toggleKeepBest() {
     recLoadIndex().catch(() => {});
   } else showToast('Keep best off');
   renderBestBtn();
+}
+function recMimeVideo() {
+  if (typeof MediaRecorder === 'undefined') return null;
+  for (const m of ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'])
+    if (MediaRecorder.isTypeSupported(m)) return m;
+  return '';
 }
 function recMime() {
   if (typeof MediaRecorder === 'undefined') return null;
@@ -3642,10 +3700,19 @@ function recStartAt(t) {
   const loop = loopRange ? { a: loopRange.a, b: loopRange.b } : null;
   setTimeout(() => {
     if (!metroRunning || !micStream) return;
-    try { recorder = new MediaRecorder(micStream, mime ? { mimeType: mime, audioBitsPerSecond: 64000 } : undefined); }
-    catch { try { recorder = new MediaRecorder(micStream); } catch { recorder = null; return; } }
+    // the microphone stream is the raw one the coach uses (no echo cancelling, noise gate or auto gain): voice and guitar as they are.
+    // With AirPods the app picks the phone/laptop microphone, so the click in your ears isn't recorded.
+    const vid = singMode && singVideo && camStream && camStream.getVideoTracks()[0] && camStream.getVideoTracks()[0].readyState === 'live';
+    let stream = micStream, opts;
+    if (vid) {
+      stream = new MediaStream([...camStream.getVideoTracks(), ...micStream.getAudioTracks()]);
+      const vm = recMimeVideo();
+      opts = vm ? { mimeType: vm, videoBitsPerSecond: 450000, audioBitsPerSecond: 128000 } : { videoBitsPerSecond: 450000, audioBitsPerSecond: 128000 };
+    } else opts = mime ? { mimeType: mime, audioBitsPerSecond: singMode ? 128000 : 64000 } : undefined;
+    try { recorder = new MediaRecorder(stream, opts); }
+    catch { try { recorder = new MediaRecorder(stream); } catch { recorder = null; return; } }
     recChunks = [];
-    recInfo = { bpm: metro.bpm, song: songName(), loop, started: Date.now(), tab: activeTab };
+    recInfo = { bpm: metro.bpm, song: songName(), loop, started: Date.now(), tab: activeTab, sing: singMode, video: !!vid };
     recorder.ondataavailable = e => { if (e.data && e.data.size) recChunks.push(e.data); };
     recorder.start(1000);
     renderBestBtn();
@@ -3671,24 +3738,43 @@ function recFinish() {
   }
   if (range && range !== 'partial') { for (let i = range.a; i <= range.b; i++) if (barHasEvents(i) && !covered.has(i)) range = 'partial'; }
   const ok = range !== 'partial' && timing !== null && pitch !== null && metro.bpm === info.bpm;
+  const ms = runAbsMs(), dur = Math.round((Date.now() - info.started) / 1000);
   rec.onstop = async () => {
-    renderBestBtn();
-    if (!ok) return;
-    const blob = new Blob(recChunks, { type: rec.mimeType || recChunks[0]?.type || 'audio/webm' });
+    camStop();
+    const blob = recChunks.length ? new Blob(recChunks, { type: rec.mimeType || recChunks[0]?.type || 'audio/webm' }) : null;
     recChunks = [];
-    const score = Math.round((timing + pitch) / 2);
-    const take = { song: info.song, range: range ? [range.a + 1, range.b + 1] : null, score, timing, ms: runAbsMs(), pitch, bpm: info.bpm,
-      date: new Date().toISOString(), dur: Math.round((Date.now() - info.started) / 1000), mime: blob.type };
+    const take = blob && { song: info.song, range: range && range !== 'partial' ? [range.a + 1, range.b + 1] : null, partial: range === 'partial' || undefined,
+      score: timing !== null && pitch !== null ? Math.round((timing + pitch) / 2) : null, timing, ms, pitch, bpm: info.bpm,
+      date: new Date().toISOString(), dur, mime: blob.type, sing: info.sing || undefined, video: info.video || undefined };
+    // singing: the last take is always kept, whatever its score, ready for Save take
+    if (take && info.sing && dur >= 5) {
+      lastTake = { take, blob, saved: false };
+      try { await idbSet('recLast', lastTake); } catch {}
+      setTimeout(() => showToast(`Sung take ready (${fmtMin(dur)}${info.video ? ', with video' : ''}). Tap Save take to keep it.`), ok ? 5200 : 2600);
+    }
+    renderBestBtn();
+    if (!ok || !take || (!keepBest && !info.sing)) return;
     try { await recConsider(take, blob); } catch (e) { console.warn('keep best', e); }
   };
   try { rec.stop(); } catch {}
-  if (!ok && keepBest) {
+  if (!ok && keepBest && !info.sing) {
     const why = range === 'partial' ? 'it didn’t cover the whole song (pick a Bars range to keep a section)' : pitch === null ? 'pitch couldn’t be scored' : timing === null ? 'timing couldn’t be scored' : 'the tempo changed';
     setTimeout(() => showToast('Take not kept: ' + why), 2600);
   }
 }
 // one best per song (or bar range) per tempo
-const recKey = t => t.song + '|' + (t.range ? t.range.join('-') : 'full') + '|' + t.bpm;
+const recKey = t => t.song + '|' + (t.range ? t.range.join('-') : 'full') + '|' + t.bpm + (t.sing ? '|sing' : '') + (t.saved ? '|saved-' + t.saved : '');
+// Save take: the last sung take becomes a permanent entry of its own (never replaced by a better one)
+async function saveLastTake() {
+  if (!lastTake || lastTake.saved) return;
+  const take = Object.assign({}, lastTake.take, { saved: Date.now() });
+  const local = await recLocalAll(); local[recKey(take)] = { take, blob: lastTake.blob };
+  try { await idbSet('recLocal', local); } catch {}
+  lastTake.saved = true; try { await idbSet('recLast', lastTake); } catch {}
+  showToast(`Saved: ${take.song}, ${take.bpm} BPM${take.video ? ', with video' : ''}${typeof take.ms === 'number' ? `, ${take.ms} ms` : ''}${typeof take.pitch === 'number' ? `, pitch ${take.pitch}%` : ''}.`);
+  renderBestBtn(); recUploadPending().catch(() => {});
+  if (currentScreen === 'play') renderPerfTakes(songName()); if (currentScreen === 'analytics') renderRecordings();
+}
 // older takes were stored as song|range (one per song); give them their tempo key
 function recRekey(o, take) { const out = {}; Object.keys(o || {}).forEach(k => { const t = take(o[k]); const nk = t && t.bpm ? recKey(t) : k; if (!out[nk] || recBetter(t, take(out[nk]))) out[nk] = o[k]; }); return out; }
 // within the "good enough" timing window, pitch decides; otherwise tighter timing decides
@@ -3760,7 +3846,7 @@ async function recUploadPending() {
     for (const key of keys) {
       const { take, blob } = local[key];
       if (!recBetter(take, idx[key]) && idx[key]) { delete local[key]; continue; }      // another device kept a better one
-      const ext = /mp4/.test(take.mime) ? 'm4a' : 'webm';
+      const ext = /^video/.test(take.mime) ? (/mp4/.test(take.mime) ? 'mp4' : 'webm') : /mp4/.test(take.mime) ? 'm4a' : 'webm';
       const file = `recordings/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}.${ext}`;
       const b = await (await gh('git/blobs', { method: 'POST', body: JSON.stringify({ content: await blobToB64(blob), encoding: 'base64' }) })).json();
       if (!b.sha) throw new Error('upload failed');
@@ -3795,16 +3881,17 @@ async function renderRecordings() {
   const local = await recLocalAll();
   const all = Object.assign({}, idx);
   Object.keys(local).forEach(k => { all[k] = Object.assign({}, local[k].take, { local: true }); });
-  const keys = Object.keys(all).sort((a, b) => { const A = all[a], B = all[b]; return A.song !== B.song ? A.song.localeCompare(B.song) : ((A.range ? A.range[0] : 0) - (B.range ? B.range[0] : 0)) || (B.bpm - A.bpm); });
+  const keys = Object.keys(all).sort((a, b) => { const A = all[a], B = all[b]; return A.song !== B.song ? A.song.localeCompare(B.song) : ((A.saved ? 1 : 0) - (B.saved ? 1 : 0)) || ((A.sing ? 1 : 0) - (B.sing ? 1 : 0)) || ((A.range ? A.range[0] : 0) - (B.range ? B.range[0] : 0)) || (B.bpm - A.bpm); });
   if (!keys.length) { box.innerHTML = '<div class="sheet-status">No takes yet.</div>'; return; }
   box.innerHTML = keys.map((k, i) => {
     const t = all[k];
-    return `<div class="rec-row" style="flex-wrap:wrap"><div class="rr-name"><b>${esc(t.song)}${t.range ? ` · bars ${t.range.join('–')}` : ''}</b>
-      <small>timing ${typeof t.ms === 'number' ? t.ms + ' ms' : t.timing + '/100'} · pitch ${t.pitch}% · ${t.bpm} BPM · ${fmtMin(t.dur || 0)} · ${new Date(t.date).toLocaleDateString()}${t.local ? ' · on this device' : ''}</small></div>
+    return `<div class="rec-row" style="flex-wrap:wrap"><div class="rr-name"><b>${esc(t.song)}${t.range ? ` · bars ${t.range.join('–')}` : ''}${takeTags(t)}</b>
+      <small>timing ${typeof t.ms === 'number' ? t.ms + ' ms' : t.timing != null ? t.timing + '/100' : '—'} · pitch ${t.pitch ?? '—'}% · ${t.bpm} BPM · ${fmtMin(t.dur || 0)} · ${new Date(t.date).toLocaleDateString()}${t.local ? ' · on this device' : ''}</small></div>
       <button onclick="recPlay(${i}, '${encodeURIComponent(k)}')">▶ Play</button><button onclick="recShare('${encodeURIComponent(k)}')" title="Send with its scores">Share</button><button onclick="recDownload('${encodeURIComponent(k)}')" title="Download">⬇</button>
       <div id="rec-audio-${i}" style="width:100%"></div></div>`;
   }).join('');
 }
+function takeTags(t) { return (t.sing ? ' <span class="tag-sing">· singing</span>' : '') + (t.video ? ' <span class="tag-sing">· video</span>' : '') + (t.saved ? ' · saved' : '') + (t.partial ? ' · part' : ''); }
 async function recBlob(key) {
   const local = await recLocalAll();
   if (local[key]) return local[key].blob;
@@ -3828,7 +3915,7 @@ async function recPlayableBlob(key) {
   if (recPlayable.has(key)) return recPlayable.get(key);
   const b = await recBlob(key);
   let out = b;
-  if (!/mp4|mpeg|wav/.test(b.type)) {
+  if (!/^video/.test(b.type) && !/mp4|mpeg|wav/.test(b.type)) {
     try {
       const ctx = new (window.AudioContext || window.webkitAudioContext)();
       try { out = wavOf(await ctx.decodeAudioData(await b.arrayBuffer())); } finally { try { ctx.close(); } catch {} }
@@ -3840,7 +3927,16 @@ async function recPlayableBlob(key) {
 async function recPlay(i, k) {
   const key = decodeURIComponent(k), box = document.getElementById('rec-audio-' + i);
   box.innerHTML = '<div class="sheet-status">Loading…</div>';
-  try { const b = await recPlayableBlob(key); box.innerHTML = ''; const a = document.createElement('audio'); a.controls = true; a.preload = 'auto'; a.style.width = '100%'; a.src = URL.createObjectURL(b); box.appendChild(a); a.play().catch(() => {}); }
+  try {
+    const b = await recPlayableBlob(key); box.innerHTML = '';
+    const isV = /^video/.test(b.type);
+    const a = document.createElement(isV ? 'video' : 'audio'); a.controls = true; a.preload = 'auto'; a.style.width = '100%';
+    if (isV) { a.playsInline = true; a.setAttribute('playsinline', ''); a.style.borderRadius = '10px'; a.style.maxHeight = '50vh'; a.style.background = '#000'; }
+    a.src = URL.createObjectURL(b); box.appendChild(a);
+    // recorded WebM video has no length either: seek to the end once so the player learns it, then start from 0
+    if (isV) a.addEventListener('loadedmetadata', () => { if (a.duration === Infinity) { a.currentTime = 1e7; a.addEventListener('timeupdate', function f() { a.removeEventListener('timeupdate', f); a.currentTime = 0; a.play().catch(() => {}); }); } else a.play().catch(() => {}); });
+    else a.play().catch(() => {});
+  }
   catch { box.innerHTML = '<div class="sheet-status">Couldn’t load this take.</div>'; }
 }
 // the take's details, for the file name and the message that goes with it
@@ -3850,8 +3946,9 @@ async function recMeta(key) {
 }
 function recTitle(t) {
   const d = new Date(t.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
-  return { name: `${t.song}${t.range ? ` (bars ${t.range.join('–')})` : ''} – ${t.bpm} BPM – timing ${typeof t.ms === 'number' ? t.ms + 'ms' : t.timing}, pitch ${t.pitch}% – ${d}`,
-    text: `${t.song}${t.range ? `, bars ${t.range.join('–')}` : ''}\nTempo: ${t.bpm} BPM\nTiming: ${typeof t.ms === 'number' ? t.ms + ' ms off the beat on average' : t.timing + '/100'}\nPitch accuracy: ${t.pitch}%\nRecorded ${d}` };
+  const sg = t.sing ? ' (singing)' : '';
+  return { name: `${t.song}${t.range ? ` (bars ${t.range.join('–')})` : ''}${sg} – ${t.bpm} BPM – timing ${typeof t.ms === 'number' ? t.ms + 'ms' : t.timing ?? '-'}, pitch ${t.pitch ?? '-'}% – ${d}`,
+    text: `${t.song}${t.range ? `, bars ${t.range.join('–')}` : ''}${t.sing ? '\nPlaying and singing' : ''}\nTempo: ${t.bpm} BPM\nTiming: ${typeof t.ms === 'number' ? t.ms + ' ms off the beat on average' : t.timing != null ? t.timing + '/100' : 'not scored'}\nPitch accuracy: ${t.pitch != null ? t.pitch + '%' : 'not scored'}\nRecorded ${d}` };
 }
 // shared and downloaded takes are MP3, which plays everywhere (WhatsApp, iPhone, Android, any computer)
 let lameLoading = null;
@@ -3881,8 +3978,8 @@ async function toMp3(blob) {
 async function recFile(key) {
   const [b, t] = await Promise.all([recBlob(key), recMeta(key)]);
   const info = recTitle(t);
-  let data = b, ext = /mp4/.test(b.type) ? 'm4a' : 'webm';
-  try { showToast('Preparing the MP3…'); data = await toMp3(b); ext = 'mp3'; } catch (e) { console.warn('mp3', e); }
+  let data = b, ext = /mp4/.test(b.type) ? (/^video/.test(b.type) ? 'mp4' : 'm4a') : 'webm';
+  if (!/^video/.test(b.type)) { try { showToast('Preparing the MP3…'); data = await toMp3(b); ext = 'mp3'; } catch (e) { console.warn('mp3', e); } }
   return { file: new File([data], `${info.name.replace(/[\/:*?"<>|]/g, '-')}.${ext}`, { type: data.type }), info };
 }
 function saveFileAs(file) {
@@ -3902,7 +3999,7 @@ function saveFileVisible(file) {
   let bar = document.getElementById('save-bar');
   if (!bar) { bar = document.createElement('div'); bar.id = 'save-bar'; bar.className = 'save-bar'; document.body.appendChild(bar); }
   const url = URL.createObjectURL(file);
-  bar.innerHTML = `<span>${esc(file.name)}</span><a href="${url}" download="${esc(file.name)}" onclick="setTimeout(() => document.getElementById('save-bar').remove(), 400)">Save MP3</a><button onclick="this.parentNode.remove()" aria-label="Close">×</button>`;
+  bar.innerHTML = `<span>${esc(file.name)}</span><a href="${url}" download="${esc(file.name)}" onclick="setTimeout(() => document.getElementById('save-bar').remove(), 400)">Save ${/^video/.test(file.type) ? 'video' : /mpeg/.test(file.type) ? 'MP3' : 'file'}</a><button onclick="this.parentNode.remove()" aria-label="Close">×</button>`;
 }
 async function recDownload(k) {
   const key = decodeURIComponent(k);
@@ -4377,7 +4474,7 @@ function lsFinish() {
 function msClass(ms) { const g = listen.goodMs || 30; return ms === null || ms === undefined ? '' : ms <= g ? 'good' : ms <= g * 2 ? 'ok' : 'low'; }
 function runAbsMs() { const t = coachTotals(); return t.hits ? Math.round(t.abs / t.hits * 1000) : null; }
 function personalBests(song) {
-  const rs = runs.filter(r => r.song === song && r.coach && (!r.test || testMode));
+  const rs = runs.filter(r => r.song === song && r.coach && !r.sing && (!r.test || testMode));
   // timing best = the tightest run where most strums were heard (a few lucky strums don't count)
   const t = rs.filter(r => typeof r.coach.absMs === 'number' && r.coach.total && (r.coach.heard || 0) / r.coach.total >= 0.8)
     .sort((a, b) => a.coach.absMs - b.coach.absMs || b.bpm - a.bpm)[0];
@@ -4746,7 +4843,7 @@ function coachTotals() {
 function runBegin() {
   if (!strum.on || mpatSwap) return;
   runSeg = { t0: Date.now(), bpm: metro.bpm, sig: `${metro.beats}/${metro.denom}`, step0: strumStep,
-             coach: listen.on && !!micProc, c0: coachTotals(), song: songName() };
+             coach: listen.on && !!micProc, c0: coachTotals(), song: songName(), sing: singMode };
 }
 function runEnd() {
   clearTimeout(runSplitTimer); runSplitTimer = null;
@@ -4769,6 +4866,7 @@ function runEnd() {
   const d = new Date(seg.t0);
   const run = { id: 'run_' + seg.t0, kind: 'run', date: testMode ? viewDateStr() : dateStr(d), start: d.toISOString(),
                 dur, song: seg.song, bpm: seg.bpm, sig: seg.sig, bars, coach };
+  if (seg.sing) run.sing = true;
   if (coach && sheetFollowOk()) { try { run.full = runCoverage(null) === 'full'; if (loopRange) run.range = [loopRange.a + 1, loopRange.b + 1]; } catch {} }
   if (testMode) run.test = true;
   runs.push(run);
@@ -4878,7 +4976,7 @@ function setSongTarget(song, v) { if (v) songTarget[song] = Math.max(20, Math.mi
 function nudgeTarget(d) { const s = songName(); const rs = runs.filter(r => r.song === s); const cur = songTarget[s] || Math.ceil((Math.max(60, ...rs.map(r => r.bpm)) + 10) / 10) * 10; setSongTarget(s, d ? cur + d : cur); }
 function cleanTempoChart() {
   const song = songName();
-  const all = runs.filter(r => r.coach && r.bpm && (!r.test || testMode));
+  const all = runs.filter(r => r.coach && r.bpm && !r.sing && (!r.test || testMode));
   const rs = all.filter(r => r.song === song).sort((a, b) => a.start < b.start ? -1 : 1);
   const tgt = songTarget[song] || null;
   const day0 = rs.length ? new Date(rs[0].date + 'T12:00:00') : null;
@@ -4916,8 +5014,9 @@ function renderPerf() {
   const box = document.getElementById('perf-body');
   if (!box || currentScreen !== 'play') return;
   const song = songName();
-  const rs = runs.filter(r => r.song === song && r.coach && (!r.test || testMode)).sort((a, b) => a.start < b.start ? -1 : 1);
-  let h = `<h4>${esc(song)}</h4>`;
+  const rsAll = runs.filter(r => r.song === song && r.coach && (!r.test || testMode)).sort((a, b) => a.start < b.start ? -1 : 1);
+  const rs = rsAll.filter(r => !r.sing);
+  let h = `<h4>${esc(song)}</h4>` + singCompare(rsAll);
   // per day: average distance from the beat (ms, weighted by strums heard), pitch % (weighted by checks), top tempo
   const days = new Map();
   rs.forEach(r => {
@@ -4987,17 +5086,36 @@ async function renderPerfTakes(song) {
   let idx = {}; try { idx = await recLoadIndex(); } catch {}
   const local = await recLocalAll();
   const all = Object.assign({}, idx); Object.keys(local).forEach(k => { all[k] = Object.assign({}, local[k].take, { local: true }); });
-  const keys = Object.keys(all).filter(k => all[k].song === song).sort((a, b) => ((all[a].range ? all[a].range[0] : 0) - (all[b].range ? all[b].range[0] : 0)) || (all[b].bpm - all[a].bpm));
+  const keys = Object.keys(all).filter(k => all[k].song === song).sort((a, b) => ((all[a].saved ? 1 : 0) - (all[b].saved ? 1 : 0)) || ((all[a].sing ? 1 : 0) - (all[b].sing ? 1 : 0)) || ((all[a].range ? all[a].range[0] : 0) - (all[b].range ? all[b].range[0] : 0)) || (all[b].bpm - all[a].bpm));
   if (!keys.length) { box.innerHTML = `<div class="label">Best take</div><div class="sheet-status">${keepBest ? 'None kept yet. A full run (or a full Bars range) with the mic on is recorded and kept if it’s your best.' : 'Turn on ● Best at the top to keep your best recording of this song.'}</div>`; return; }
-  box.innerHTML = `<div class="label">Best take${keys.length > 1 ? 's' : ''}</div>` + keys.slice(0, 10).map((k, i) => {
+  box.innerHTML = `<div class="label">Takes</div>` + keys.slice(0, 14).map((k, i) => {
     const t = all[k];
-    return `<div class="rec-row" style="flex-wrap:wrap"><div class="rr-name"><span style="font-size:13px">${t.range ? 'Bars ' + t.range.join('–') : 'Whole song'} · ${t.bpm} BPM</span>
-      <small>${typeof t.ms === 'number' ? t.ms + ' ms' : 'timing ' + t.timing} · pitch ${t.pitch}% · ${new Date(t.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}${t.local ? ' · on this device' : ''}</small></div>
+    return `<div class="rec-row" style="flex-wrap:wrap"><div class="rr-name"><span style="font-size:13px">${t.range ? 'Bars ' + t.range.join('–') : t.partial ? 'Part of the song' : 'Whole song'} · ${t.bpm} BPM${takeTags(t)}</span>
+      <small>${typeof t.ms === 'number' ? t.ms + ' ms' : t.timing != null ? 'timing ' + t.timing : 'timing —'} · pitch ${t.pitch ?? '—'}% · ${new Date(t.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}${t.local ? ' · on this device' : ''}</small></div>
       <button onclick="recPlay('p${i}', '${encodeURIComponent(k)}')">▶</button><button onclick="recShare('${encodeURIComponent(k)}')">Share</button>
       <div id="rec-audio-p${i}" style="width:100%"></div></div>`;
   }).join('');
 }
 function prettyDate(d) { return new Date(d + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); }
+// playing only vs playing and singing, at the tempos where you've done both (the last 30 days)
+function singCompare(rsAll) {
+  const since = dateStr(new Date(Date.now() - 30 * 864e5));
+  const rs = rsAll.filter(r => r.date >= since);
+  const sung = rs.filter(r => r.sing); if (!sung.length) return '';
+  const plainB = new Set(rs.filter(r => !r.sing).map(r => r.bpm)), both = new Set(sung.map(r => r.bpm).filter(b => plainB.has(b)));
+  if (!both.size) return `<div class="pf-sec"><div class="label">Singing vs playing only</div><div class="sheet-status">${sung.length} sung run${sung.length > 1 ? 's' : ''} so far. Play the same tempo once without singing to compare.</div></div>`;
+  const plain = rs.filter(r => !r.sing && both.has(r.bpm));
+  const avg = (a, f, w) => { let s = 0, n = 0; a.forEach(r => { const v = f(r); if (typeof v === 'number') { const k = w ? w(r) : 1; s += v * k; n += k; } }); return n ? Math.round(s / n) : null; };
+  const row = a => ({ ms: avg(a, r => r.coach.absMs, r => r.coach.heard || 1), p: avg(a, r => r.coach.chordPct, r => r.coach.chordN || 1), h: avg(a, r => r.coach.total ? 100 * (r.coach.heard || 0) / r.coach.total : null), n: a.length });
+  const S = row(sung.filter(r => both.has(r.bpm))), P = row(plain);
+  const cell = (v, u) => v === null ? '—' : v + u;
+  const d = (a, b, u, lowGood) => a === null || b === null ? '' : `<small style="color:${(lowGood ? a <= b : a >= b) ? 'var(--green,#4ade80)' : '#e5a55b'}">${a - b > 0 ? '+' : ''}${a - b}${u}</small>`;
+  return `<div class="pf-sec"><div class="label">Singing vs playing only <small style="text-transform:none;letter-spacing:0">· at ${[...both].sort((a, b) => a - b).join(', ')} BPM, last 30 days</small></div>
+    <table class="pf-sing"><tr><th></th><th>Timing</th><th>Pitch</th><th>Heard</th><th>Runs</th></tr>
+    <tr><td>Playing only</td><td>${cell(P.ms, ' ms')}</td><td>${cell(P.p, '%')}</td><td>${cell(P.h, '%')}</td><td>${P.n}</td></tr>
+    <tr class="tag-sing"><td>Singing</td><td>${cell(S.ms, ' ms')} ${d(S.ms, P.ms, '', true)}</td><td>${cell(S.p, '%')} ${d(S.p, P.p, '')}</td><td>${cell(S.h, '%')} ${d(S.h, P.h, '')}</td><td>${S.n}</td></tr></table>
+    <div class="sheet-status">Your voice also reaches the microphone, so pitch and “heard” are rougher guesses while singing. Sung runs don't change the tempo ladder, personal bests or the clean-tempo chart.</div></div>`;
+}
 // three small line charts sharing the days: tempo, timing (ms off, drawn so up = tighter), pitch %
 function dayCharts(dl) {
   const W = 320, L = 8, R = 48, rowH = 56, gap = 16, n = dl.length;
@@ -5082,7 +5200,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-16a';
+const APP_VERSION = '2026-12-24a';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
@@ -5194,6 +5312,7 @@ async function playToggle() {
 }
 function playBegin() {
   hideTapToStart(); hideResult();
+  if (singMode && singVideo && recWanted()) camStart();
   strum.on = true;
   countTotal = countLeft = Math.max(0, playOpts.countIn) * metro.beats;
   // with a Bars range, playing (and the count-in highlight) starts at the range's first bar in reading order
@@ -5231,6 +5350,8 @@ function tapToStartSound() {
 function stopMusic(keepSession) {
   hideTapToStart();
   if (metroRunning) stopMetronome();
+  if (!recorder) camStop();
+  setTimeout(renderBestBtn, 300);
   if (listen.on) toggleListen(false);
   if (!keepSession) endSessionIfMusic();
   renderStrum();
