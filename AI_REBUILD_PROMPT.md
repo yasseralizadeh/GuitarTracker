@@ -988,3 +988,6 @@ const url = `https://raw.githubusercontent.com/${cfg.repo}/main/data/sessions.js
 
 ## 2026-12-24e — Saved takes at the top
 - Take lists (performance panel and Analytics) are ordered by takeOrder: Saved (newest first) → Best with singing → Best playing only, with small group headings in the panel (up to 20 takes). Analytics groups songs by canonSong.
+
+## 2026-12-24f — Takes newest first
+- takeOrder sorts by recording date, newest first (no group headings); the panel shows date and time; tags (singing · video · saved · part) remain. Analytics: songs A–Z, takes newest first within each.

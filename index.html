@@ -3909,7 +3909,8 @@ async function renderRecordings() {
 // saved takes first (newest first), then the best sung takes, then the best playing-only takes
 const takeGroup = t => t.saved ? 0 : t.sing ? 1 : 2;
 const TAKE_GROUPS = ['Saved', 'Best with singing', 'Best playing only'];
-function takeOrder(A, B) { return takeGroup(A) - takeGroup(B) || (A.saved && B.saved ? B.saved - A.saved : 0) || ((A.range ? A.range[0] : 0) - (B.range ? B.range[0] : 0)) || (B.bpm - A.bpm); }
+// newest first, by when the take was recorded
+function takeOrder(A, B) { return (Date.parse(B.date) || 0) - (Date.parse(A.date) || 0) || (B.saved || 0) - (A.saved || 0); }
 function takeTags(t) { return (t.sing ? ' <span class="tag-sing">· singing</span>' : '') + (t.video ? ' <span class="tag-sing">· video</span>' : '') + (t.saved ? ' · saved' : '') + (t.partial ? ' · part' : ''); }
 async function recBlob(key) {
   const local = await recLocalAll();
@@ -5136,9 +5137,9 @@ async function renderPerfTakes(song) {
   if (!keys.length) { box.innerHTML = `<div class="label">Best take</div><div class="sheet-status">${keepBest ? 'None kept yet. A full run (or a full Bars range) with the mic on is recorded and kept if it’s your best.' : 'Turn on ● Best at the top to keep your best recording of this song.'}</div>`; return; }
   let lastG = -1;
   box.innerHTML = `<div class="label">Takes</div>` + keys.slice(0, 20).map((k, i) => {
-    const t = all[k], g = takeGroup(t), head = g !== lastG ? `<div class="take-head">${TAKE_GROUPS[g]}</div>` : ''; lastG = g;
-    return head + `<div class="rec-row" style="flex-wrap:wrap"><div class="rr-name"><span style="font-size:13px">${t.range ? 'Bars ' + t.range.join('–') : t.partial ? 'Part of the song' : 'Whole song'} · ${t.bpm} BPM${takeTags(t)}</span>
-      <small>${typeof t.ms === 'number' ? t.ms + ' ms' : t.timing != null ? 'timing ' + t.timing : 'timing —'} · pitch ${t.pitch ?? '—'}% · ${new Date(t.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}${t.local ? ' · on this device' : ''}</small></div>
+    const t = all[k];
+    return `<div class="rec-row" style="flex-wrap:wrap"><div class="rr-name"><span style="font-size:13px">${t.range ? 'Bars ' + t.range.join('–') : t.partial ? 'Part of the song' : 'Whole song'} · ${t.bpm} BPM${takeTags(t)}</span>
+      <small>${typeof t.ms === 'number' ? t.ms + ' ms' : t.timing != null ? 'timing ' + t.timing : 'timing —'} · pitch ${t.pitch ?? '—'}% · ${new Date(t.date).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}${t.local ? ' · on this device' : ''}</small></div>
       <button onclick="recPlay('p${i}', '${encodeURIComponent(k)}')">▶</button><button onclick="recShare('${encodeURIComponent(k)}')">Share</button>
       <div id="rec-audio-p${i}" style="width:100%"></div></div>`;
   }).join('');
@@ -5247,7 +5248,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-24e';
+const APP_VERSION = '2026-12-24f';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
