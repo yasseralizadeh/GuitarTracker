@@ -7117,6 +7117,7 @@
       "chordN": 10
     },
     "sing": true,
-    "full": false
+    "full": false,
+    "synced": true
   }
 ]
