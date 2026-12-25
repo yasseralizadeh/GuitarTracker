@@ -4809,7 +4809,10 @@ let sheetName = '';
 // Removes invisible direction marks, anything in brackets, and a trailing version number (Western, Persian or Arabic digits,
 // optionally after v / ver / version / نسخه / # / - / _). A name that is only a number is kept as it is.
 function canonSong(name) {
-  let n = String(name || '').replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\s*[(（\[][^)）\]]*[)）\]]\s*/g, ' ').replace(/\s+/g, ' ').trim();
+  const raw = String(name || '').replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '');
+  let n = raw.replace(/\s*[(（\[][^)）\]]*[)）\]]\s*/g, ' ').replace(/\s+/g, ' ').trim();
+  // a version written in brackets means the number before it belongs to the title ("Summer of 69 (2)")
+  if (/[(（\[]/.test(raw)) return n || raw.trim();
   for (let i = 0; i < 2; i++) {
     const m = n.replace(/[\s\-_#.]*(?:v|ver|version|نسخه)?\.?\s*[0-9۰-۹٠-٩]+$/i, '').trim();
     if (m && m !== n) n = m; else break;
@@ -5237,7 +5240,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-24c';
+const APP_VERSION = '2026-12-24d';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];

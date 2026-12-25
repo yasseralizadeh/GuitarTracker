@@ -982,3 +982,6 @@ const url = `https://raw.githubusercontent.com/${cfg.repo}/main/data/sessions.js
 ## 2026-12-24c — Numbered sheet versions are one song
 - canonSong(name): strips direction marks, anything in ( ) / （ ） / [ ], and a trailing version number (0-9, ۰-۹, ٠-٩, optionally after v / ver / version / نسخه / # / - / _), up to twice; a name that is only a number stays. songName() uses it, so "جمعه ۷", "جمعه ۱۱", "جمعه (11)", "Song (29 Nov)" log as one song.
 - canonRuns() on load and after merging runs from GitHub: runs under a version name are renamed to the song name and marked unsynced so the shared log is updated. Takes are matched by canonSong(take.song). Remembered tempo (gp_songtempo) and targets (gp_songtarget) are re-keyed the same way (higher value wins).
+
+## 2026-12-24d — Bracketed version protects a title's own number
+- canonSong: if the name has a bracketed part, only the brackets are removed and a trailing number is kept as part of the title ("Summer of 69 (2)" → "Summer of 69", "1979 (3)" → "1979"). Without brackets a trailing number is still a version ("جمعه ۱۱" → "جمعه").
