@@ -516,6 +516,16 @@
   .acc-line { fill: none; stroke-width: 2; } .acc-line.tm { stroke: #4aa3df; } .acc-line.ch { stroke: #e0a03a; }
   .acc-dot.tm { fill: #4aa3df; } .acc-dot.ch { fill: #e0a03a; }
   .sheet-mark.chordbad { outline: 2px solid #e0457b; }
+  .sheet-mark.v2 { transform: none; background: none !important; box-shadow: none; padding: 0; border-radius: 0; display: block; outline: none; }
+  .sheet-mark.v2 .ul { position: absolute; left: 3%; right: 3%; bottom: 1px; height: 4px; border-radius: 2px; background: #9a9a9a; opacity: .9; }
+  .sheet-mark.v2.good .ul { background: #5fbf6f; } .sheet-mark.v2.early .ul { background: #e05555; } .sheet-mark.v2.late .ul { background: #5a9be0; }
+  .sheet-mark.v2.chordbad .ul { box-shadow: 0 0 0 2px #e0457b; }
+  .sheet-mark.v2 .bd { position: absolute; top: 46%; transform: translateY(-50%); right: 3px; display: flex; align-items: center; gap: 4px; padding: 1px 5px; border-radius: 8px;
+    background: rgba(24,24,24,0.62); color: #fff; font-size: 10px; line-height: 14px; transition: opacity .2s; }
+  .sheet-mark.v2.rtl .bd { right: auto; left: 3px; }
+  .sheet-mark.v2 .bd .tn { height: 11px; } .sheet-mark.v2 .bd .tn i { height: 6px; width: 3px; }
+  .sheet-mark.v2.early .bd .te, .sheet-mark.v2.good .bd .tg, .sheet-mark.v2.late .bd .tl { height: 11px; }
+  body.is-playing .sheet-mark.v2 .bd { opacity: 0; }
   .pl-result { display: none; margin: 4px auto 0; max-width: 520px; background: rgba(20,20,20,0.88); border: 1px solid var(--border2); border-radius: 10px; padding: 6px 22px 7px; font-size: 11px; color: var(--muted2); text-align: center; position: relative; pointer-events: auto; }
   .pl-result.show { display: block; }
   .pl-result .r-best { margin: 2px 0; color: var(--muted2); } .pl-result .r-best b { color: var(--text); font-family: var(--font-mono); }
@@ -2065,7 +2075,7 @@ function toggleMetronome(listenMode) {
 function startMetronome() {
   if (metroRunning) return;
   const ctx = getAudio();           // must run inside a user gesture the first time
-  metroRunning = true;
+  metroRunning = true; document.body.classList.add('is-playing');
   metroBeatIdx = 0; songEndAt = null;
   if (loopRange && sheetFollowOk() && (sheetStartBar < loopRange.a || sheetStartBar > loopRange.b)) sheetStartBar = loopRange.a;
   strumStep = (strum.on && sheetFollowOk()) ? stepOf(sheetStartBar) * strum.cells.length : 0;
@@ -2085,7 +2095,7 @@ function stopMetronome() {
   runEnd();
   clearInterval(metroTimer);
   metroTimer = null;
-  metroRunning = false;
+  metroRunning = false; document.body.classList.remove('is-playing');
   document.querySelectorAll('.metro-dot.on, .s-cell.now').forEach(d => d.classList.remove('on', 'now'));
   document.querySelectorAll('#strum-chordstrip .wpill.active, .sheet-hl').forEach(d => d.classList.contains('sheet-hl') ? d.remove() : d.classList.remove('active'));
   sheetStartBar = loopRange && sheetFollowOk() ? loopRange.a : 0;
@@ -4423,9 +4433,12 @@ function renderBarMark(b) {
       const st = cls.replace(' far', '');
       mk.className = 'sheet-mark tuner ' + st + (strum.rtl ? ' rtl' : '') + (chordBad ? ' chordbad' : '');
       const num = st === 'miss' ? '—' : st === 'good' ? Math.abs(m) : (m < 0 ? '−' : '+') + Math.abs(m);
-      mk.innerHTML = `<span class="tn"><i class="te"></i><i class="tg"></i><i class="tl"></i></span><b>${num}</b><small>ms</small>`;
+      // a coloured line along the bottom of the bar (all you see while playing, so the lyrics stay readable),
+      // and the ms badge at the bar's end corner by the barline (shown once you stop)
+      mk.classList.add('v2');
+      mk.innerHTML = `<span class="ul"></span><span class="bd"><span class="tn"><i class="te"></i><i class="tg"></i><i class="tl"></i></span><b>${num}</b><small>ms</small></span>`;
       mk.title = barLabel(b) + (chordBad ? ` · sounded like ${heard ? heard[0] : 'another chord'}` : '');
-      mk.style.cssText = `left:${(sb.x0 + sb.x1) / 2 * 100}%;top:${sb.y1 * 100}%`;
+      mk.style.cssText = `left:${sb.x0 * 100}%;width:${(sb.x1 - sb.x0) * 100}%;top:${sb.y0 * 100}%;height:${(sb.y1 - sb.y0) * 100}%`;
     }
   }
 }
@@ -5200,7 +5213,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-24a';
+const APP_VERSION = '2026-12-24b';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
