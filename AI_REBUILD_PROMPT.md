@@ -995,3 +995,8 @@ const url = `https://raw.githubusercontent.com/${cfg.repo}/main/data/sessions.js
 ## 2026-12-24g — Melody (tab-only) lines in the middle of a page
 - findTabOnlyBars: when the sheet's rows are known (text-mode systems from the stroke strip), a staff is "claimed" by a chord row only if it lies inside that row's system; a staff outside every row is always its own melody bars. The older rule (staff within ~6 chord-name heights under a chord row = that row's tab) is used only when no systems are known. Before, a melody line right under a lyric row was swallowed and never played.
 - Tested by inserting a copy of the top melody line between two rows of the Jome page: found as 4 tab bars in reading order with their notes.
+
+## 2026-12-25a/b — Video takes: upload fix, repair, playback
+- Bug: blobToB64 split the data URL at the first comma, but video MIME types contain one ("video/mp4;codecs=avc1,opus"), so every video take was uploaded as ~9 bytes and the good local copy was then removed. Now it takes what follows ";base64,".
+- recRepairVideos() (6 s after start, once per last take): finds tiny files on the recordings branch; if one is the last sung take still kept on this device (recLast), it is queued again (take.repair) and uploaded. Saved and repair takes skip the "another device kept a better one" check.
+- recMimeVideo: Safari records MP4, other browsers WebM. Video player: if the length is unknown it seeks to the end once and falls back to playing from 0 after 1.5 s. Take rows show the take's length (m:ss).

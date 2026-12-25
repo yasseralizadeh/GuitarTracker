@@ -3696,10 +3696,13 @@ function toggleKeepBest() {
   } else showToast('Keep best off');
   renderBestBtn();
 }
+// Safari (iPhone, iPad, Mac) records MP4, which plays and shares everywhere; Chrome and others record WebM, because
+// Chrome's MP4 recordings have no index and its own player can stall on them
 function recMimeVideo() {
   if (typeof MediaRecorder === 'undefined') return null;
-  for (const m of ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'])
-    if (MediaRecorder.isTypeSupported(m)) return m;
+  const safari = /Safari/.test(navigator.userAgent) && !/Chrome|Chromium|CriOS|Edg|Firefox|FxiOS|Android/.test(navigator.userAgent);
+  const mp4 = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4'], webm = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+  for (const m of safari ? mp4.concat(webm) : webm.concat(mp4)) if (MediaRecorder.isTypeSupported(m)) return m;
   return '';
 }
 function recMime() {
@@ -3834,12 +3837,35 @@ async function recConsider(take, blob) {
   recUploadPending().catch(() => {});
   if (currentScreen === 'analytics') renderRecordings();
 }
-const blobToB64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
+// the data URL looks like "data:video/mp4;codecs=avc1,opus;base64,AAAA…": the file's type can itself contain a comma,
+// so take what follows "base64," (splitting at the first comma uploaded a few bytes of the type instead of the video)
+const blobToB64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => { const u = String(r.result), i = u.indexOf(';base64,'); res(i >= 0 ? u.slice(i + 8) : u.slice(u.indexOf(',') + 1)); }; r.onerror = rej; r.readAsDataURL(blob); });
 async function gh(path, opts = {}) {
   const r = await fetch(`https://api.github.com/repos/${ghRepo()}/${path}`, Object.assign({ cache: 'no-store' }, opts, { headers: ghHeaders(!!opts.body) }));
   if (!r.ok && r.status !== 404 && r.status !== 422) throw Object.assign(new Error('GitHub ' + r.status), { status: r.status });
   return r;
 }
+// one-time repair: video takes uploaded before 2026-12-25b arrived on GitHub as a few bytes. If the last sung take
+// kept on this device is one of them, put it back in the upload queue so the real file is uploaded again.
+async function recRepairVideos() {
+  if (!cfg.token || !lastTake || !lastTake.blob || lastTake.blob.size < 2048 || localStorage.getItem('gp_recrepair') === lastTake.take.date) return;
+  try {
+    const ref = await gh(`git/ref/heads/${GH_REC_BRANCH}`); if (!ref.ok) return;
+    const commit = await (await gh(`git/commits/${(await ref.json()).object.sha}`)).json();
+    const tree = await (await gh(`git/trees/${commit.tree.sha}?recursive=1`)).json();
+    const tiny = new Set((tree.tree || []).filter(e => e.type === 'blob' && e.size < 1024 && !/index\.json$/.test(e.path)).map(e => e.path));
+    if (!tiny.size) { localStorage.setItem('gp_recrepair', lastTake.take.date); return; }
+    const idx = await recLoadIndex(true), local = await recLocalAll();
+    let n = 0;
+    for (const k of Object.keys(idx)) {
+      const t = idx[k];
+      if (tiny.has(t.file) && t.date === lastTake.take.date) { const tk = Object.assign({}, t, { repair: true }); delete tk.file; delete tk.sha; delete tk.size; local[k] = { take: tk, blob: lastTake.blob }; n++; }
+    }
+    localStorage.setItem('gp_recrepair', lastTake.take.date);
+    if (n) { await idbSet('recLocal', local); showToast('Re-uploading your video take (the first upload was broken)…'); await recUploadPending(); }
+  } catch (e) { console.warn('repair', e); }
+}
+setTimeout(() => { recRepairVideos(); }, 6000);
 let recUploading = false;
 async function recUploadPending() {
   if (recUploading || !cfg.token) { renderRecStatus(); return; }
@@ -3860,7 +3886,8 @@ async function recUploadPending() {
     let changed = false;
     for (const key of keys) {
       const { take, blob } = local[key];
-      if (!recBetter(take, idx[key]) && idx[key]) { delete local[key]; continue; }      // another device kept a better one
+      if (!take.saved && !take.repair && !recBetter(take, idx[key]) && idx[key]) { delete local[key]; continue; }      // another device kept a better one
+      delete take.repair;
       const ext = /^video/.test(take.mime) ? (/mp4/.test(take.mime) ? 'mp4' : 'webm') : /mp4/.test(take.mime) ? 'm4a' : 'webm';
       const file = `recordings/${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}.${ext}`;
       const b = await (await gh('git/blobs', { method: 'POST', body: JSON.stringify({ content: await blobToB64(blob), encoding: 'base64' }) })).json();
@@ -3911,7 +3938,7 @@ const takeGroup = t => t.saved ? 0 : t.sing ? 1 : 2;
 const TAKE_GROUPS = ['Saved', 'Best with singing', 'Best playing only'];
 // newest first, by when the take was recorded
 function takeOrder(A, B) { return (Date.parse(B.date) || 0) - (Date.parse(A.date) || 0) || (B.saved || 0) - (A.saved || 0); }
-function takeTags(t) { return (t.sing ? ' <span class="tag-sing">· singing</span>' : '') + (t.video ? ' <span class="tag-sing">· video</span>' : '') + (t.saved ? ' · saved' : '') + (t.partial ? ' · part' : ''); }
+function takeTags(t) { return (t.dur ? ` · ${Math.floor(t.dur / 60)}:${String(t.dur % 60).padStart(2, '0')}` : '') + (t.sing ? ' <span class="tag-sing">· singing</span>' : '') + (t.video ? ' <span class="tag-sing">· video</span>' : '') + (t.saved ? ' · saved' : '') + (t.partial ? ' · part' : ''); }
 async function recBlob(key) {
   const local = await recLocalAll();
   if (local[key]) return local[key].blob;
@@ -3954,7 +3981,14 @@ async function recPlay(i, k) {
     if (isV) { a.playsInline = true; a.setAttribute('playsinline', ''); a.style.borderRadius = '10px'; a.style.maxHeight = '50vh'; a.style.background = '#000'; }
     a.src = URL.createObjectURL(b); box.appendChild(a);
     // recorded WebM video has no length either: seek to the end once so the player learns it, then start from 0
-    if (isV) a.addEventListener('loadedmetadata', () => { if (a.duration === Infinity) { a.currentTime = 1e7; a.addEventListener('timeupdate', function f() { a.removeEventListener('timeupdate', f); a.currentTime = 0; a.play().catch(() => {}); }); } else a.play().catch(() => {}); });
+    if (isV) a.addEventListener('loadedmetadata', () => {
+      if (a.duration !== Infinity && !isNaN(a.duration)) { a.play().catch(() => {}); return; }
+      // seek far ahead once so the player finds the end; if it can't within a moment, just play from the start
+      let done = false;
+      const go = () => { if (done) return; done = true; a.removeEventListener('timeupdate', go); try { a.currentTime = 0; } catch {} a.play().catch(() => {}); };
+      a.addEventListener('timeupdate', go); setTimeout(go, 1500);
+      try { a.currentTime = 1e7; } catch { go(); }
+    });
     else a.play().catch(() => {});
   }
   catch { box.innerHTML = '<div class="sheet-status">Couldn’t load this take.</div>'; }
@@ -5248,7 +5282,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-24g';
+const APP_VERSION = '2026-12-25b';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
