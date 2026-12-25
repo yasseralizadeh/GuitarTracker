@@ -985,3 +985,6 @@ const url = `https://raw.githubusercontent.com/${cfg.repo}/main/data/sessions.js
 
 ## 2026-12-24d — Bracketed version protects a title's own number
 - canonSong: if the name has a bracketed part, only the brackets are removed and a trailing number is kept as part of the title ("Summer of 69 (2)" → "Summer of 69", "1979 (3)" → "1979"). Without brackets a trailing number is still a version ("جمعه ۱۱" → "جمعه").
+
+## 2026-12-24e — Saved takes at the top
+- Take lists (performance panel and Analytics) are ordered by takeOrder: Saved (newest first) → Best with singing → Best playing only, with small group headings in the panel (up to 20 takes). Analytics groups songs by canonSong.

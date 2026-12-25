@@ -549,6 +549,8 @@
   .cam-btn { padding: 0 10px; }
   .save-btn { color: var(--bg); background: #c9a0ff; border-color: #c9a0ff; }
   .tag-sing { color: #c9a0ff; }
+  .take-head { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted2); margin: 12px 0 2px; }
+  .take-head:first-of-type { margin-top: 4px; }
   .pf-sing { width: 100%; font-size: 12px; font-family: var(--font-mono); border-collapse: collapse; margin: 4px 0 6px; }
   .pf-sing th { font-weight: 400; color: var(--muted2); text-align: right; padding: 3px 4px; font-size: 11px; }
   .pf-sing td { text-align: right; padding: 4px; border-top: 1px solid var(--border); }
@@ -3894,7 +3896,7 @@ async function renderRecordings() {
   const local = await recLocalAll();
   const all = Object.assign({}, idx);
   Object.keys(local).forEach(k => { all[k] = Object.assign({}, local[k].take, { local: true }); });
-  const keys = Object.keys(all).sort((a, b) => { const A = all[a], B = all[b]; return A.song !== B.song ? A.song.localeCompare(B.song) : ((A.saved ? 1 : 0) - (B.saved ? 1 : 0)) || ((A.sing ? 1 : 0) - (B.sing ? 1 : 0)) || ((A.range ? A.range[0] : 0) - (B.range ? B.range[0] : 0)) || (B.bpm - A.bpm); });
+  const keys = Object.keys(all).sort((a, b) => { const A = all[a], B = all[b]; const sa = canonSong(A.song), sb = canonSong(B.song); return sa !== sb ? sa.localeCompare(sb) : takeOrder(A, B); });
   if (!keys.length) { box.innerHTML = '<div class="sheet-status">No takes yet.</div>'; return; }
   box.innerHTML = keys.map((k, i) => {
     const t = all[k];
@@ -3904,6 +3906,10 @@ async function renderRecordings() {
       <div id="rec-audio-${i}" style="width:100%"></div></div>`;
   }).join('');
 }
+// saved takes first (newest first), then the best sung takes, then the best playing-only takes
+const takeGroup = t => t.saved ? 0 : t.sing ? 1 : 2;
+const TAKE_GROUPS = ['Saved', 'Best with singing', 'Best playing only'];
+function takeOrder(A, B) { return takeGroup(A) - takeGroup(B) || (A.saved && B.saved ? B.saved - A.saved : 0) || ((A.range ? A.range[0] : 0) - (B.range ? B.range[0] : 0)) || (B.bpm - A.bpm); }
 function takeTags(t) { return (t.sing ? ' <span class="tag-sing">· singing</span>' : '') + (t.video ? ' <span class="tag-sing">· video</span>' : '') + (t.saved ? ' · saved' : '') + (t.partial ? ' · part' : ''); }
 async function recBlob(key) {
   const local = await recLocalAll();
@@ -5126,11 +5132,12 @@ async function renderPerfTakes(song) {
   let idx = {}; try { idx = await recLoadIndex(); } catch {}
   const local = await recLocalAll();
   const all = Object.assign({}, idx); Object.keys(local).forEach(k => { all[k] = Object.assign({}, local[k].take, { local: true }); });
-  const keys = Object.keys(all).filter(k => canonSong(all[k].song) === song).sort((a, b) => ((all[a].saved ? 1 : 0) - (all[b].saved ? 1 : 0)) || ((all[a].sing ? 1 : 0) - (all[b].sing ? 1 : 0)) || ((all[a].range ? all[a].range[0] : 0) - (all[b].range ? all[b].range[0] : 0)) || (all[b].bpm - all[a].bpm));
+  const keys = Object.keys(all).filter(k => canonSong(all[k].song) === song).sort((a, b) => takeOrder(all[a], all[b]));
   if (!keys.length) { box.innerHTML = `<div class="label">Best take</div><div class="sheet-status">${keepBest ? 'None kept yet. A full run (or a full Bars range) with the mic on is recorded and kept if it’s your best.' : 'Turn on ● Best at the top to keep your best recording of this song.'}</div>`; return; }
-  box.innerHTML = `<div class="label">Takes</div>` + keys.slice(0, 14).map((k, i) => {
-    const t = all[k];
-    return `<div class="rec-row" style="flex-wrap:wrap"><div class="rr-name"><span style="font-size:13px">${t.range ? 'Bars ' + t.range.join('–') : t.partial ? 'Part of the song' : 'Whole song'} · ${t.bpm} BPM${takeTags(t)}</span>
+  let lastG = -1;
+  box.innerHTML = `<div class="label">Takes</div>` + keys.slice(0, 20).map((k, i) => {
+    const t = all[k], g = takeGroup(t), head = g !== lastG ? `<div class="take-head">${TAKE_GROUPS[g]}</div>` : ''; lastG = g;
+    return head + `<div class="rec-row" style="flex-wrap:wrap"><div class="rr-name"><span style="font-size:13px">${t.range ? 'Bars ' + t.range.join('–') : t.partial ? 'Part of the song' : 'Whole song'} · ${t.bpm} BPM${takeTags(t)}</span>
       <small>${typeof t.ms === 'number' ? t.ms + ' ms' : t.timing != null ? 'timing ' + t.timing : 'timing —'} · pitch ${t.pitch ?? '—'}% · ${new Date(t.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}${t.local ? ' · on this device' : ''}</small></div>
       <button onclick="recPlay('p${i}', '${encodeURIComponent(k)}')">▶</button><button onclick="recShare('${encodeURIComponent(k)}')">Share</button>
       <div id="rec-audio-p${i}" style="width:100%"></div></div>`;
@@ -5240,7 +5247,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-24d';
+const APP_VERSION = '2026-12-24e';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
