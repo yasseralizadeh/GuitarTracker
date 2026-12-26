@@ -1000,3 +1000,9 @@ const url = `https://raw.githubusercontent.com/${cfg.repo}/main/data/sessions.js
 - Bug: blobToB64 split the data URL at the first comma, but video MIME types contain one ("video/mp4;codecs=avc1,opus"), so every video take was uploaded as ~9 bytes and the good local copy was then removed. Now it takes what follows ";base64,".
 - recRepairVideos() (6 s after start, once per last take): finds tiny files on the recordings branch; if one is the last sung take still kept on this device (recLast), it is queued again (take.repair) and uploaded. Saved and repair takes skip the "another device kept a better one" check.
 - recMimeVideo: Safari records MP4, other browsers WebM. Video player: if the length is unknown it seeks to the end once and falls back to playing from 0 after 1.5 s. Take rows show the take's length (m:ss).
+
+## 2026-12-25c — New sheets start clean; printed time signature; × muted strum
+- Bug: when the pattern box wasn't found (no shaded strip, e.g. a bordered box "× ↓ ↑ ↓"), the previous song's time signature, pattern and step count stayed, and the bars were even read with the old step count.
+- sigFromText(T): joins page-1 text on each line (top 40%), Persian/Arabic digits → Western, finds n/d (d ∈ 2,4,8,16; a date like 12/24/26 is ignored). analyzeSheet: nCells = strip.n, else stepsForSig(printed sig) (eighths: 2 per beat in n/4, 1 per beat in n/8), never the old pattern length; returns sigT.
+- applySheetAnalysis resets strumStep, sheetStartBar, byLen and the Bars range; with no strip it sets the printed signature and takes the first bar's strokes as the pattern; with a strip, a printed signature that fits the strip wins.
+- × (also ✕ ✖ ⨯) = k 'X', a muted strum: chuckSound (60 ms band-passed noise + a short low thump) through the guitar bus; shown as ×; Metronome tap cycle ↓ ↑ ⇅ × ·; Song brush "× Muted"; arrow bars include ×.

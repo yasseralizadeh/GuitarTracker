@@ -1130,7 +1130,7 @@
       <div class="mp-make">
         <div class="mp-step"><b>1</b><div>Start from an empty bar, or tap any pattern below to start from it.
           <div style="margin-top:6px"><button class="export-btn" onclick="mpNew()">+ New empty pattern</button></div></div></div>
-        <div class="mp-step"><b>2</b><div>Tap each step in the lane <span class="mp-where"></span>. Every tap changes it: <span class="mp-cyc">↓ → ↑ → ⇅ → ·</span> (⇅ = quick down-up in one step, · = rest).
+        <div class="mp-step"><b>2</b><div>Tap each step in the lane <span class="mp-where"></span>. Every tap changes it: <span class="mp-cyc">↓ → ↑ → ⇅ → × → ·</span> (⇅ = quick down-up in one step, × = muted strum, · = rest).
           <div class="mp-tools" style="margin-top:6px">
             <span class="input-label" style="margin:0">Length</span>
             <div class="sig-pick" style="margin:0"><button class="sig-step" onclick="mpCells(-1)" aria-label="One step fewer">&minus;</button><span class="mp-n" id="mp-n"></span><button class="sig-step" onclick="mpCells(1)" aria-label="One step more">+</button></div>
@@ -2185,7 +2185,7 @@ function strumParse(pat) {
     if (/^[pima]$/.test(t)) { f = t; t = '-'; }                    // a finger with no stroke mark
     else if (t.length > 1 && /[pima]$/.test(t)) { f = t.slice(-1); t = t.slice(0, -1); }
     const k = t.toUpperCase();
-    const isS = k === 'D' || k === 'U' || k === 'DU' || k === 'UD';
+    const isS = k === 'D' || k === 'U' || k === 'DU' || k === 'UD' || k === 'X';
     const c = { k: isS ? k : '-', a: a && (isS || !!f) };
     if (f) c.f = f;
     return c;
@@ -2295,7 +2295,7 @@ function setMpChords(v) { mpat.chords = String(v).trim().replace(/\s+/g, ' ') ||
 function mpBrush(k) { mpat.brush = k; mpSave(); renderMp(); }
 function mpPaint(i) {
   const c = mpat.cells[i], b = mpat.brush; if (!c) return;
-  if (b === 'C' || !b) { if (c.f) { delete c.f; c.k = 'D'; } else c.k = c.k === 'D' ? 'U' : c.k === 'U' ? 'DU' : c.k === 'DU' ? '-' : 'D'; if (c.k === '-') c.a = false; }
+  if (b === 'C' || !b) { if (c.f) { delete c.f; c.k = 'D'; } else c.k = c.k === 'D' ? 'U' : c.k === 'U' ? 'DU' : c.k === 'DU' ? 'X' : c.k === 'X' ? '-' : 'D'; if (c.k === '-') c.a = false; }
   else if (b === 'B') { if (c.k === '-' && !c.f) return showToast('Accent only applies to a stroke or finger'); c.a = !c.a; }
   else if (/^[pima]$/.test(b)) { c.f = c.f === b ? undefined : b; if (!c.f) delete c.f; c.k = '-'; }
   else { c.k = b; delete c.f; if (b === '-') c.a = false; }
@@ -2333,7 +2333,7 @@ function mpToSong() {
   showToast('Pattern copied to the Play screen’s strum pattern');
 }
 function mpFromSong() { const src = mpatSwap ? mpatSwap.cells : strum.cells; mpat.cells.splice(0, mpat.cells.length, ...strumParse(strumString(src))); mpat.lib = ''; mpSave(); renderMp(); }
-const MP_GLYPH = { D: '↓', U: '↑', DU: '⇅', UD: '⇵', '-': '·' };
+const MP_GLYPH = { D: '↓', U: '↑', DU: '⇅', UD: '⇵', X: '×', '-': '·' };
 function renderMp() {
   const lane = document.getElementById('mp-lane'); if (!lane) return;
   document.getElementById('mp-on').checked = mpat.on;
@@ -2347,7 +2347,7 @@ function renderMp() {
   }).join('');
   const wh = document.querySelector('.mp-where'); if (wh) wh.textContent = window.innerWidth >= 980 ? 'on the left, under the tempo' : 'at the top, under the tempo';
   lane.classList.toggle('editing', !metroRunning);
-  document.getElementById('mp-brush').innerHTML = [['C', 'Tap to change ↓↑⇅·'], ['B', 'Accent'], ['p', 'p'], ['i', 'i'], ['m', 'm'], ['a', 'a']].map(([k, l]) =>
+  document.getElementById('mp-brush').innerHTML = [['C', 'Tap to change ↓↑⇅×·'], ['B', 'Accent'], ['p', 'p'], ['i', 'i'], ['m', 'm'], ['a', 'a']].map(([k, l]) =>
     `<button class="wpill ${mpat.brush === k ? 'active' : ''}" onclick="mpBrush('${k}')">${l}</button>`).join('');
   const sw = stepWords(per, metro.beats, metro.denom);
   document.getElementById('mp-n').textContent = sw.n;
@@ -2575,7 +2575,24 @@ function getElectricBus(ctx) {
 }
 let strumVoices = [];          // strings still ringing; a new strum damps them like a real hand would
 
+// × on a sheet: a muted strum (chuck) — the strings slapped dead with the strumming hand: a short, dull percussive hit
+function chuckSound(t, accent) {
+  const ctx = audioCtx, len = Math.floor(ctx.sampleRate * 0.06);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.012));
+  const src = ctx.createBufferSource(); src.buffer = buf;
+  const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1400; bp.Q.value = 0.9;
+  const lo = ctx.createBiquadFilter(); lo.type = 'lowpass'; lo.frequency.value = 3500;
+  const g = ctx.createGain(); g.gain.value = (metro.volume / 100) * (accent ? 1.1 : 0.8);
+  src.connect(bp); bp.connect(lo); lo.connect(g); g.connect(getGuitarBus(ctx).input);
+  // a little low thump of the hand on the strings
+  const o = ctx.createOscillator(), og = ctx.createGain(); o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(70, t + 0.05);
+  og.gain.setValueAtTime(0.0001, t); og.gain.exponentialRampToValueAtTime((metro.volume / 100) * 0.35, t + 0.004); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+  o.connect(og); og.connect(getGuitarBus(ctx).input); o.start(t); o.stop(t + 0.08);
+  src.start(t);
+}
 function strumSound(t, dir, accent, chord) {
+  if (dir === 'X') return chuckSound(t, accent);
   const ctx = audioCtx;
   const down = dir === 'D';
   const amp = (metro.volume / 100) * (accent ? 1 : 0.6) * (down ? 1 : 0.72);
@@ -2689,6 +2706,7 @@ function strumStepSeconds() { return (60 / metro.bpm) * (metro.beats / strum.cel
 
 // ── drawing ──
 function strumSvg(k) {
+  if (k === 'X') return '<svg viewBox="0 0 24 34"><path class="arr" d="M6 11 L18 23 M18 11 L6 23"/></svg>';
   if (k === 'DU' || k === 'UD') return '<svg viewBox="0 0 24 34"><path class="arr" d="M7 4 V30 M2 23 L7 30 L12 23 M17 30 V4 M12 11 L17 4 L22 11"/></svg>';
   if (k === 'D') return '<svg viewBox="0 0 24 34"><path class="arr" d="M12 4 V30 M5 22 L12 30 L19 22"/></svg>';
   if (k === 'U') return '<svg viewBox="0 0 24 34"><path class="arr" d="M12 30 V4 M5 12 L12 4 L19 12"/></svg>';
@@ -2763,7 +2781,7 @@ function renderStrum() {
   hint.textContent = `${n}/${metro.denom}: ${sw.n} per bar, ` + (even ? sw.per + '.' : `so the beat click only lands on some steps.`) +
     ' Bold arrows are accents.';
 
-  document.getElementById('strum-brush').innerHTML = [['D', '↓ Down'], ['U', '↑ Up'], ['DU', '⇅ Down-up'], ['-', '· Rest'], ['B', 'Bold']].map(([k, l]) =>
+  document.getElementById('strum-brush').innerHTML = [['D', '↓ Down'], ['U', '↑ Up'], ['DU', '⇅ Down-up'], ['X', '× Muted'], ['-', '· Rest'], ['B', 'Bold']].map(([k, l]) =>
     `<button class="wpill ${strum.brush === k ? 'active' : ''}" onclick="setStrumBrush('${k}')">${l}</button>`).join('');
   document.getElementById('strum-presets').innerHTML = STRUM_PRESETS.map((p, i) =>
     `<button class="wpill ${strumString(strum.cells) === strumString(strumParse(p.pat)) ? 'active' : ''}" onclick="applyStrumPreset(${i})">${p.name}</button>`).join('');
@@ -3122,9 +3140,10 @@ async function blobToImage(src) {
 
 async function applySheetAnalysis(blobs) {
   const status = document.getElementById('sheet-status');
-  const { bars, strip } = await analyzeSheet(blobs, m => { status.textContent = m; }, sheetTexts);
+  const { bars, strip, sigT } = await analyzeSheet(blobs, m => { status.textContent = m; }, sheetTexts);
   sheetBars = bars;
-  sheetStartBar = 0; strumStep = 0;
+  // a new sheet starts from its own settings, nothing left over from the previous song
+  sheetStartBar = 0; strumStep = 0; strum.byLen = {}; loopRange = null; loopPick = null;
   const parts = [];
   if (bars.length) {
     strum.chords = bars.map(b => b.chord).join(' ');
@@ -3133,9 +3152,19 @@ async function applySheetAnalysis(blobs) {
     setTimeout(() => { loopRange = null; loopPick = null; renderLoop(); }, 0);
     parts.push(`${bars.length} bars`);
   } else parts.push('no chord names found');
+  if (!strip && sigT) {
+    // no pattern box found: the printed time signature sets the bar, and the first bar's strokes are the pattern
+    setSignature(sigT[0], sigT[1], true);
+    const n = Math.min(STRUM_MAX_CELLS, stepsForSig(sigT));
+    const first = bars.find(b => b.cells && strumParse(b.cells).length === n && !b.tabOnly);
+    strum.cells = first ? strumParse(first.cells).map(c => ({ k: c.k, a: c.a, f: c.f })).map(c => { if (!c.f) delete c.f; return c; }) : Array.from({ length: n }, (_, i) => ({ k: i % 2 ? 'U' : 'D', a: i === 0 }));
+    document.getElementById('sheet-sig').value = sigT.join('/');
+    parts.push(sigT.join('/') + ' (from the sheet)');
+  }
   if (strip) {
-    // beats shaded every 3rd cell = compound time (6/8, 9/8, 12/8): one cell per eighth note
-    const sig = strip.k === 3 ? [strip.n, 8] : strip.n % 2 === 0 ? [strip.n / 2, 4] : [strip.n, 8];
+    // beats shaded every 3rd cell = compound time (6/8, 9/8, 12/8): one cell per eighth note; a printed time signature wins
+    const sig = sigT && strip.n % sigT[0] === 0 ? sigT
+      : strip.k === 3 ? [strip.n, 8] : strip.n % 2 === 0 ? [strip.n / 2, 4] : [strip.n, 8];
     if (sig[0] <= METRO_MAX_BEATS) setSignature(sig[0], sig[1], true);
     strum.cells = strum.rtl ? strip.cells.slice().reverse() : strip.cells;
     strum.byLen = {};
@@ -3149,7 +3178,7 @@ async function applySheetAnalysis(blobs) {
     });
     document.getElementById('sheet-cells').value = strip.n;
     document.getElementById('sheet-sig').value = sig.join('/');
-    parts.push('strum ' + strum.cells.map(c => ({ D: '↓', U: '↑', DU: '⇅', UD: '⇵', '-': '·' })[c.k] + (c.f || '') + (c.a ? '!' : '')).join(' '));
+    parts.push('strum ' + strum.cells.map(c => ({ D: '↓', U: '↑', DU: '⇅', UD: '⇵', X: '×', '-': '·' })[c.k] + (c.f || '') + (c.a ? '!' : '')).join(' '));
     const reps = rowsOfBars(bars).filter(r => r.bars[0].rep > 1).length;
     if (reps) parts.push(`${reps} line${reps > 1 ? 's' : ''} repeated (×)`);
     parts.push(sig.join('/'));
@@ -3526,10 +3555,28 @@ function findBars(id, labels, page, rtl, prevChord) {
   return bars;
 }
 
+// The time signature printed on the sheet ("ریتم 2/4", "6/8"): characters on one line joined, Persian digits read as
+// Western, a date like 12/24/26 ignored; the first one in the top 40% of the first page wins
+function sigFromText(T) {
+  if (!T || !T.length) return null;
+  const fa = c => c.replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+  const items = T.filter(t => t.y < 0.4).slice().sort((a, b) => a.y - b.y || a.x - b.x);
+  const lines = [];
+  items.forEach(t => { const L = lines.find(l => Math.abs(l.y - t.y) < Math.max(0.006, (t.sz || 0.01) * 0.5)); if (L) L.items.push(t); else lines.push({ y: t.y, items: [t] }); });
+  for (const L of lines) {
+    const str = fa(L.items.sort((a, b) => a.x - b.x).map(t => t.s).join(''));
+    const m = /(?<![\d\/])(\d{1,2})\s*\/\s*(\d{1,2})(?![\d\/])/.exec(str);
+    if (m) { const n = +m[1], d = +m[2]; if (n >= 1 && n <= METRO_MAX_BEATS && [2, 4, 8, 16].includes(d)) return [n, d]; }
+  }
+  return null;
+}
+// steps per bar when the sheet has no readable pattern box: eighth notes (2 per beat in n/4, 1 per beat in n/8)
+const stepsForSig = sg => sg[1] >= 8 ? sg[0] : sg[0] * (8 / sg[1]);
 async function analyzeSheet(blobs, status, texts) {
   await buildChordTemplates();
   const bars = [];
   let strip = null;
+  const sigT = sigFromText(texts && texts[0]);
   for (let p = 0; p < blobs.length; p++) {
     status(`Reading chords on page ${p + 1} of ${blobs.length}…`);
     await new Promise(r => setTimeout(r, 0));
@@ -3557,7 +3604,8 @@ async function analyzeSheet(blobs, status, texts) {
       }
     }
     const pb = findBars(id, findChordLabels(id), p, strum.rtl, bars.length ? bars[bars.length - 1].chord : null);
-    const nCells = strip ? strip.n : strum.cells.length;
+    // never the previous song's pattern length: the sheet's own strip, else its printed time signature
+    const nCells = strip ? strip.n : sigT ? Math.min(STRUM_MAX_CELLS, stepsForSig(sigT)) : strum.cells.length;
     const T = texts && texts[p];
     let systems = null;
     if (textModeFor(T)) { try { systems = readBarsFromText(id, pb, T, nCells, strum.rtl); } catch (e) { console.warn('text bars', e); pb.forEach(b => delete b._done); } }
@@ -3571,7 +3619,7 @@ async function analyzeSheet(blobs, status, texts) {
     try { markRepeats(id, all, T, p); } catch (e) { console.warn('repeats', e); }
     bars.push(...all);
   }
-  return { bars, strip };
+  return { bars, strip, sigT };
 }
 
 // ── follow-along on the sheet ──
@@ -5282,7 +5330,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-25b';
+const APP_VERSION = '2026-12-25c';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
@@ -5662,7 +5710,7 @@ function readBarDetails(id, pageBars, n, rtl) {
 
 // ── reading bars from the PDF's text layer (sheets made by the chord-sheet tool) ──
 // Each bar's whole system (strokes, finger letters, tab, chord name, lyrics) is the vertical extent of its bar line.
-const TXT_STROKE = { 'V': 'U', '∨': 'U', '↑': 'U', '⊓': 'D', '∏': 'D', '↓': 'D', '⇅': 'DU', '⇵': 'DU', '↕': 'DU', '↑↓': 'DU', '↓↑': 'DU', '·': '-', '•': '-' };
+const TXT_STROKE = { 'V': 'U', '∨': 'U', '↑': 'U', '⊓': 'D', '∏': 'D', '↓': 'D', '⇅': 'DU', '⇵': 'DU', '↕': 'DU', '↑↓': 'DU', '↓↑': 'DU', '×': 'X', '✕': 'X', '✖': 'X', '⨯': 'X', '·': '-', '•': '-' };
 // heavy arrows mean the same stroke, accented
 const TXT_HEAVY = { '⬇': 'D', '⇓': 'D', '🡇': 'D', '🡓': 'D', '🠗': 'D', '⬆': 'U', '⇑': 'U', '🡅': 'U', '🡑': 'U', '🠕': 'U' };
 function barSystem(id, b) {
@@ -5712,7 +5760,7 @@ function cellsFromText(T, fx0, fx1, fy0, fy1, n, rtl) {
       if (seen[key] > 1 && cells[slot].k.length === 1) cells[slot].a = true;            // drawn twice = bold = accent
     } else if (/^[pima]$/.test(t.s)) { any++; cells[slot].f = t.s; }
   }
-  if (any) cells.arrows = T.some(t => inBox(t) && (t.s in TXT_HEAVY || /[↓↑⇅⇵↕]/.test(t.s)));
+  if (any) cells.arrows = T.some(t => inBox(t) && (t.s in TXT_HEAVY || /[↓↑⇅⇵↕×✕✖⨯]/.test(t.s)));
   return any ? cells : null;
 }
 function notesFromText(T, fx0, fx1, staff, H, W, n, rtl) {
@@ -5754,7 +5802,7 @@ function readBarsFromText(id, pageBars, T, n, rtl) {
   return systems;
 }
 // only for sheets drawn with stroke marks (V ⊓); arrow sheets keep the pixel reader, which also sees grey cells and bold arrows
-function textModeFor(T) { return !!T && T.filter(t => t.s === 'V' || t.s === '⊓' || t.s === '∨' || t.s === '↓' || t.s === '↑' || t.s === '⇅' || t.s in TXT_HEAVY).length >= 4; }
+function textModeFor(T) { return !!T && T.filter(t => t.s === 'V' || t.s === '⊓' || t.s === '∨' || t.s === '↓' || t.s === '↑' || t.s === '⇅' || t.s === '×' || t.s in TXT_HEAVY).length >= 4; }
 
 // ── repeat marks: "×2" / "×3" at the end of a line means play that line 2 / 3 times ──
 function rowsOfBars(list) {
