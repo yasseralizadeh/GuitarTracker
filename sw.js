@@ -1,5 +1,5 @@
 // Offline shell for the app. Paths are relative so it works under /GuitarTracker/ on GitHub Pages.
-const CACHE = "guitar-practice-v3";
+const CACHE = "guitar-practice-v4";
 const ASSETS = ["./", "index.html", "manifest.json"];
 
 self.addEventListener("install", e => {
@@ -16,6 +16,8 @@ self.addEventListener("fetch", e => {
   const url = new URL(e.request.url);
   // other sites (GitHub API, fonts, pdf.js CDN): leave to the browser
   if (url.origin !== self.location.origin || e.request.method !== "GET") return;
+  // the account API (sign-in, practice data, sheets, billing): always the network, never cached
+  if (url.pathname.includes("/api/")) return;
 
   // pages: network first so updates show up at once; the cache is only the offline fallback
   if (e.request.mode === "navigate" || url.pathname.endsWith("/index.html")) {

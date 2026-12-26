@@ -8,6 +8,8 @@
 <meta name="theme-color" content="#0d0d0f">
 <title>Guitar Practice</title>
 <link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Barlow+Condensed:wght@700&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,700;1,9..144,300&display=swap" rel="stylesheet">
 <style>
@@ -766,6 +768,22 @@
   .drawer.show { transform: none; }
   .dr-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
   .dr-sec { border-top: 1px solid var(--border); padding: 12px 0 8px; }
+  /* account (affectionatealien.ai): sign-in / subscribe screen, trial banner */
+  body:not(.srv) .srv-only, body.srv .gh-only { display: none !important; }
+  .acct-gate { position: fixed; inset: 0; z-index: 9000; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 24px; overflow: auto; }
+  .acct-card { width: 100%; max-width: 380px; text-align: center; }
+  .acct-card img { width: 72px; height: 72px; border-radius: 18px; margin-bottom: 14px; }
+  .acct-card h1 { font-family: var(--font-display, Fraunces, serif); font-weight: 700; font-size: 28px; margin: 0 0 6px; }
+  .acct-card p { color: var(--text2, #999); font-size: 14px; line-height: 1.5; margin: 0 0 18px; }
+  .acct-card .btn { margin-bottom: 10px; }
+  .acct-card input { width: 100%; box-sizing: border-box; margin-bottom: 10px; padding: 12px 14px; border-radius: 8px; border: 1px solid var(--border2, var(--border)); background: var(--bg2, #1a1a1d); color: var(--text, #eee); font-family: var(--font-mono); font-size: 14px; text-align: center; }
+  .acct-or { display: flex; align-items: center; gap: 10px; color: var(--text3, #777); font-size: 12px; margin: 14px 0; }
+  .acct-or::before, .acct-or::after { content: ''; flex: 1; border-top: 1px solid var(--border); }
+  .acct-fine { font-size: 12px !important; color: var(--text3, #777) !important; margin-top: 14px !important; }
+  .acct-link { background: none; border: none; color: var(--text2, #999); text-decoration: underline; cursor: pointer; font: inherit; font-size: 13px; padding: 6px; }
+  .acct-banner { display: flex; gap: 10px; align-items: center; justify-content: space-between; border: 1px solid var(--border2, var(--border)); border-radius: 10px; padding: 10px 14px; margin: 0 0 14px; font-size: 13px; }
+  .acct-banner button { background: var(--accent); color: #0d0d0f; border: none; border-radius: 6px; padding: 7px 12px; font: inherit; font-size: 12px; cursor: pointer; white-space: nowrap; }
+  .btn-danger { background: transparent; color: var(--red); border: 1px solid var(--red); }
   .dr-title { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
   .drawer input[type=text].strum-chords-in { flex: 1; min-width: 0; text-align: left; padding: 8px 10px; font-size: 14px; }
   .drawer input[type=number].sig-num { width: 64px; text-align: center; padding: 6px; font-size: 18px; border-radius: 8px; -moz-appearance: textfield; }
@@ -813,7 +831,7 @@
         <div class="dr-title">Account</div>
         <div class="sheet-status" id="dr-who"></div>
         <div class="sync-status sheet-status" style="margin:6px 0 8px;cursor:pointer" onclick="syncNow()"></div>
-        <div class="dr-links"><button class="dr-link" onclick="syncNow()">Sync now</button></div>
+        <div class="dr-links"><button class="dr-link" onclick="syncNow()">Sync now</button><span class="srv-only acct-links" style="display:contents"></span></div>
       </div>
       <div class="dr-sec dr-account">
         <div class="dr-title">Microphone timing</div>
@@ -990,6 +1008,7 @@
 
   <!-- HOME: shown when no sheet is open -->
   <section class="screen screen-home" id="screen-home">
+    <div id="acct-banner"></div>
     <div class="home-grid">
       <div class="home-tile home-songs" onclick="openSongs()">
         <div class="ht-icon"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
@@ -1259,7 +1278,15 @@
       <button class="btn btn-primary" style="margin-top:12px" onclick="saveGoals()">Save goal</button>
     </div>
 
-    <div class="settings-section">
+    <div class="settings-section srv-only">
+      <div class="settings-title">Account</div>
+      <div class="sheet-status" id="acct-who" style="margin-bottom:10px"></div>
+      <div class="sync-status sheet-status" style="margin-bottom:10px"></div>
+      <div id="acct-actions" style="display:flex;flex-direction:column;gap:8px"></div>
+      <div class="input-hint" style="margin-top:10px">Your practice log and goal are saved to your account, so every device you sign in on shows the same log. Recordings never leave this device: download the takes you want to keep.</div>
+    </div>
+
+    <div class="settings-section gh-only">
       <div class="settings-title">Practice log on GitHub</div>
       <div class="input-hint" style="margin-bottom:10px">Every session and song run is saved to <code>data/sessions.json</code> in your GitHub repo, so your laptop, tablet and phone all show the same log. Practice offline and it syncs the next time you're online.</div>
       <div class="sync-status sheet-status" style="margin-bottom:10px"></div>
@@ -1453,6 +1480,7 @@ async function init() {
   document.getElementById('view-date').value = todayStr();
   updateGoalPreview();
   updateSpeedPreview();
+  if (SERVER_MODE && !(await acctCheck())) return;
   await fetchSessions();
   renderAll();
   renderPlayGoal();
@@ -1510,6 +1538,7 @@ function loadConfig() {
   try {
     const c = localStorage.getItem('gp_cfg');
     if (c) cfg = JSON.parse(c);
+    if (SERVER_MODE) { cfg = {}; return; }   // the account copy never talks to GitHub with a token
     // a setup link (…#gh=TOKEN) stores the token on this device and is then removed from the address bar
     const m = /[#&]gh=([^&]+)/.exec(location.hash);
     if (m) { cfg.token = decodeURIComponent(m[1]); localStorage.setItem('gp_cfg', JSON.stringify(cfg)); history.replaceState(null, '', location.pathname + location.search); setTimeout(() => showToast('This device can now save to GitHub'), 800); }
@@ -1529,7 +1558,9 @@ async function fetchSessions() {
   let data = null, fresh = false;
   const base = apiBase();
   if (base) {
-    try { data = await ghLoadLog(); fresh = true; if (!cfg.token) syncState.error = 'Showing the GitHub log. Add your GitHub token in Settings to save from this device'; else if (!syncState.error.startsWith('GitHub token')) syncState.error = ''; syncState.last = Date.now(); }
+    if (SERVER_MODE) try { data = await srvLoadLog(); fresh = true; syncState.error = ''; syncState.last = Date.now(); }
+    catch (e) { syncState.error = e.status === 401 ? 'Signed out: sign in to sync' : e.status === 402 ? 'Subscribe to keep syncing' : 'Offline: showing what is saved on this device'; }
+    else try { data = await ghLoadLog(); fresh = true; if (!cfg.token) syncState.error = 'Showing the GitHub log. Add your GitHub token in Settings to save from this device'; else if (!syncState.error.startsWith('GitHub token')) syncState.error = ''; syncState.last = Date.now(); }
     catch (e) { syncState.error = e.status === 401 ? 'GitHub token not accepted: check it in Settings' : e.status === 403 ? 'GitHub is limiting requests; try again in a few minutes' : 'Offline: showing what is saved on this device'; }
   }
   if (!Array.isArray(data)) { mergeLocalSessions(); renderSync(); return; }
@@ -1565,7 +1596,7 @@ async function fetchSessions() {
     document.getElementById('goal-seconds').value  = goals.seconds || 0;
     document.getElementById('goal-gap').value      = goals.gap ?? 5;
     updateGoalPreview();
-  } else if (fresh && !testMode) {
+  } else if (fresh && !testMode && !SERVER_MODE) {   // a new account keeps the default goal locally until it is saved, so an imported goal is not overwritten
     if (!goals.updatedAt) { goals.updatedAt = Date.now(); localStorage.setItem('gp_goals', JSON.stringify(goals)); }
     apiSave('update_goals', { goals });
   }
@@ -1598,11 +1629,12 @@ async function syncPending() {
 function renderSync() {
   const n = pendingEntries().length + deletedGet().length;
   const when = syncState.last ? new Date(syncState.last).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
-  const txt = !apiBase() ? 'Not syncing: no GitHub repo set.'
+  const txt = SERVER_MODE ? (syncState.error ? `⚠ ${syncState.error}${n ? ` · ${n} waiting to sync` : ''}` : syncState.last ? `Saved to your account at ${when}${n ? ` · ${n} waiting` : ' · everything is up to date'}` : 'Connecting…')
+    : !apiBase() ? 'Not syncing: no GitHub repo set.'
     : syncState.error ? `⚠ ${syncState.error}${n ? ` · ${n} waiting to sync` : ''}`
     : !cfg.token ? `Showing the GitHub log (read-only here). Add your GitHub token below to save from this device${n ? ` · ${n} waiting` : ''}.`
     : syncState.last ? `Synced with GitHub at ${when}${n ? ` · ${n} waiting` : ' · everything is up to date'}` : 'Connecting to GitHub…';
-  document.querySelectorAll('.sync-status').forEach(e => { e.textContent = txt; e.classList.toggle('bad', !!syncState.error || !apiBase() || !cfg.token); });
+  document.querySelectorAll('.sync-status').forEach(e => { e.textContent = txt; e.classList.toggle('bad', !!syncState.error || !apiBase() || (!SERVER_MODE && !cfg.token)); });
 }
 async function syncNow() { showToast('Syncing…'); await fetchSessions(); renderAll(); renderPlayGoal(); showToast(syncState.error ? 'Sync problem: ' + syncState.error : 'Log synced'); }
 
@@ -3861,6 +3893,7 @@ function recWhy(n, b) {
   return ` Neither is within ${T} ms, so the tighter timing wins.`;
 }
 async function recLoadIndex(force) {
+  if (SERVER_MODE) return (recIndex = {});
   if (!force && recIndex && Date.now() - recIndexAt < 60000) return recIndex;
   const r = await fetch(`https://api.github.com/repos/${ghRepo()}/contents/recordings/index.json?ref=${GH_REC_BRANCH}&t=${Date.now()}`, { headers: ghHeaders(), cache: 'no-store' });
   if (r.status === 404) recIndex = {};
@@ -3961,7 +3994,8 @@ async function recUploadPending() {
 async function renderRecStatus() {
   const el = document.getElementById('rec-status'); if (!el) return;
   const n = Object.keys(await recLocalAll()).length;
-  el.textContent = recUploading ? 'Saving to GitHub…' : n ? `${n} take${n > 1 ? 's' : ''} kept on this device, waiting to upload${cfg.token ? '' : ' (add your GitHub token in Settings)'}.` :
+  el.textContent = SERVER_MODE ? (n ? `${n} take${n > 1 ? 's' : ''} kept on this device only. Download the ones you want to keep.` : keepBest ? 'Keep best is on. Takes stay on this device; download the ones you want to keep.' : 'Turn on ● Best on the Play screen to keep your best take of each song at each tempo (on this device only).')
+    : recUploading ? 'Saving to GitHub…' : n ? `${n} take${n > 1 ? 's' : ''} kept on this device, waiting to upload${cfg.token ? '' : ' (add your GitHub token in Settings)'}.` :
     (keepBest ? 'Keep best is on (the ● Best button on the Play screen).' : 'Turn on ● Best on the Play screen to keep your best take of each song at each tempo.');
 }
 async function renderRecordings() {
@@ -5336,7 +5370,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-25d';
+const APP_VERSION = '2026-12-26a';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
@@ -5593,7 +5627,8 @@ function openDrawer(mode) {
   fillMicList(); if (typeof checkHeadphones === 'function') checkHeadphones().then(renderBtUi); renderBtUi();
   const af = document.getElementById('dr-autofaster'); if (af) af.checked = autoFaster;
   const v = document.getElementById('dr-version'); if (v) v.textContent = 'App version ' + APP_VERSION;
-  const w = document.getElementById('dr-who'); if (w) w.textContent = (localStorage.getItem('gp_nickname') ? localStorage.getItem('gp_nickname') + ' · ' : '') + `practice log in GitHub (${ghRepo()})` + (cfg.token ? '' : ' · read-only here: add a token in Settings');
+  if (SERVER_MODE) renderAcct();
+  const w = document.getElementById('dr-who'); if (w && !SERVER_MODE) w.textContent = (localStorage.getItem('gp_nickname') ? localStorage.getItem('gp_nickname') + ' · ' : '') + `practice log in GitHub (${ghRepo()})` + (cfg.token ? '' : ' · read-only here: add a token in Settings');
   document.getElementById('drawer').classList.add('show'); document.getElementById('drawer-scrim').classList.add('show'); }
 function closeDrawer() { document.getElementById('drawer').classList.remove('show'); document.getElementById('drawer-scrim').classList.remove('show'); }
 
@@ -6678,7 +6713,7 @@ function confirmClear() {
 const GH_DEFAULT_REPO = 'yasseralizadeh/GuitarTracker', GH_LOG_BRANCH = 'log', GH_FILE = 'data/sessions.json';
 const GH_MIGRATED = '2026-12-03T06:00:00Z';   // entries the old Netlify app saved on "main" after this still get picked up
 function ghRepo() { return (cfg.repo || GH_DEFAULT_REPO).trim(); }
-function apiBase() { return ghRepo(); }        // kept: "can this device sync at all"
+function apiBase() { return SERVER_MODE ? (acct ? API : '') : ghRepo(); }        // "can this device sync at all"
 function ghHeaders(json) {
   const h = { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
   if (cfg.token) h.Authorization = 'Bearer ' + cfg.token;
@@ -6715,8 +6750,180 @@ function ghApply(list, action, payload) {
   return list;
 }
 let syncState = { last: 0, error: '', busy: false };
+// ── ACCOUNT: the copy at affectionatealien.ai/guitar-tracker signs in and saves to its own server (server/API.md) ──
+// The GitHub Pages copy keeps working as before (GitHub log, token per device).
+const SERVER_MODE = /\/guitar-tracker\//i.test(location.pathname) || (() => { try { return localStorage.getItem('gp_server') === '1'; } catch { return false; } })();
+const API = location.pathname.replace(/[^/]*$/, '') + 'api/';
+let acct = null;
+if (SERVER_MODE) document.body.classList.add('srv');
+async function srv(path, opt = {}) {
+  const o = Object.assign({ credentials: 'same-origin', cache: 'no-store' }, opt);
+  if ('json' in o) { o.body = JSON.stringify(o.json); o.headers = Object.assign({ 'Content-Type': 'application/json' }, o.headers || {}); delete o.json; }
+  const r = await fetch(API + path, o);
+  let j = null; try { j = await r.json(); } catch {}
+  if (!r.ok) {
+    const e = Object.assign(new Error((j && j.detail) || 'Server ' + r.status), { status: r.status, body: j });
+    if (r.status === 401 && path !== 'me') { acct = null; acctGate('signin'); }
+    if (r.status === 402) { if (acct) acct.access.allowed = false; acctGate('paywall'); }
+    throw e;
+  }
+  return j || {};
+}
+const SRV_ID = /^[A-Za-z0-9._:-]{1,64}$/;
+function srvId(id) { id = String(id || ''); if (SRV_ID.test(id)) return id; let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) | 0; return (id.replace(/[^A-Za-z0-9._:-]/g, '_').slice(0, 52) + '.' + (h >>> 0).toString(36)).slice(0, 64); }
+async function srvLoadLog() { const j = await srv('entries'); return (j.entries || []).filter(e => !e.deleted && e.data).map(e => e.data); }
+async function srvSave(action, payload) {
+  const now = new Date().toISOString();
+  try {
+    if (action === 'save') { const e = payload.session; await srv('entries/' + encodeURIComponent(srvId(e.id)), { method: 'PUT', json: { data: e, updated_at: now } }); }
+    else if (action === 'save_many') {
+      const list = (payload.sessions || []).filter(e => e && e.id && (e.date || e.id === '__goals__'));
+      for (let i = 0; i < list.length; i += 1000) {
+        const entries = {}; list.slice(i, i + 1000).forEach(e => { entries[srvId(e.id)] = { data: e, updated_at: e.id === '__goals__' && e.updatedAt ? new Date(e.updatedAt).toISOString() : now }; });
+        await srv('entries/bulk', { method: 'POST', json: { entries } });
+      }
+    }
+    else if (action === 'delete') await srv('entries/' + encodeURIComponent(srvId(payload.id)) + '?updated_at=' + encodeURIComponent(now), { method: 'DELETE' });
+    else if (action === 'update_goals') await srv('entries/__goals__', { method: 'PUT', json: { data: Object.assign({ id: '__goals__' }, payload.goals), updated_at: new Date(payload.goals.updatedAt || Date.now()).toISOString() } });
+    syncState.error = ''; syncState.last = Date.now(); renderSync(); return true;
+  } catch (e) {
+    syncState.error = e.status === 401 ? 'Signed out: sign in to sync' : e.status === 402 ? 'Subscribe to keep syncing' : e.status ? e.message : 'Offline: saved on this device, will sync later';
+    renderSync(); return false;
+  }
+}
+// on start: who is signed in, and may they practise
+async function acctCheck() {
+  const q = new URLSearchParams(location.search);
+  const tidy = () => { if (['paid', 'signin', 'subscribe'].some(k => q.has(k))) history.replaceState(null, '', location.pathname + location.hash); };
+  try { acct = await srv('me'); }
+  catch (e) {
+    tidy();
+    if (e.status === 401) { acct = null; acctGate('signin', q.get('signin') === 'failed' ? 'That sign-in didn’t work. Please try again.' : ''); return false; }
+    if (e.status === 503) { acctGate('unavailable'); return false; }
+    try { acct = JSON.parse(localStorage.getItem('gp_acct') || 'null'); } catch {}      // offline: the last known account
+    if (!acct) { acctGate('offline'); return false; }
+  }
+  // someone else used this device before: their local data must not show up in this account
+  let prev = null; try { prev = localStorage.getItem('gp_acct_uid'); } catch {}
+  if (prev && prev !== acct.user.id) { await acctClearLocal(); try { localStorage.setItem('gp_acct', JSON.stringify(acct)); localStorage.setItem('gp_acct_uid', acct.user.id); } catch {} location.reload(); return false; }
+  try { localStorage.setItem('gp_acct', JSON.stringify(acct)); localStorage.setItem('gp_acct_uid', acct.user.id); } catch {}
+  if (q.get('paid')) { tidy(); await acctAwaitPaid(); }
+  else if (q.get('subscribe') === 'cancelled') { tidy(); setTimeout(() => showToast('Checkout cancelled: nothing was charged'), 600); }
+  else tidy();
+  if (!acct.access.allowed) { acctGate('paywall'); return false; }
+  renderAcct();
+  return true;
+}
+async function acctAwaitPaid() {
+  acctGate('wait');
+  for (let i = 0; i < 15; i++) {
+    try { acct = await srv('me'); if (acct.access.reason === 'subscription') break; } catch {}
+    await new Promise(r => setTimeout(r, 2000));
+  }
+  acctGateClose();
+  if (acct && acct.access.reason === 'subscription') setTimeout(() => showToast('Subscribed. Thank you!'), 400);
+  else setTimeout(() => showToast('Payment received. It can take a minute to show here.'), 400);
+}
+function acctGateClose() { const g = document.getElementById('acct-gate'); if (g) g.remove(); }
+function acctGate(mode, msg) {
+  acctGateClose();
+  const a = acct && acct.access, price = (a && a.price) || '$9.99 a month', email = acct && acct.user ? esc(acct.user.email) : '';
+  const head = `<img src="icon-192.png" alt=""><h1>GuitarTracker</h1>`;
+  let h = '';
+  if (mode === 'signin') h = `${head}<p>Practise songs from your own sheets with a timing coach, metronome and strumming patterns.</p>
+    ${msg ? `<p style="color:var(--red)">${esc(msg)}</p>` : ''}
+    <button class="btn btn-primary" onclick="acctGoogle()">Continue with Google</button>
+    <div class="acct-or">or</div>
+    <div id="acct-email-box"><input type="email" id="acct-email" placeholder="you@example.com" autocomplete="email" onkeydown="if(event.key==='Enter')acctEmail()">
+    <button class="btn" onclick="acctEmail()">Email me a sign-in link</button></div>
+    <p class="acct-fine">New here? Signing in starts a 14-day free trial, no card needed. Then ${esc(price)}. Recordings stay on your device and are never uploaded.</p>`;
+  else if (mode === 'paywall') {
+    const sub = a && a.subscription_status && a.subscription_status !== 'trialing';
+    h = `${head}<p>${sub ? 'Your subscription has ended.' : 'Your free trial has ended.'} Subscribe for ${esc(price)} to keep practising. Your practice log is kept and comes back as soon as you subscribe.</p>
+    <button class="btn btn-primary" onclick="acctSubscribe()">Subscribe · ${esc(price)}</button>
+    <button class="btn" onclick="acctExport()">Download my data</button>
+    <p class="acct-fine">Signed in as ${email}. <button class="acct-link" onclick="acctSignOut()">Sign out</button></p>`;
+  }
+  else if (mode === 'wait') h = `${head}<p>Confirming your subscription…</p>`;
+  else if (mode === 'unavailable') h = `${head}<p>Sign-in isn’t available yet. Please try again a little later.</p><button class="btn" onclick="location.reload()">Try again</button>`;
+  else if (mode === 'offline') h = `${head}<p>You’re offline. Connect to the internet once to sign in; after that the app works offline too.</p><button class="btn" onclick="location.reload()">Try again</button>`;
+  const g = document.createElement('div'); g.id = 'acct-gate'; g.className = 'acct-gate'; g.innerHTML = `<div class="acct-card">${h}</div>`;
+  document.body.appendChild(g);
+}
+function acctGoogle() { location.href = API + 'auth/google?next=' + encodeURIComponent(location.pathname); }
+async function acctEmail() {
+  const inp = document.getElementById('acct-email'), email = (inp.value || '').trim();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { inp.focus(); showToast('Enter your email address'); return; }
+  try { await srv('auth/email', { method: 'POST', json: { email, next: location.pathname } }); }
+  catch (e) { showToast(e.status === 503 ? 'Email sign-in isn’t available yet' : e.status === 429 ? 'Too many links asked for. Try again later.' : e.status ? e.message : 'You seem to be offline'); return; }
+  document.getElementById('acct-email-box').innerHTML = `<p>Check your email: we sent a sign-in link to <b>${esc(email)}</b>. It works once, within 20 minutes.</p>`;
+}
+async function acctSubscribe() {
+  try { const j = await srv('billing/checkout', { method: 'POST' }); location.href = j.url; }
+  catch (e) { if (e.status === 409) acctManage(); else showToast(e.status === 503 ? 'Payments aren’t available yet' : e.message); }
+}
+async function acctManage() {
+  try { const j = await srv('billing/portal', { method: 'POST' }); location.href = j.url; }
+  catch (e) { showToast(e.status === 503 ? 'Not available yet' : e.message); }
+}
+function acctExport() { location.href = API + 'account/export'; }
+async function acctClearLocal() {
+  try { Object.keys(localStorage).filter(k => k.startsWith('gp_') && k !== 'gp_theme' && k !== 'gp_server').forEach(k => localStorage.removeItem(k)); } catch {}
+  await new Promise(res => { try { const r = indexedDB.deleteDatabase('gp_sheet_db'); r.onsuccess = r.onerror = r.onblocked = () => res(); } catch { res(); } });
+}
+async function acctSignOut() {
+  const n = pendingEntries().length;
+  if (!confirm((n ? `${n} change${n > 1 ? 's have' : ' has'} not reached your account yet and will be lost. ` : '') + 'Signing out removes this device’s sheets and kept takes (download any takes you want first). Sign out?')) return;
+  try { await srv('auth/logout', { method: 'POST' }); } catch {}
+  await acctClearLocal();
+  location.replace(location.pathname);
+}
+async function acctDelete() {
+  const t = prompt('This cancels any subscription now and erases your account and everything saved in it. It cannot be undone.\n\nType DELETE to confirm.');
+  if (t !== 'DELETE') { if (t !== null) showToast('Not deleted'); return; }
+  try { await srv('account', { method: 'DELETE' }); } catch (e) { showToast('Could not delete: ' + e.message); return; }
+  await acctClearLocal();
+  location.replace(location.pathname);
+}
+// the owner's one-time move: the old log from the GitHub repo into the account (same ids, so running it twice lands once)
+async function acctImportGitHub() {
+  showToast('Reading the GitHub log…');
+  let list;
+  try { list = (await ghLoadLog()).filter(x => x && x.id && !x.test); } catch (e) { showToast('Could not read GitHub: ' + e.message); return; }
+  if (!confirm(`Bring ${list.length} entries (sessions, song runs and your goal) from GitHub into this account?`)) return;
+  if (!(await srvSave('save_many', { sessions: list }))) { showToast('Import failed: ' + syncState.error); return; }
+  const have = new Set((await srv('entries')).entries.filter(e => !e.deleted).map(e => e.id));
+  const missing = list.filter(x => !have.has(srvId(x.id))).length;
+  alert(missing ? `GitHub had ${list.length} entries; ${missing} did not arrive. Try again before deleting anything on GitHub.` : `All ${list.length} GitHub entries are in your account (it now holds ${have.size}).`);
+  await fetchSessions(); renderAll(); renderPlayGoal();
+}
+function acctStatusText() {
+  if (!acct) return '';
+  const a = acct.access, d = s => s ? new Date(s).toLocaleDateString([], { month: 'short', day: 'numeric' }) : '';
+  const left = a.trial_ends_at ? Math.max(0, Math.ceil((new Date(a.trial_ends_at) - Date.now()) / 864e5)) : 0;
+  return a.reason === 'owner' ? 'Owner account' : a.reason === 'comp' ? 'Free access'
+    : a.reason === 'subscription' ? `Subscribed${a.current_period_end ? ` · renews ${d(a.current_period_end)}` : ''}`
+    : a.reason === 'grace' ? 'Payment failed: update your card to keep practising'
+    : a.reason === 'trial' ? `Free trial · ${left} day${left === 1 ? '' : 's'} left` : 'Trial ended';
+}
+function renderAcct() {
+  if (!SERVER_MODE || !acct) return;
+  const a = acct.access, u = acct.user;
+  const who = `${esc(u.email)} · ${esc(acctStatusText())}`;
+  const w = document.getElementById('dr-who'); if (w) w.innerHTML = who;
+  const w2 = document.getElementById('acct-who'); if (w2) w2.innerHTML = who;
+  const subBtn = a.can_manage ? ['Manage subscription', 'acctManage()'] : (a.reason === 'trial' || a.reason === 'ended') ? ['Subscribe · ' + (a.price || '$9.99 a month'), 'acctSubscribe()'] : null;
+  const acts = [subBtn, u.is_owner ? ['Bring in my GitHub log', 'acctImportGitHub()'] : null, ['Download my data', 'acctExport()'], ['Sign out', 'acctSignOut()']].filter(Boolean);
+  const dl = document.querySelector('.acct-links'); if (dl) dl.innerHTML = acts.map(([t, f]) => `<button class="dr-link" onclick="${f}">${t}</button>`).join('');
+  const box = document.getElementById('acct-actions');
+  if (box) box.innerHTML = acts.map(([t, f], i) => `<button class="btn${i === 0 && subBtn ? ' btn-primary' : ''}" onclick="${f}">${t}</button>`).join('') + `<button class="btn btn-danger" onclick="acctDelete()">Delete account</button>`;
+  const ban = document.getElementById('acct-banner');
+  if (ban) ban.innerHTML = a.reason === 'trial' || a.reason === 'grace' ? `<div class="acct-banner"><span>${esc(acctStatusText())}</span><button onclick="${a.reason === 'grace' && a.can_manage ? 'acctManage()' : 'acctSubscribe()'}">${a.reason === 'grace' ? 'Update card' : 'Subscribe'}</button></div>` : '';
+}
+
 async function apiSave(action, payload) {
   if (testMode) return false;
+  if (SERVER_MODE) return srvSave(action, payload);
   if (!cfg.token) { syncState.error = 'Saved on this device. Add your GitHub token in Settings to sync'; renderSync(); return false; }
   try {
     for (let attempt = 0; attempt < 4; attempt++) {
