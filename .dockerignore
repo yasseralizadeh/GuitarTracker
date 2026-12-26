@@ -1,0 +1,8 @@
+.git
+data
+netlify
+netlify.toml
+AI_REBUILD_PROMPT.md
+server/tests
+**/__pycache__
+*.db
