@@ -1006,3 +1006,7 @@ const url = `https://raw.githubusercontent.com/${cfg.repo}/main/data/sessions.js
 - sigFromText(T): joins page-1 text on each line (top 40%), Persian/Arabic digits → Western, finds n/d (d ∈ 2,4,8,16; a date like 12/24/26 is ignored). analyzeSheet: nCells = strip.n, else stepsForSig(printed sig) (eighths: 2 per beat in n/4, 1 per beat in n/8), never the old pattern length; returns sigT.
 - applySheetAnalysis resets strumStep, sheetStartBar, byLen and the Bars range; with no strip it sets the printed signature and takes the first bar's strokes as the pattern; with a strip, a printed signature that fits the strip wins.
 - × (also ✕ ✖ ⨯) = k 'X', a muted strum: chuckSound (60 ms band-passed noise + a short low thump) through the guitar bus; shown as ×; Metronome tap cycle ↓ ↑ ⇅ × ·; Song brush "× Muted"; arrow bars include ×.
+
+## 2026-12-25d — Songs you've only sung still show a trend; one row per take
+- renderPerf and cleanTempoChart: playing-only runs drive the charts; if a song has no playing-only runs yet, its sung runs are used, with a note ("All runs of this song so far were sung…"). The wrong "No runs with the microphone on" message no longer appears when sung runs exist.
+- Take lists hide a best-take entry when a saved take of the same recording (same date) exists, so each recording shows once.

@@ -3971,7 +3971,8 @@ async function renderRecordings() {
   const local = await recLocalAll();
   const all = Object.assign({}, idx);
   Object.keys(local).forEach(k => { all[k] = Object.assign({}, local[k].take, { local: true }); });
-  const keys = Object.keys(all).sort((a, b) => { const A = all[a], B = all[b]; const sa = canonSong(A.song), sb = canonSong(B.song); return sa !== sb ? sa.localeCompare(sb) : takeOrder(A, B); });
+  const savedAt = new Set(Object.values(all).filter(t => t.saved).map(t => t.date));
+  const keys = Object.keys(all).filter(k => all[k].saved || !savedAt.has(all[k].date)).sort((a, b) => { const A = all[a], B = all[b]; const sa = canonSong(A.song), sb = canonSong(B.song); return sa !== sb ? sa.localeCompare(sb) : takeOrder(A, B); });
   if (!keys.length) { box.innerHTML = '<div class="sheet-status">No takes yet.</div>'; return; }
   box.innerHTML = keys.map((k, i) => {
     const t = all[k];
@@ -5105,13 +5106,15 @@ function setSongTarget(song, v) { if (v) songTarget[song] = Math.max(20, Math.mi
 function nudgeTarget(d) { const s = songName(); const rs = runs.filter(r => r.song === s); const cur = songTarget[s] || Math.ceil((Math.max(60, ...rs.map(r => r.bpm)) + 10) / 10) * 10; setSongTarget(s, d ? cur + d : cur); }
 function cleanTempoChart() {
   const song = songName();
-  const all = runs.filter(r => r.coach && r.bpm && !r.sing && (!r.test || testMode));
-  const rs = all.filter(r => r.song === song).sort((a, b) => a.start < b.start ? -1 : 1);
+  const songRuns = runs.filter(r => r.song === song && r.coach && r.bpm && (!r.test || testMode));
+  const playedRuns = songRuns.filter(r => !r.sing), singOnly = !playedRuns.length && songRuns.length > 0;
+  const rs = (singOnly ? songRuns : playedRuns).sort((a, b) => a.start < b.start ? -1 : 1);
   const tgt = songTarget[song] || null;
   const day0 = rs.length ? new Date(rs[0].date + 'T12:00:00') : null;
   let h = `<div class="pf-sec pf-ct"><div class="label">Clean tempo over time</div>
     <div class="pf-ct-head"><span class="pf-ct-target">Target ${tgt ? `<button onclick="nudgeTarget(-5)" aria-label="Lower target">&minus;</button><b>${tgt} BPM</b><button onclick="nudgeTarget(5)" aria-label="Raise target">+</button><button onclick="setSongTarget(songName(), 0)" title="Remove target" aria-label="Remove target">&times;</button>` : `<button onclick="nudgeTarget(0)">Set</button>`}</span></div>`;
   if (!rs.length) return h + `<div class="sheet-status">No runs with the microphone on for this song yet.</div></div>`;
+  if (singOnly) h += `<div class="sheet-status tag-sing" style="margin-bottom:4px">From your sung runs (none without singing yet).</div>`;
   const dayN = d => Math.round((new Date(d + 'T12:00:00') - day0) / 864e5);
   const span = Math.max(1, dayN(rs[rs.length - 1].date));
   const W = 320, L = 30, Rr = 10, T = 12, B = 30, H = 200;
@@ -5144,8 +5147,10 @@ function renderPerf() {
   if (!box || currentScreen !== 'play') return;
   const song = songName();
   const rsAll = runs.filter(r => r.song === song && r.coach && (!r.test || testMode)).sort((a, b) => a.start < b.start ? -1 : 1);
-  const rs = rsAll.filter(r => !r.sing);
-  let h = `<h4>${esc(song)}</h4>` + singCompare(rsAll);
+  // playing-only runs drive the charts; a song you've only sung so far uses its sung runs (labelled), so it still shows a trend
+  const rsPlay = rsAll.filter(r => !r.sing), singOnly = !rsPlay.length && rsAll.length > 0;
+  const rs = singOnly ? rsAll : rsPlay;
+  let h = `<h4>${esc(song)}</h4>` + (singOnly ? `<div class="pf-sec sheet-status tag-sing">All runs of this song so far were sung, so these charts use them. Once you play it without singing, the charts follow your playing and a singing comparison appears.</div>` : singCompare(rsAll));
   // per day: average distance from the beat (ms, weighted by strums heard), pitch % (weighted by checks), top tempo
   const days = new Map();
   rs.forEach(r => {
@@ -5156,7 +5161,7 @@ function renderPerf() {
   });
   const dl = [...days.values()].sort((a, b) => a.date < b.date ? -1 : 1).map(d => ({ date: d.date, bpm: d.bpm, ms: d.msW ? Math.round(d.ms / d.msW) : null, p: d.pW ? Math.round(d.p / d.pW) : null }));
   if (!dl.length) {
-    box.innerHTML = h + cleanTempoChart() + `<div class="pf-sec sheet-status">Play this song with the microphone on. Each day you'll see your timing (milliseconds off the beat), pitch, and tempo here.</div><div class="pf-sec" id="pf-takes"></div>`;
+    box.innerHTML = h + cleanTempoChart() + `<div class="pf-sec sheet-status">${rsAll.length ? 'These runs have no timing data yet.' : 'Play this song with the microphone on. Each day you\'ll see your timing (milliseconds off the beat), pitch, and tempo here.'}</div><div class="pf-sec" id="pf-takes"></div>`;
     renderPerfTakes(song);
     return;
   }
@@ -5215,7 +5220,8 @@ async function renderPerfTakes(song) {
   let idx = {}; try { idx = await recLoadIndex(); } catch {}
   const local = await recLocalAll();
   const all = Object.assign({}, idx); Object.keys(local).forEach(k => { all[k] = Object.assign({}, local[k].take, { local: true }); });
-  const keys = Object.keys(all).filter(k => canonSong(all[k].song) === song).sort((a, b) => takeOrder(all[a], all[b]));
+  const savedAt = new Set(Object.values(all).filter(t => t.saved).map(t => t.date));
+  const keys = Object.keys(all).filter(k => canonSong(all[k].song) === song && (all[k].saved || !savedAt.has(all[k].date))).sort((a, b) => takeOrder(all[a], all[b]));
   if (!keys.length) { box.innerHTML = `<div class="label">Best take</div><div class="sheet-status">${keepBest ? 'None kept yet. A full run (or a full Bars range) with the mic on is recorded and kept if it’s your best.' : 'Turn on ● Best at the top to keep your best recording of this song.'}</div>`; return; }
   let lastG = -1;
   box.innerHTML = `<div class="label">Takes</div>` + keys.slice(0, 20).map((k, i) => {
@@ -5330,7 +5336,7 @@ function songChart(rs) {
 }
 
 // ── PLAY SCREEN: sheet tabs, one Start for everything, count-in, on-screen extras, side menu ──
-const APP_VERSION = '2026-12-25c';
+const APP_VERSION = '2026-12-25d';
 let tabs = [];                 // [{ id, name, cells, chords, beats, denom, bpm, byLen }]; pages live in IndexedDB 'sheet:<id>'
 let activeTab = null, prevTabForImport = null;
 let countLeft = 0, countTotal = 0, countTimers = [];
